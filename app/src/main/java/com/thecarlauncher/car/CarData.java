@@ -226,6 +226,15 @@ public final class CarData {
         p.edit().putBoolean("ds4_20261128", true).apply();
     }
 
+    /** Cluster on 29.11.2026 11:22 after a fill-up: 100 000 km, range 680 km. Runs once. */
+    public static void seedOwnerFigures2(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
+        if (p.getBoolean("ds4_20261129", false)) return;
+        get(c).setOdometer(100000);
+        try { com.thecarlauncher.util.ObdFuel.get(c).syncRange(680); } catch (Throwable ignored) { }
+        p.edit().putBoolean("ds4_20261129", true).apply();
+    }
+
     /** Oil service: logs it as done now and sets the next one 15 000 km / one year away. */
     public void oilServiceDone() {
         double odo = currentKm();

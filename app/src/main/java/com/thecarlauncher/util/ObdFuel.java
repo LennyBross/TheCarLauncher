@@ -26,6 +26,8 @@ public final class ObdFuel {
     private double tripKm, tripL;
     private long lastAt, lastMoveAt = System.currentTimeMillis();
     private volatile float lph = -1, instL100 = -1, speedNow = -1;
+    /** True when the car gives neither its fuel rate nor MAF: litres are then only a distance estimate. */
+    private volatile boolean estimated;
     private volatile long fuelAt;
     private int sinceSave;
     // Calibration: the estimate (MAF / air-fuel model) times k. k is learnt from the real tank:
@@ -64,13 +66,21 @@ public final class ObdFuel {
         lastAt = now;
         float rpm = h.rpm();
         float rate = h.value("lph");
+        float v0 = h.speed() >= 0 ? h.speed() : gpsKmh;
+        estimated = false;
         if (Float.isNaN(rate) || rate <= 0) {
             float maf = h.value("maf");
-            rate = Float.isNaN(maf) || rpm <= 0 ? (rpm > 0 ? 0.55f : 0f) : maf / afr(h.value("load")) * 3600f / DIESEL_G_PER_L;
+            if (!Float.isNaN(maf) && rpm > 0) rate = maf / afr(h.value("load")) * 3600f / DIESEL_G_PER_L;
+            else {
+                // No fuel data at all from this car: count fuel by distance at the synced average (so the range
+                // still goes down per km driven) and show no consumption figures, rather than a made-up 1 L/100.
+                estimated = true;
+                rate = rpm > 0 || v0 > 3 ? (v0 > 3 ? v0 * syncAvg() / 100f : 0.6f) : 0f;
+            }
         }
         if (rpm <= 0) rate = 0;   // engine off (Stop & Start): no fuel
         float raw = rate;
-        if (Float.isNaN(h.value("lph")) || h.value("lph") <= 0) rate = raw * k;   // the ECU's own fuel rate needs no correction
+        if (!estimated && (Float.isNaN(h.value("lph")) || h.value("lph") <= 0)) rate = raw * k;   // the ECU's own fuel rate needs no correction
         float v = h.speed();
         if (v < 0) v = gpsKmh;
         if (v < 0) v = 0;
@@ -83,6 +93,7 @@ public final class ObdFuel {
         rawSinceFill += raw * dt / 3600f;
         rawSinceAnchor += raw * dt / 3600f;
         learnFromTank(h.value("psaFuelL"));
+        if (estimated) return;   // keep averages for real fuel data only
         tripKm += dKm; tripL += dL;
         kmAcc += dKm; fuelAcc += dL;
         if (kmAcc >= 1f) {
@@ -149,7 +160,8 @@ public final class ObdFuel {
         try {
             if (fresh()) {
                 o.put("lph", Math.round(lph * 10) / 10f);
-                if (instL100 >= 0) o.put("inst", Math.round(Math.min(instL100, 50) * 10) / 10f);
+                o.put("estimated", estimated);
+                if (instL100 >= 0 && !estimated) o.put("inst", Math.round(Math.min(instL100, 50) * 10) / 10f);
             }
             if (tripKm >= .5) o.put("tripKm", Math.round(tripKm * 10) / 10f).put("tripL", Math.round(tripL * 100) / 100f).put("tripAvg", Math.round(tripL / tripKm * 1000) / 10f);
             float a100 = avg(100, 5), a1000 = avg(1000, 50);
