@@ -175,6 +175,12 @@ public final class ObdFuel {
 
     public synchronized void resetTrip() { tripKm = 0; tripL = 0; }
 
+    /** Drops the stored per-km averages (they held distance guesses, not measured fuel). */
+    public synchronized void resetAverages() {
+        head = 0; count = 0; kmAcc = 0; fuelAcc = 0; tripKm = 0; tripL = 0;
+        p.edit().remove("ring").apply();
+    }
+
     // ---- Range set from the car's own gauge ("320 km" on the cluster): OBD cannot read the BSI's range on
     // this car, so the owner types it once; litres burnt since then (MAF estimate × k) count it down.
     public synchronized void syncRange(double km) {
