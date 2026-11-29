@@ -231,7 +231,7 @@ public final class CarData {
         android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
         if (p.getBoolean("ds4_20261129", false)) return;
         get(c).setOdometer(166864);
-        try { com.thecarlauncher.util.ObdFuel.get(c).syncRange(680); } catch (Throwable ignored) { }
+        try { com.thecarlauncher.util.ObdFuel.get(c).resetAverages(); com.thecarlauncher.util.ObdFuel.get(c).syncRange(680); } catch (Throwable ignored) { }
         p.edit().putBoolean("ds4_20261129", true).apply();
     }
 
