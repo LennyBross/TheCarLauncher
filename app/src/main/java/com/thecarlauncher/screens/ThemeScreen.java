@@ -1100,6 +1100,9 @@ public class ThemeScreen extends Screen {
 
         /** Adapter search on the unit (classic + BLE, unpaired too). */
         @JavascriptInterface
+        public void obdReconnect() { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.reconnect(); }
+
+        @android.webkit.JavascriptInterface
         public void obdScan() { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.scan(); }
 
         @JavascriptInterface

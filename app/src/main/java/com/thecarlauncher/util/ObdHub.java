@@ -175,6 +175,12 @@ public final class ObdHub implements Obd.Listener {
         apply();
     }
 
+    /** Drops the adapter connection and starts a fresh one now (the "Yeniden bağlan" chip). */
+    public synchronized void reconnect() {
+        applied = "";
+        apply();
+    }
+
     public void setPin(String pin) {
         cp().edit().putString("obdPin", pin == null || pin.trim().isEmpty() ? "1234" : pin.trim()).apply();
         applied = "";
@@ -281,6 +287,10 @@ public final class ObdHub implements Obd.Listener {
     }
 
     public float rpm() { return System.currentTimeMillis() - rpmAt < 2000 ? rpm : -1; }
+
+    /** When the last rpm reading arrived (ms), and its raw value: the engine voice rebuilds a smooth curve from these. */
+    public long rpmStamp() { return rpmAt; }
+    public float rpmRaw() { return rpm; }
 
     public long rpmAge() { return rpmAt == 0 ? -1 : System.currentTimeMillis() - rpmAt; }
 

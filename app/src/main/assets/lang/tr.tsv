@@ -38,7 +38,7 @@ Allow location access	Konum erişimine izin ver
 Allow returning from the BT app	BT uygulamasından geri dönmeye izin ver
 Allowed	İzin verildi
 Altitude	Rakım
-Ambient lighting	Ambiyans aydınlatması
+Ambient lighting	Ortam ışığı
 Android does not let an ordinary app switch the hotspot itself: the system hotspot page opens (name, password, on/off). Once the launcher is a system app this works right here.	Android, sıradan bir uygulamanın hotspot'u kendisinin açmasına izin vermez: sistemin hotspot sayfası açılır (ad, şifre, aç/kapat). Launcher bir sistem uygulaması olduğunda bu doğrudan burada çalışır.
 Android system	Android sistemi
 Android will ask to confirm the install. As a system app (Magisk module) the launcher updates on its own.	Android kurulumu onaylamanızı isteyecek. Sistem uygulaması olarak (Magisk modülü) launcher kendini günceller.
@@ -517,7 +517,7 @@ Network	Ağ
 Profile	Profil
 Runs when the launcher starts and when the unit wakes up (ignition on). The phone must already be paired with the unit; connecting is retried for two minutes. From Android 10 only a system app (Magisk module) may switch Wi-Fi on; Android then joins saved networks itself. For wireless CarPlay the phone must have been connected through the phone app once.	Launcher başladığında ve cihaz uyandığında (kontak açıldığında) çalışır. Telefon cihazla önceden eşleştirilmiş olmalıdır; bağlantı iki dakika boyunca denenir. Android 10'dan itibaren Wi-Fi'yi yalnızca bir sistem uygulaması (Magisk modülü) açabilir; Android kayıtlı ağlara kendisi bağlanır. Kablosuz CarPlay için telefon bir kez telefon uygulaması üzerinden bağlanmış olmalıdır.
 Start the phone app (ZLink…)	Telefon uygulamasını başlat (ZLink…)
-Start-up connections	Başlangıç bağlantıları
+Start-up connections	Açılışta bağlan
 Started	Başlatıldı
 The last connected phone	Son bağlanan telefon
 Try now	Şimdi dene
@@ -602,3 +602,24 @@ Android is waiting for its "Install" confirmation. If you can't see the window, 
 Open confirmation	Onay penceresini aç
 Classic installer	Klasik yükleyiciyle kur
 Connection dropped, resuming… 	Bağlantı koptu, kaldığı yerden devam ediyor… 
+Sound and equaliser	Ses ve ekolayzer
+Library, folders, other apps	Kitaplık, klasörler, diğer uygulamalar
+App, RDS, stations	Uygulama, RDS, istasyonlar
+Follows the car's revs	Aracın devrini izler
+Connections	Bağlantılar
+Phone and Bluetooth	Telefon ve Bluetooth
+Devices, BT music, phone app	Cihazlar, BT müzik, telefon uygulaması
+ZLink and similar apps	ZLink ve benzeri uygulamalar
+OBD adapter	OBD adaptörü
+Pick the adapter, PIN, reconnect	Adaptör seçimi, PIN, yeniden bağlan
+Bluetooth, Wi-Fi, Android Auto at start	Açılışta Bluetooth, Wi-Fi, Android Auto
+Car details	Araç bilgileri
+Mileage, service, fuel, picture	Kilometre, bakım, yakıt, görsel
+Version, unit, reports, support	Sürüm, cihaz, raporlar, destek
+Android settings	Android ayarları
+Launcher, permissions, add-on apps	Başlatıcı, izinler, ek uygulamalar
+Reports and support	Raporlar ve destek
+Remote support	Uzaktan destek
+console on the local network	yerel ağdan konsol
+OBD log	OBD günlüğü
+adapter traffic	adaptör trafiği

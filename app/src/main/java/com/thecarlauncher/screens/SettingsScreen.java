@@ -262,29 +262,39 @@ public class SettingsScreen extends Screen {
         sub(R.drawable.ui_ic_speedo, s("Jedinice", "Units"), s("km, °C, l/100 km", "km, °C, l/100 km"), new Page() { public void build() { buildUnits(); } });
 
         group(s("Zvuk i mediji", "Sound and media"));
-        LinearLayout sound = sub(R.drawable.ui_ic_eq, s("Zvuk", "Sound"), s("Jačina, ekvilajzer", "Volume, equaliser"), new Page() { public void build() { buildMedia(); } });
+        LinearLayout sound = sub(R.drawable.ui_ic_eq, s("Zvuk i ekvilajzer", "Sound and equaliser"), s("Jačina, ekvilajzer", "Volume, equaliser"), new Page() { public void build() { buildMedia(); } });
         sound.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 act.show(LauncherActivity.SOUND, true);
             }
         });
-        sub(R.drawable.ui_ic_note, s("Mediji", "Media"), null, new Page() { public void build() { buildMedia(); } });
-        sub(R.drawable.ui_ic_radio, "Radio", null, new Page() { public void build() { buildRadio(); } });
-        sub(R.drawable.ui_ic_bt, "Bluetooth audio", null, new Page() { public void build() { buildBluetooth(); } });
-        sub(R.drawable.ui_ic_phone, s("Telefon i radio", "Phone and radio"), null, new Page() { public void build() { buildPhoneRadio(); } });
+        sub(R.drawable.ui_ic_note, s("Mediji", "Media"), s("Biblioteka, folderi, druge aplikacije", "Library, folders, other apps"), new Page() { public void build() { buildMedia(); } });
+        sub(R.drawable.ui_ic_radio, "Radio", s("Aplikacija, RDS, stanice", "App, RDS, stations"), new Page() { public void build() { buildRadio(); } });
+        LinearLayout eng = bar(R.drawable.ui_ic_speedo, s("Zvuk motora", "Engine sound"), s("Prati obrtaje automobila", "Follows the car's revs"), null, true);
+        eng.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { ThemeScreen.pendingPage = "motor.html"; act.show(LauncherActivity.MENU, false); }
+        });
 
-        group(s("Vozilo i veze", "Car and connections"));
-        sub(R.drawable.ui_ic_nav, s("Navigacija", "Navigation"), null, new Page() { public void build() { buildNav(); } });
-        sub(R.drawable.ui_ic_car_s, s("Vozilo", "Vehicle"), s("OBD, CAN, motor", "OBD, CAN, engine"), new Page() { public void build() { buildVehicle(); } });
-        sub(R.drawable.ui_ic_appconnect_s, "App-Connect", s("Android Auto, CarPlay", "Android Auto, CarPlay"), new Page() { public void build() { buildAppConnect(); } });
-        sub(R.drawable.ic_tune, s("Povezivanje pri pokretanju", "Start-up connections"), null, new Page() { public void build() { buildStartup(); } });
+        // Every lasting choice about links lives here, once.
+        group(s("Veze", "Connections"));
+        sub(R.drawable.ui_ic_bt, s("Telefon i Bluetooth", "Phone and Bluetooth"), s("Uređaji, BT muzika, aplikacija za telefon", "Devices, BT music, phone app"), new Page() { public void build() { buildBluetooth(); } });
+        sub(R.drawable.ui_ic_appconnect_s, "Android Auto / CarPlay", s("ZLink i slične aplikacije", "ZLink and similar apps"), new Page() { public void build() { buildAppConnect(); } });
+        LinearLayout obd = bar(R.drawable.ui_ic_car_s, s("OBD adapter", "OBD adapter"), s("Izbor adaptera, PIN, ponovno povezivanje", "Pick the adapter, PIN, reconnect"), null, true);
+        obd.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { ThemeScreen.pendingPage = "obd.html"; act.show(LauncherActivity.MENU, false); }
+        });
         sub(R.drawable.ui_ic_wlan, "Wi-Fi", null, new Page() { public void build() { buildWifi(); } });
         sub(R.drawable.ic_wifi, s("Hotspot", "Hotspot"), null, new Page() { public void build() { buildHotspot(); } });
+        sub(R.drawable.ic_tune, s("Povezivanje pri pokretanju", "Start-up connections"), s("Bluetooth, Wi-Fi, Android Auto pri paljenju", "Bluetooth, Wi-Fi, Android Auto at start"), new Page() { public void build() { buildStartup(); } });
+
+        group(s("Vozilo", "Vehicle"));
+        sub(R.drawable.ui_ic_car_s, s("Podaci o vozilu", "Car details"), s("Kilometraža, servis, gorivo, slika", "Mileage, service, fuel, picture"), new Page() { public void build() { buildVehicle(); } });
+        sub(R.drawable.ui_ic_nav, s("Navigacija", "Navigation"), null, new Page() { public void build() { buildNav(); } });
 
         group(s("Sistem", "System"));
-        sub(R.drawable.ui_ic_apps, s("Android sistem", "Android system"), null, new Page() { public void build() { buildAndroid(); } });
-        sub(R.drawable.ui_ic_info, s("Informacije o sistemu", "System information"), null, new Page() { public void build() { buildAbout(); } });
         final boolean upd = Updater.isNewer(act, Updater.lastFound());
         LinearLayout u = bar(R.drawable.ui_ic_refresh, s("Ažuriranje softvera", "Software update"),
                 upd ? s("Nova verzija", "New version") + " " + Updater.lastFound().versionName : s("Najnovija verzija", "Up to date"), null, true);
@@ -292,6 +302,8 @@ public class SettingsScreen extends Screen {
             @Override
             public void onClick(View v) { act.show(LauncherActivity.SOFTWARE, true); }
         });
+        sub(R.drawable.ui_ic_info, s("Dijagnostika", "Diagnostics"), s("Verzija, uređaj, izveštaji, podrška", "Version, unit, reports, support"), new Page() { public void build() { buildDiagnostics(); } });
+        sub(R.drawable.ui_ic_apps, s("Android podešavanja", "Android settings"), s("Pokretač, dozvole, dodatne aplikacije", "Launcher, permissions, add-on apps"), new Page() { public void build() { buildAndroid(); } });
     }
 
     private void buildDisplay() {
@@ -1113,6 +1125,13 @@ public class SettingsScreen extends Screen {
     private static String sign(int v) { return v > 0 ? "+" + v : String.valueOf(v); }
 
     private void buildBluetooth() {
+        String phoneApp = Prefs.str(act, Prefs.PHONE_PKG, null);
+        action(s("Aplikacija za telefon", "Phone app"), phoneApp == null ? s("Sistemski telefon", "System dialer") : appLabel(phoneApp),
+                new Runnable() {
+                    public void run() {
+                        appChoice(s("Aplikacija za telefon", "Phone app"), new ArrayList<String>(), Prefs.PHONE_PKG, true);
+                    }
+                });
         boolean qf = com.thecarlauncher.unit.Unit.QF;
         if (qf) {
             action(s("Bluetooth uređaji", "Bluetooth devices"), s("poveži / novi uređaj", "connect / new device"), new Runnable() {
@@ -1143,13 +1162,6 @@ public class SettingsScreen extends Screen {
         }
         toggle(s("Omot pesme sa interneta", "Cover art from the internet"), Prefs.ONLINE_COVER, true, new Runnable() {
             public void run() { MediaHub.get(act).radioChanged(); }
-        });
-        action(s("Dijagnostika (QF / Bluetooth)", "Diagnostics (QF / Bluetooth)"), null, new Runnable() {
-            public void run() {
-                push(s("Dijagnostika", "Diagnostics"), new Page() {
-                    public void build() { buildBtDiagnostics(); }
-                });
-            }
         });
     }
 
@@ -1510,6 +1522,13 @@ public class SettingsScreen extends Screen {
     }
 
     private void buildRadio() {
+        String rApp = LauncherActivity.radioPackage(act);
+        action(s("Aplikacija za radio", "Radio app"), rApp == null ? s("Nije pronađena", "Not found") : appLabel(rApp),
+                new Runnable() {
+                    public void run() {
+                        appChoice(s("Aplikacija za radio", "Radio app"), LauncherActivity.radioCandidates(act), Prefs.RADIO_PKG, true);
+                    }
+                });
         final RadioController radio = RadioController.get(act);
         boolean ok = radio.available();
         info(s("FM tjuner", "FM tuner"), ok ? "K706 / QuickFish MCU" : radio.error());
@@ -1755,9 +1774,6 @@ public class SettingsScreen extends Screen {
     }
 
     private void buildAndroid() {
-        action(s("Zvuk motora", "Engine sound"), s("Engine_Sim · Ferrari, AMG, V12…", "Engine_Sim · Ferrari, AMG, V12…"), new Runnable() {
-            public void run() { ThemeScreen.pendingPage = "motor.html"; act.show(LauncherActivity.MENU, false); }
-        });
         if (com.thecarlauncher.util.CanLive.standaloneCp(act)) {
             action(s("Ukloni staru CataraPatara aplikaciju", "Remove the old CataraPatara app"), s("sada je u MYDS", "now inside MYDS"), new Runnable() {
                 public void run() { com.thecarlauncher.util.CanLive.removeStandaloneCp(act); }
@@ -1780,6 +1796,35 @@ public class SettingsScreen extends Screen {
                 }
             });
         }
+        action(s("Zvuk", "Sound"), null, intent(Settings.ACTION_SOUND_SETTINGS));
+        action(s("Podrazumevani pokretač", "Default launcher"), null, new Runnable() {
+            public void run() {
+                if (!Ui.start(act, new Intent(Settings.ACTION_HOME_SETTINGS))) Ui.start(act, new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
+        action(s("Dozvole", "Permissions"), null, new Runnable() {
+            public void run() { act.requestMissingPermissions(true); }
+        });
+        action(s("Sva Android podešavanja", "All Android settings"), null, intent(Settings.ACTION_SETTINGS));
+    }
+
+    /** Everything for finding out what is wrong, in one place: versions, the unit, reports, remote support. */
+    private void buildDiagnostics() {
+        buildAbout();
+        section(s("Izveštaji i podrška", "Reports and support"));
+        action(s("Daljinska podrška", "Remote support"), s("konzola na lokalnoj mreži", "console on the local network"), new Runnable() {
+            public void run() { com.thecarlauncher.util.RemoteSupport.openSetup(act); }
+        });
+        action(s("OBD dnevnik", "OBD log"), s("saobraćaj adaptera", "adapter traffic"), new Runnable() {
+            public void run() { ThemeScreen.pendingPage = "obd.html"; act.show(LauncherActivity.MENU, false); }
+        });
+        action(s("Dijagnostika (QF / Bluetooth)", "Diagnostics (QF / Bluetooth)"), null, new Runnable() {
+            public void run() {
+                push(s("Dijagnostika", "Diagnostics"), new Page() {
+                    public void build() { buildBtDiagnostics(); }
+                });
+            }
+        });
         action(s("Izveštaj o uređaju", "Device report"), s("za podršku novih uređaja", "to support new units"), new Runnable() {
             public void run() { deviceReport(); }
         });
@@ -1800,16 +1845,6 @@ public class SettingsScreen extends Screen {
                 }, "radio-upload").start();
             }
         });
-        action(s("Zvuk", "Sound"), null, intent(Settings.ACTION_SOUND_SETTINGS));
-        action(s("Podrazumevani pokretač", "Default launcher"), null, new Runnable() {
-            public void run() {
-                if (!Ui.start(act, new Intent(Settings.ACTION_HOME_SETTINGS))) Ui.start(act, new Intent(Settings.ACTION_SETTINGS));
-            }
-        });
-        action(s("Dozvole", "Permissions"), null, new Runnable() {
-            public void run() { act.requestMissingPermissions(true); }
-        });
-        action(s("Sva Android podešavanja", "All Android settings"), null, intent(Settings.ACTION_SETTINGS));
     }
 
     /** Like the factory "Versions" page: a label, its value right-aligned under it. */

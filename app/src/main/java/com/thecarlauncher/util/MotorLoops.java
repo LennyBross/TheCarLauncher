@@ -30,7 +30,7 @@ import java.nio.ByteOrder;
  * Follows the car (OBD rpm, engine load as the accelerator), or a test pedal from motor.html.
  */
 final class MotorLoops {
-    private static final int BLOCK = 240;
+    private static final int BLOCK = 240;   // 5.4 ms at 44.1 kHz, 10 ms at 24 kHz
     // sample rate and number of rpm points come with each engine (engines.json): 24 kHz × 8 or 44.1 kHz × 16
     private int SR = 24000, PTS = 8;
 
@@ -99,8 +99,8 @@ final class MotorLoops {
                 loop[i][t] = decode("motor/eng/" + engine + "/" + key + ".ogg", lens.optInt(key, 0));
                 if (!run) return;
             }
-            float[][] phase = new float[PTS][2], gain = new float[PTS][2];
-            float lr0 = (float) Math.log(rpmPts[0]), lrN = (float) Math.log(rpmPts[PTS - 1]);
+            MotorMix mixer = new MotorMix(loop, rpmPts, SR, idle);
+            MotorDrive drive = new MotorDrive();
 
             int min = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
             // low latency: ~50 ms of buffer (the voice is light, it never runs late), fast track when offered
@@ -116,110 +116,57 @@ final class MotorLoops {
             at.play();
 
             float[] mix = new float[BLOCK];
-            // overrun crackle (lift off at high revs): short noise bursts through a resonator + a low thump
-            java.util.Random rnd = new java.util.Random();
-            float thrSlow = 0, crackleLeft = 0, burstLeft = 0, burstAmp = 0, burstDecay = 0, gapLeft = 0;
-            float rz1 = 0, rz2 = 0, ra1 = 0, ra2 = 0, thump = 0, thumpPh = 0;
             short[] out = new short[BLOCK];
             float rpm = idle, thr = 0, vol = 0, testRpm = idle;
-            long lastState = 0;
+            long lastState = 0, seen = 0;
+            float dt = BLOCK / (float) SR;
             JSONObject c = cfg();
             int tick = 0;
             while (run) {
                 if (++tick % 20 == 0) c = cfg();   // settings changes reach the voice within 0.2 s
                 boolean follow = c.optBoolean("follow", true);
-                float carIdle = (float) c.optDouble("carIdle", 800), carMax = (float) c.optDouble("carMax", 6000);
+                float carIdle = (float) c.optDouble("carIdle", 780), carMax = (float) c.optDouble("carMax", 4300);
                 float wantVol = (float) c.optDouble("volume", 0.8);
-                float carRpm = 0, carThr = 0, targetRpm, targetThr;
+                float carRpm = 0, carThr = 0;
+                long now = System.currentTimeMillis();
                 if (follow) {
+                    drive.range(carIdle, carMax, idle, red, (float) c.optDouble("curve", 0.85));
                     ObdHub h = ObdHub.get();
                     if (h != null) {
-                        carRpm = Math.max(0, h.rpmNow());
+                        long stamp = h.rpmStamp();
+                        if (stamp != seen && stamp > 0) {   // a fresh reading from the car
+                            seen = stamp;
+                            drive.reading(stamp, h.rpmRaw(), h.demand());
+                        }
+                        carRpm = Math.max(0, h.rpm());
                         carThr = h.demand();
                     }
-                    float f = Math.max(0, Math.min(1.02f, (carRpm - carIdle) / Math.max(500, carMax - carIdle)));
-                    targetRpm = idle + f * (red * 0.97f - idle);
-                    targetThr = carThr;
-                    if (carRpm < 300) wantVol = 0;          // engine off: silent
+                    drive.step(dt, now);
+                    rpm = drive.rpm(); thr = drive.load();
+                    wantVol *= drive.volume();
+                    vol = wantVol;          // the drive already ramps the volume
                 } else {
                     // test pedal: a simple engine that revs with the pedal and falls back
                     float top = idle + pedalThr * (red * 0.97f - idle);
-                    float span = red - idle;
-                    if (testRpm < top) testRpm = Math.min(top, testRpm + span * 0.0045f * (0.4f + pedalThr));
-                    else testRpm = Math.max(top, testRpm - span * (pedalBrake > 0 ? 0.006f : 0.0032f));
-                    targetRpm = testRpm; targetThr = pedalThr;
+                    float span = red - idle, k = BLOCK / 240f;
+                    if (testRpm < top) testRpm = Math.min(top, testRpm + span * 0.0045f * k * (0.4f + pedalThr));
+                    else testRpm = Math.max(top, testRpm - span * (pedalBrake > 0 ? 0.006f : 0.0032f) * k);
+                    rpm += (testRpm - rpm) * 0.12f;
+                    thr += (pedalThr - thr) * 0.15f;
+                    vol += (wantVol - vol) * 0.1f;
                 }
-                rpm += (targetRpm - rpm) * (follow ? 0.3f : 0.12f);
-                thr += (targetThr - thr) * (follow ? 0.3f : 0.15f);
-                float vStart = vol; vol += (wantVol - vol) * 0.1f;
-
-                // where the rpm sits between the recorded points (log scale)
-                float x = ((float) Math.log(Math.max(rpmPts[0], Math.min(rpmPts[PTS - 1], rpm))) - lr0) / (lrN - lr0) * (PTS - 1);
-                int i0 = Math.min(PTS - 2, (int) x);
-                float w = x - i0;
-                float gOn = (float) Math.sin(thr * Math.PI / 2), gOff = (float) Math.cos(thr * Math.PI / 2);
-                float gLo = (float) Math.cos(w * Math.PI / 2), gHi = (float) Math.sin(w * Math.PI / 2);
-
-                java.util.Arrays.fill(mix, 0f);
-                for (int i = 0; i < PTS; i++) for (int t = 0; t < 2; t++) {
-                    float want = (i == i0 ? gLo : i == i0 + 1 ? gHi : 0f) * (t == 0 ? gOn : gOff);
-                    float g = gain[i][t];
-                    if (g < 1e-4f && want < 1e-4f) { gain[i][t] = 0; continue; }
-                    short[] a = loop[i][t];
-                    int L = a.length;
-                    if (L < 2) continue;
-                    float rate = rpm / rpmPts[i], ph = phase[i][t], dg = (want - g) / BLOCK;
-                    for (int n = 0; n < BLOCK; n++) {
-                        int k = (int) ph; float fr = ph - k;
-                        int k1 = k + 1 == L ? 0 : k + 1;
-                        mix[n] += (a[k] + (a[k1] - a[k]) * fr) * g;
-                        g += dg;
-                        ph += rate; if (ph >= L) ph -= L;
-                    }
-                    phase[i][t] = ph; gain[i][t] = want;
-                }
-                // ---- crackle trigger: the demand fell fast while the engine was revving
-                float pops = (float) c.optDouble("pops", 0.6);
-                thrSlow += (thr - thrSlow) * 0.02f;
-                if (pops > 0.01f && crackleLeft <= 0 && thrSlow - thr > 0.3f && rpm > idle * 2.0f) {
-                    crackleLeft = SR * (0.6f + 0.9f * pops) * (0.7f + rnd.nextFloat() * 0.6f);
-                    gapLeft = 0;
-                }
-                if (crackleLeft > 0 || burstLeft > 0) {
-                    for (int n = 0; n < BLOCK; n++) {
-                        if (burstLeft <= 0 && crackleLeft > 0 && --gapLeft <= 0) {
-                            // next pop: some loud with a thump, most small crackles
-                            boolean big = rnd.nextFloat() < 0.18f;
-                            burstLeft = SR * (big ? 0.035f : 0.006f + rnd.nextFloat() * 0.012f);
-                            burstAmp = 9000f * pops * (big ? 1.6f : 0.35f + rnd.nextFloat() * 0.65f) * Math.min(1f, crackleLeft / (SR * 0.4f) + 0.3f);
-                            burstDecay = (float) Math.exp(-1.0 / (SR * (big ? 0.012f : 0.003f)));
-                            gapLeft = SR * (0.015f + rnd.nextFloat() * (big ? 0.12f : 0.07f));
-                            if (big) { thump = burstAmp * 0.9f; thumpPh = 0; }
-                            // resonator a bit different each pop (900 Hz … 2.6 kHz)
-                            double f0 = 900 + rnd.nextFloat() * 1700, r = 0.93;
-                            ra1 = (float) (2 * r * Math.cos(2 * Math.PI * f0 / SR)); ra2 = (float) (-r * r);
-                        }
-                        float nz = 0;
-                        if (burstLeft > 0) { nz = (rnd.nextFloat() * 2 - 1) * burstAmp; burstAmp *= burstDecay; burstLeft--; }
-                        float y = nz * 0.08f + ra1 * rz1 + ra2 * rz2;   // the resonator rings ≈ ×14 rz2 = rz1; rz1 = y;
-                        float th = 0;
-                        if (thump > 1) { th = (float) Math.sin(thumpPh) * thump; thumpPh += 2 * Math.PI * 70 / SR; thump *= 0.9985f; }
-                        mix[n] += y + th;
-                        if (crackleLeft > 0) crackleLeft--;
-                    }
-                }
-                float dv = (vol - vStart) / BLOCK, v = vStart;
+                mixer.render(rpm, thr, (float) c.optDouble("pops", 0.6), mix);
                 for (int n = 0; n < BLOCK; n++) {
-                    float s = mix[n] * v; v += dv;
+                    float s = mix[n] * vol;
                     out[n] = (short) (s > 32767 ? 32767 : s < -32768 ? -32768 : s);
                 }
                 at.write(out, 0, BLOCK);   // blocks until there is room: paces the loop
 
-                long now = System.currentTimeMillis();
                 if (now - lastState > 400) {
                     lastState = now;
                     state = new JSONObject().put("on", true).put("engine", engine).put("follow", follow)
-                            .put("rpm", Math.round(rpm)).put("carRpm", Math.round(carRpm)).put("carThr", carThr).put("err", "").toString();
+                            .put("rpm", Math.round(rpm)).put("carRpm", Math.round(carRpm)).put("carThr", carThr)
+                            .put("load", Math.round(thr * 100) / 100f).put("data", drive.hasData()).put("err", "").toString();
                 }
             }
         } catch (Throwable t) {

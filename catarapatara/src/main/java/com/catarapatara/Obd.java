@@ -340,7 +340,13 @@ public final class Obd {
                     if (io == null) throw e;
                 }
             }
-            if (io == null) throw new Exception("adaptöre bağlanılamadı (başka bir uygulama bağlı olabilir)" + (last == null || last.getMessage() == null ? "" : ": " + last.getMessage()));
+            if (io == null) {
+                // Classic ELM327s take one connection at a time: the usual cause is a phone app (Car Scanner…) holding it.
+                String m = last == null || last.getMessage() == null ? "" : last.getMessage().toLowerCase(Locale.ROOT);
+                boolean busy = m.contains("read failed") || m.contains("socket") || m.contains("timeout") || m.contains("busy") || m.isEmpty();
+                throw new Exception(busy ? "adaptör meşgul: telefondaki OBD uygulamasını (Car Scanner vb.) kapat"
+                        : "adaptöre bağlanılamadı: " + last.getMessage());
+            }
             in = (InputStream) io[0];
             out = (OutputStream) io[1];
         } else {
@@ -385,6 +391,10 @@ public final class Obd {
         for (int[] sp : SLOW_PIDS) if (sup[sp[0]]) slow[ns++] = sp[0];
         if (ns == 0) for (int[] sp : SLOW_PIDS) slow[ns++] = sp[0]; // no bitmap: try them all, drop the silent ones
         int[] miss = new int[0x101];
+        // Fuel for the consumption figures: the ECU's own fuel rate (0x5E) or else air flow (0x10), read every
+        // second round instead of waiting its turn among the slow values (that left it 5–10 s old).
+        int fuelPid = sup[0x5E] ? 0x5E : sup[0x10] ? 0x10 : 0;
+        if (fuelPid != 0) { int k = 0; for (int q = 0; q < ns; q++) if (slow[q] != fuelPid) slow[k++] = slow[q]; ns = k; }
         l.onPid("pids", ns);
         boolean pedalD = true;
         // CAN engines answer several PIDs in one request: rpm + pedal in one round trip instead of two.
@@ -419,6 +429,11 @@ public final class Obd {
             if (n % 5 == 0) {
                 int[] s = data(cmd(in, out, "010D1", 600), 0x0D, 1);
                 if (s != null) l.onSpeed(s[0]);
+            }
+            if (fuelPid != 0 && n % 2 == 1 && miss[fuelPid] < 3) {
+                int[] v = data(cmd(in, out, String.format(Locale.US, "01%02X1", fuelPid), 600), fuelPid, len(fuelPid));
+                if (v == null) miss[fuelPid]++;
+                else { miss[fuelPid] = 0; float f = value(fuelPid, v, key); if (!Float.isNaN(f)) l.onPid(key[0], f); }
             }
             // one slower value per round
             if (ns > 0 && n % 2 == 1) {
