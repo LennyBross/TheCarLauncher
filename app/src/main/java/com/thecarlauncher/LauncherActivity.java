@@ -794,12 +794,47 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
 
     @Override
     public void onStreet(String street) {
-        streetView.setText(street);
+        lastStreet = street == null ? "" : street;
+        if (System.currentTimeMillis() > songUntil) streetView.setText(lastStreet);
     }
+
+    // Song change pop-up in the status bar (idea from car launchers' "notification island"): the new title shows
+    // where the street name is for a few seconds, then the street comes back. Nothing covers the map.
+    private String lastStreet = "", lastSong = "";
+    private long songUntil;
+    private final Runnable songBack = new Runnable() {
+        @Override
+        public void run() {
+            if (System.currentTimeMillis() >= songUntil && streetView != null) {
+                streetView.setText(lastStreet);
+                streetView.setTextColor(SB_GREY);
+            }
+        }
+    };
+
+    private void songIsland(MediaHub hub) {
+        if (streetView == null || !Prefs.bool(this, P_SONG_POP, true)) return;
+        String t = hub.title();
+        if (t == null || t.length() == 0 || !hub.isPlaying() || hub.isRadio()) return;
+        String a = hub.artist();
+        String song = (a == null || a.length() == 0 ? "" : a + " · ") + t;
+        if (song.equals(lastSong)) return;
+        boolean first = lastSong.length() == 0;
+        lastSong = song;
+        if (first) return;      // not on start-up, only on a real change
+        streetView.setText("\u266A " + song);
+        streetView.setTextColor(Mib.WHITE);
+        songUntil = System.currentTimeMillis() + 4000;
+        streetView.removeCallbacks(songBack);
+        streetView.postDelayed(songBack, 4050);
+    }
+
+    public static final String P_SONG_POP = "song_pop";
 
     @Override
     public void onMediaChanged() {
         MediaHub hub = MediaHub.get(this);
+        try { songIsland(hub); } catch (Throwable ignored) { }
         tagView.setText(hub.isRadio() ? "FM" : "");
         tagView.setVisibility(hub.isRadio() ? View.VISIBLE : View.GONE);
         onPhoneStatusChanged();
