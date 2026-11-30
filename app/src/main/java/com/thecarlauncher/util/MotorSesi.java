@@ -31,6 +31,16 @@ public final class MotorSesi {
         live = new MotorLive(c);
         loops = new MotorLoops(c);
         strong = strongUnit(c);
+        // 5.7: one tuned profile for the DS4 1.6 e-HDi: recorded V8 loops (44.1 kHz, 16 rpm points) fed by
+        // MotorDrive's smooth rpm. Applied once; on/off and volume stay as the driver left them.
+        if (!p.getBoolean("prof_ds4", false)) {
+            try {
+                JSONObject cur = new JSONObject(settings());
+                cur.put("mode", "loop").put("engine", "v8flat").put("carIdle", 780).put("carMax", 4300)
+                   .put("curve", 0.85).put("profile", "ds4");
+                p.edit().putString("cfg", cur.toString()).putBoolean("prof_ds4", true).apply();
+            } catch (Exception ignored) { }
+        }
     }
 
     /** A unit that can run the live simulation without breaking up. */
@@ -48,10 +58,10 @@ public final class MotorSesi {
     /** Saved settings as JSON (motor.html reads them to draw itself). */
     public String settings() {
         String def = strong
-                ? "{\"on\":false,\"mode\":\"live\",\"engine\":\"v8flat\",\"vehicle\":\"supercar\",\"follow\":true,"
-                  + "\"carIdle\":800,\"carMax\":4500,\"lat\":0.08,\"volume\":0.9,\"interior\":true,\"pops\":0.7,\"lite\":false}"
-                : "{\"on\":false,\"mode\":\"loop\",\"engine\":\"v8flat\",\"follow\":true,"
-                  + "\"carIdle\":800,\"carMax\":4500,\"volume\":0.9,\"pops\":0.7}";
+                ? "{\"on\":false,\"mode\":\"loop\",\"engine\":\"v8flat\",\"vehicle\":\"supercar\",\"follow\":true,\"profile\":\"ds4\",\"curve\":0.85,"
+                  + "\"carIdle\":780,\"carMax\":4300,\"lat\":0.08,\"volume\":0.9,\"interior\":true,\"pops\":0.7,\"lite\":false}"
+                : "{\"on\":false,\"mode\":\"loop\",\"engine\":\"v8flat\",\"follow\":true,\"profile\":\"ds4\",\"curve\":0.85,"
+                  + "\"carIdle\":780,\"carMax\":4300,\"volume\":0.9,\"pops\":0.7}";
         return p.getString("cfg", def);
     }
 

@@ -85,6 +85,7 @@ body.day.t-stock .card{background:#fff}
     <button class="key chip" id="cRem" aria-label="Uzaktan destek"><svg class="ic" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Destek</span></button>
     <button class="key chip" id="cAdp" aria-label="Adaptör"><svg class="ic" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span>Adaptör</span></button>
     <span class="chip" id="st"><i></i><span id="stT">ECU</span></span>
+    <button class="key chip" id="cRe" aria-label="Yeniden bağlan" style="display:none"><svg class="ic" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>Yeniden bağlan</span></button>
   </div>
 
   <div class="card g" id="gRpm"><svg class="arc" viewBox="0 0 100 100"></svg><div class="in">
@@ -258,6 +259,7 @@ $('cRem').onclick = function () { call('open', 'remote'); };
 $('cAdp').onclick = function () { $('adpM').style.display = 'flex'; $('adpPin').value = (car.s.obd && car.s.obd.pin) || '1234'; if (!(car.s.obd && car.s.obd.devs && car.s.obd.devs.length)) call('obdScan'); };
 $('adpX').onclick = function () { $('adpM').style.display = 'none'; };
 $('adpScan').onclick = function () { call('obdScan'); };
+$('cRe').onclick = function () { call('obdReconnect'); $('stT').textContent = 'Bağlanıyor…'; };
 $('adpPin').onchange = function () { call('obdPin', this.value); };
 var adpKey = '';
 function adpList(o) {
@@ -298,6 +300,8 @@ car.on(function (s) {
   // Two separate lights: the Wi-Fi link to the phone, and fresh data from the ECU.
   $('st').classList.toggle('ok', ecuLive);
   $('stT').textContent = ecuLive ? 'ECU canlı' : (o.st || 'ECU —').replace(/^OBD:?\s*/, '');
+  // the connection dropped or never came: reconnect right here, next to the light
+  $('cRe').style.display = !ecuLive && (o.on || o.target) && !o.scan ? '' : 'none';
   var bridge = false;
   var none = !o.on && !ok && !bridge && o.mode !== 'ble' && !o.target && !o.scan;
   $('none').classList.toggle('on', none);
