@@ -39,7 +39,9 @@ public class MediaListenerService extends NotificationListenerService {
     public static volatile long navAt;
 
     private void maps(StatusBarNotification sbn, boolean removed) {
-        if (!"com.google.android.apps.maps".equals(sbn.getPackageName())) return;
+        String pk = sbn.getPackageName();
+        // Google Maps and Waze both keep an ongoing card while guiding: title = distance / maneuver, text = road
+        if (!"com.google.android.apps.maps".equals(pk) && !"com.waze".equals(pk)) return;
         android.app.Notification n = sbn.getNotification();
         if ((n.flags & android.app.Notification.FLAG_ONGOING_EVENT) == 0) return;
         if (removed) { navAt = 0; return; }

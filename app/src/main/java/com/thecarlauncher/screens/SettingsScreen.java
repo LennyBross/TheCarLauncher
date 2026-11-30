@@ -1084,6 +1084,7 @@ public class SettingsScreen extends Screen {
 
     private void buildMedia() {
         toggle(s("Nastavi reprodukciju pri pokretanju", "Resume playback on start"), Prefs.RESUME_MEDIA, false, false);
+        toggle(s("Nova pesma u gornjoj traci (4 s)", "New song in the top bar (4 s)"), LauncherActivity.P_SONG_POP, true, false);
         action(s("Duboki - Srednji - Visoki", "Bass - Mid - Treble"), toneSummary(), new Runnable() {
             public void run() { act.show(LauncherActivity.SOUND, true); }
         });
@@ -1811,6 +1812,12 @@ public class SettingsScreen extends Screen {
     /** Everything for finding out what is wrong, in one place: versions, the unit, reports, remote support. */
     private void buildDiagnostics() {
         buildAbout();
+        // Head unit vitals: a hot or starved unit explains stutters (engine voice, maps) on long drives.
+        section(s("Stanje uređaja", "Unit health"));
+        float temp = com.thecarlauncher.util.Vitals.cpuTemp();
+        info(s("Temperatura procesora", "CPU temperature"), temp < 0 ? "—" : Math.round(temp) + " °C" + (temp >= 80 ? s(" · vruće", " · hot") : ""));
+        info(s("Opterećenje", "Load"), com.thecarlauncher.util.Vitals.load());
+        info(s("Slobodna memorija", "Free memory"), com.thecarlauncher.util.Vitals.memory(act));
         section(s("Izveštaji i podrška", "Reports and support"));
         action(s("Daljinska podrška", "Remote support"), s("konzola na lokalnoj mreži", "console on the local network"), new Runnable() {
             public void run() { com.thecarlauncher.util.RemoteSupport.openSetup(act); }
