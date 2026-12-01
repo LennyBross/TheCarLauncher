@@ -608,6 +608,10 @@ public class ThemeScreen extends Screen {
      */
     String canDiag() {
         if (com.thecarlauncher.util.CanLive.canFresh()) return null;
+        // fuel comes from the engine (OBD air flow) and range from the car service: the bridge is not needed then
+        com.thecarlauncher.util.ObdHub oh = com.thecarlauncher.util.ObdHub.get();
+        if (oh != null && oh.connected()) return null;
+        if (com.thecarlauncher.util.CanLive.range >= 0) return null;
         if (!com.thecarlauncher.util.CanLive.installed(act, com.thecarlauncher.util.CanLive.PKG_BRIDGE)) return "CAN köprüsü yüklü değil · dokun, kur";
         if (System.currentTimeMillis() - com.thecarlauncher.util.CanLive.bridgeAt > 10000) return "CAN köprüsü çalışmıyor · dokun, aç";
         if (com.thecarlauncher.util.CanLive.bridgeLines == 0) return "Köprü sistem kaydını okuyamıyor";
