@@ -52,7 +52,7 @@ public final class Obd {
             case 0x10: key[0] = "maf"; return ((b[0] << 8) | b[1]) / 100f;              // g/s
             case 0x04: key[0] = "load"; return b[0] / 2.55f;
             case 0x0F: key[0] = "iat"; return b[0] - 40;
-            case 0x42: key[0] = "volt"; return ((b[0] << 8) | b[1]) / 1000f;
+            case 0x42: { key[0] = "volt"; float cv = ((b[0] << 8) | b[1]) / 1000f; return cv >= 6 && cv <= 18 ? cv : Float.NaN; }
             case 0x2C: key[0] = "egr"; return b[0] / 2.55f;
             case 0x2D: key[0] = "egrErr"; return b[0] / 1.28f - 100f;
             case 0x2F: key[0] = "fuelPct"; return b[0] / 2.55f;
@@ -467,8 +467,10 @@ public final class Obd {
             psa.poll(in, out, now);
             if (now - voltAt > 5000) {
                 voltAt = now;
-                String rv = cmd(in, out, "ATRV", 600).replaceAll("[^0-9.]", "");
-                try { if (!rv.isEmpty()) l.onPid("batt", Float.parseFloat(rv)); } catch (Exception ignored) { }
+                // Only the "12.6V" part counts: a late engine reply in the same buffer ("410C0C3A") used to be
+                // glued onto the digits and gave absurd voltages. Plausible range only.
+                java.util.regex.Matcher vm = java.util.regex.Pattern.compile("(\\d{1,2}\\.\\d)\\s*V").matcher(String.valueOf(cmd(in, out, "ATRV", 600)));
+                try { if (vm.find()) { float bv = Float.parseFloat(vm.group(1)); if (bv >= 6 && bv <= 18) l.onPid("batt", bv); } } catch (Exception ignored) { }
             }
             rawTurn(in, out);
             if (wantDtc || now - dtcAt > 120000) {
