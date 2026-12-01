@@ -70,11 +70,34 @@ public final class CarInfoTw {
     /** Hook for mapping codes to range / fuel etc. once identified. */
     static void onValue(int code, String v) {
         Integer rc = rangeCode;
+        // Which code is the range is not known yet: the first "<n> km" value within 25 % of the range the driver
+        // typed in from the gauge (MyDS's synced estimate) is taken, and remembered.
+        if (rc == null && app != null && v.toLowerCase(Locale.ROOT).contains("km")) {
+            try {
+                float km = Float.parseFloat(v.split(" ")[0]);
+                ObdFuel f = ObdFuel.get(app);
+                double left = f.syncedFuelLeft();
+                double est = left >= 0 ? left / f.syncAvg() * 100.0 : -1;
+                if (km > 20 && km < 1500 && est > 0 && Math.abs(km - est) < est * 0.25) {
+                    rangeCode = rc = code;
+                    app.getSharedPreferences("carinfo", 0).edit().putInt("rangeCode", code).apply();
+                }
+            } catch (Throwable ignored) { }
+        }
         if (rc != null && rc == code) {
             try { float km = Float.parseFloat(v.split(" ")[0]); if (km > 0 && km < 2000) { CanLive.range = km; CanLive.canAt = System.currentTimeMillis(); } } catch (Throwable ignored) { }
         }
     }
     public static volatile Integer rangeCode;
+    private static Context app;
+
+    /** At start-up: listen for the car's values (range, fuel…) from the unit's car service; read-only. */
+    public static void autoStart(Context c) {
+        app = c.getApplicationContext();
+        int rcode = app.getSharedPreferences("carinfo", 0).getInt("rangeCode", -1);
+        if (rcode > 0) rangeCode = rcode;
+        try { start(app, 1); } catch (Throwable ignored) { }
+    }
 
     /** Binds and registers with transaction {@code regCode} of the service. */
     public static synchronized String start(Context c, final int regCode) {

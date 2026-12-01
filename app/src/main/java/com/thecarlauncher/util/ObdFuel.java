@@ -59,6 +59,21 @@ public final class ObdFuel {
         return 55f - 36f * l;   // 55:1 idle … 19:1 full load
     }
 
+    private long gpsAt;
+
+    /** Once a second while no adapter answers: litres counted by GPS distance at the synced average, so the range keeps falling. */
+    public synchronized void gpsTick(float kmh) {
+        long now = System.currentTimeMillis();
+        float dt = gpsAt == 0 ? 0 : Math.min(3f, (now - gpsAt) / 1000f);
+        gpsAt = now;
+        if (dt <= 0 || kmh < 3 || kmh > 250) return;
+        float dL = kmh * dt / 3600f * syncAvg() / 100f;
+        rawSinceFill += dL / k;      // syncedFuelLeft multiplies by k
+        speedNow = kmh;
+        if (++gpsSave % 60 == 0) save();
+    }
+    private int gpsSave;
+
     /** Called about once a second by ObdHub while the adapter answers. */
     public synchronized void tick(ObdHub h, float gpsKmh) {
         long now = System.currentTimeMillis();

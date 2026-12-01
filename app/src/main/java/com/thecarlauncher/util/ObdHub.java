@@ -64,7 +64,15 @@ public final class ObdHub implements Obd.Listener {
             public void run() {
                 while (true) {
                     try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
-                    try { if (connected()) ObdFuel.get(app).tick(ObdHub.this, -1); } catch (Throwable ignored) { }
+                    try {
+                        if (connected()) ObdFuel.get(app).tick(ObdHub.this, -1);
+                        else {
+                            // no adapter: the range typed in from the gauge still goes down by the km driven (GPS)
+                            android.location.Location l = com.thecarlauncher.nav.LocationTracker.get(app).location();
+                            float kmh = l != null && l.hasSpeed() && System.currentTimeMillis() - l.getTime() < 5000 ? l.getSpeed() * 3.6f : 0;
+                            ObdFuel.get(app).gpsTick(kmh);
+                        }
+                    } catch (Throwable ignored) { }
                 }
             }
         }, "obd-fuel").start();

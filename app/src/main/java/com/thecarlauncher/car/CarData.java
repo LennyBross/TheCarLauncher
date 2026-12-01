@@ -226,6 +226,14 @@ public final class CarData {
         p.edit().putBoolean("ds4_20261128", true).apply();
     }
 
+    /** 01.12.2026 21:17: the unit's own car app (CAN, C4L protocol) shows 410 km and the driver confirmed it. Runs once. */
+    public static void seedOwnerFigures3(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
+        if (p.getBoolean("ds4_20261201", false)) return;
+        try { com.thecarlauncher.util.ObdFuel.get(c).syncRange(410); } catch (Throwable ignored) { }
+        p.edit().putBoolean("ds4_20261201", true).apply();
+    }
+
     /** Cluster on 29.11.2026 11:22 after a fill-up: 166 864 km, range 680 km. Runs once. */
     public static void seedOwnerFigures2(Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
