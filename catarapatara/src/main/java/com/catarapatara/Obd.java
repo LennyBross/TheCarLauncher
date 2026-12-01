@@ -376,13 +376,18 @@ public final class Obd {
             cmd(in, out, "ATSP0", 1500);
             cmd(in, out, "0100", 8000);
         }
+        // The DS4 answers broadcast requests from two units: engine (7E8) and gearbox (7E9). The gearbox's short
+        // PID list used to win the race, so hararet, MAF, boost… were never asked. Talk to the engine only (7E0);
+        // if it stays silent that way, go back to broadcast.
+        cmd(in, out, "ATSH7E0", 1000);
+        if (!cmd(in, out, "0100", 2000).contains("41")) { cmd(in, out, "ATSH7DF", 1000); obdHeader = "ATSH7DF"; }
+        else obdHeader = "ATSH7E0";
         l.onStatus("OBD bağlı", true);
         // Which PIDs does this engine answer? (bitmaps 01-20, 21-40, 41-60, 61-80)
         boolean[] sup = new boolean[0x101];
         for (int base = 0; base <= 0xA0; base += 0x20) {
-            int[] m = data(cmd(in, out, String.format(Locale.US, "01%02X", base), 1500), base, 4);
-            if (m == null) break;
-            long bits = ((long) m[0] << 24) | (m[1] << 16) | (m[2] << 8) | m[3];
+            long bits = bitmap(cmd(in, out, String.format(Locale.US, "01%02X", base), 1500), base);
+            if (bits < 0) break;
             for (int k = 0; k < 32; k++) if ((bits & (1L << (31 - k))) != 0) sup[base + 1 + k] = true;
             if ((bits & 1) == 0) break;
         }
@@ -688,11 +693,26 @@ public final class Obd {
                 if (cafOff) { cmd(in, out, "ATCAF1", 400); cafOff = false; }
                 if (tx >= 0) {
                     // back to the engine's OBD address for the next round
-                    cmd(in, out, "ATSH7DF", 400);
+                    cmd(in, out, obdHeader, 400);
                     cmd(in, out, "ATAR", 400);
                 }
             }
         }
+    }
+
+    private static volatile String obdHeader = "ATSH7DF";
+
+    /** A supported-PID bitmap; when several units answer, their bitmaps are joined. -1 if none. */
+    private static long bitmap(String r, int pid) {
+        if (r == null) return -1;
+        String h = r.replaceAll("[^0-9A-Fa-f]", "").toUpperCase(Locale.ROOT);
+        String key = String.format(Locale.US, "41%02X", pid);
+        long bits = -1;
+        for (int i = h.indexOf(key); i >= 0 && h.length() >= i + 12; i = h.indexOf(key, i + 4)) {
+            long b = Long.parseLong(h.substring(i + 4, i + 12), 16);
+            bits = bits < 0 ? b : bits | b;
+        }
+        return bits;
     }
 
     private static int[] data(String r, int pid, int len) {
