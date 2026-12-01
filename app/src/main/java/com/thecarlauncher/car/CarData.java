@@ -226,6 +226,16 @@ public final class CarData {
         p.edit().putBoolean("ds4_20261128", true).apply();
     }
 
+    /** 01.12.2026 21:49, read off the cluster by the driver: 166 960 km, service in 11 700 km. Runs once. */
+    public static void seedOwnerFigures4(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
+        if (p.getBoolean("ds4_20261201b", false)) return;
+        CarData d = get(c);
+        d.setOdometer(166960);
+        d.setOilDueKm(166960 + 11700);
+        p.edit().putBoolean("ds4_20261201b", true).apply();
+    }
+
     /** 01.12.2026 21:17: the unit's own car app (CAN, C4L protocol) shows 410 km and the driver confirmed it. Runs once. */
     public static void seedOwnerFigures3(Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
