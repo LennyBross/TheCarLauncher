@@ -705,7 +705,9 @@ public class ThemeScreen extends Screen {
                             else act.show(LauncherActivity.MEDIA, true);
                             break;
                         }
-                        case "nav": act.show(LauncherActivity.NAV, true); break;
+                        case "nav": act.show(LiveMapScreen.available(act) ? LauncherActivity.LIVEMAP : LauncherActivity.NAV, true); break;
+                        case "livemap": act.show(LauncherActivity.LIVEMAP, true); break;
+                        case "navOffline": act.show(LauncherActivity.NAV, true); break;
                         case "phone": act.openPhone(); break;
                         case "aa": if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, false)) act.openProjection(); break;
                         case "carplay": if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, true)) act.openProjection(); break;

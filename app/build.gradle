@@ -12,8 +12,10 @@ android {
         applicationId 'com.thecarlauncher'
         minSdk 21
         targetSdk 34
-        versionCode 224
-        versionName '5.8.2'
+        versionCode 225
+        versionName '5.9.0'
+        // Google Maps key comes from the CI secret MAPS_API_KEY; never written into the source.
+        manifestPlaceholders = [mapsKey: (System.getenv('MAPS_API_KEY') ?: '')]
     }
 
     // One build per head-unit family (same app id, so a unit can switch between them).
@@ -75,5 +77,7 @@ dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     // CataraPatara engine sound, built in (was a separate APK).
     implementation project(':catarapatara')
+    // Live map with traffic (Google Maps SDK for Android; mobile map loads are free)
+    implementation 'com.google.android.gms:play-services-maps:18.2.0'
     testImplementation 'junit:junit:4.13.2'
 }
