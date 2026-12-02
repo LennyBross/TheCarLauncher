@@ -1,0 +1,207 @@
+package com.thecarlauncher.phone;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * The link to MYDS on the head unit, one JSON object per line (MYDS's PhoneLink protocol).
+ *
+ * Usual case: the unit sits on this phone's hotspot and calls us on 47322 (the phone is its Wi-Fi
+ * gateway), so nothing has to be set up. Fallback: the unit's address typed in, we call it on
+ * 47321 with the 4-digit code shown in MYDS.
+ *
+ * In: "state" (everything the car screen shows, once a second), "ctl" (play / pause / next / prev
+ * for the phone's player). Out: "media" + "art" (what the phone plays), "open" (commands: theme,
+ * screen, brightness, day / night…), "ping".
+ */
+public class LinkService extends Service {
+    public static final int PHONE_PORT = 47322, UNIT_PORT = 47321;
+
+    public interface Listener { void onState(JSONObject st); void onStatus(String s, boolean up); }
+
+    public static volatile Listener listener;
+    public static volatile JSONObject last = new JSONObject();
+    public static volatile String status = "Teyp bekleniyor";
+    public static volatile boolean up;
+
+    private static volatile Socket cur;
+    private static final ExecutorService TX = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private volatile boolean run = true;
+
+    public static void start(Context c) {
+        Intent i = new Intent(c, LinkService.class);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+    }
+
+    public static SharedPreferences prefs(Context c) { return c.getSharedPreferences("link", 0); }
+
+    /** Sends one message to the unit (queued off the main thread). False when not linked. */
+    public static boolean send(final JSONObject o) {
+        final Socket s = cur;
+        if (s == null) return false;
+        TX.execute(new Runnable() {
+            public void run() {
+                try {
+                    OutputStream out = s.getOutputStream();
+                    out.write((o.toString() + "\n").getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                } catch (Exception e) {
+                    try { s.close(); } catch (Exception ignored) { }
+                }
+            }
+        });
+        return true;
+    }
+
+    public static boolean open(String what) {
+        try { return send(new JSONObject().put("t", "open").put("what", what)); } catch (Exception e) { return false; }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        startForeground(1, note("Teyp bekleniyor"));
+        new Thread(new Runnable() { public void run() { listenLoop(); } }, "link-listen").start();
+        new Thread(new Runnable() { public void run() { dialLoop(); } }, "link-dial").start();
+        new Thread(new Runnable() { public void run() { pingLoop(); } }, "link-ping").start();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
+
+    @Override
+    public void onDestroy() {
+        run = false;
+        try { if (cur != null) cur.close(); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+
+    // ---- the unit calls us (we are its hotspot)
+    private void listenLoop() {
+        while (run) {
+            try (ServerSocket ss = new ServerSocket()) {
+                ss.setReuseAddress(true);
+                ss.bind(new InetSocketAddress(PHONE_PORT));
+                while (run) {
+                    Socket s = ss.accept();
+                    serve(s, null);
+                }
+            } catch (Exception e) {
+                sleep(5000);
+            }
+        }
+    }
+
+    // ---- fallback: we call the unit at a typed-in address with its code
+    private void dialLoop() {
+        while (run) {
+            sleep(5000);
+            if (cur != null) continue;
+            String ip = prefs(this).getString("ip", "").trim(), code = prefs(this).getString("code", "").trim();
+            if (ip.isEmpty() || code.length() != 4) continue;
+            try {
+                Socket s = new Socket();
+                s.connect(new InetSocketAddress(ip, UNIT_PORT), 3000);
+                serve(s, code);
+            } catch (Exception e) {
+                setStatus("Teyp bulunamadı: " + ip, false);
+            }
+        }
+    }
+
+    private void pingLoop() {
+        while (run) {
+            sleep(1000);
+            if (cur == null) continue;
+            // MYDS drops a silent link after 5 s: something every second (what we play, or a ping)
+            JSONObject m = MediaWatch.mediaJson();
+            try { send(m != null ? m : new JSONObject().put("t", "ping")); } catch (Exception ignored) { }
+            JSONObject art = MediaWatch.artJsonIfNew();
+            if (art != null) send(art);
+        }
+    }
+
+    private void serve(Socket s, String code) {
+        try {
+            if (cur != null) { try { cur.close(); } catch (Exception ignored) { } }
+            cur = s;
+            s.setTcpNoDelay(true);
+            s.setSoTimeout(8000);
+            JSONObject hello = new JSONObject().put("t", "hello").put("name", Build.MODEL);
+            if (code != null) hello.put("code", code);
+            send(hello);
+            MediaWatch.forceArt();
+            setStatus("Bağlı · " + s.getInetAddress().getHostAddress(), true);
+            BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8), 65536);
+            String line;
+            while (run && (line = r.readLine()) != null) {
+                JSONObject o;
+                try { o = new JSONObject(line); } catch (Exception e) { continue; }
+                String t = o.optString("t");
+                if ("state".equals(t)) {
+                    last = o;
+                    final Listener l = listener;
+                    final JSONObject st = o;
+                    if (l != null) main.post(new Runnable() { public void run() { l.onState(st); } });
+                } else if ("ctl".equals(t)) {
+                    MediaWatch.control(o.optString("a"));
+                } else if ("hello".equals(t) && o.has("ok") && !o.optBoolean("ok")) {
+                    setStatus("Kod yanlış", false);
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            try { s.close(); } catch (Exception ignored) { }
+            if (cur == s) { cur = null; setStatus("Teyp bekleniyor", false); }
+        }
+    }
+
+    private void setStatus(final String st, final boolean isUp) {
+        status = st;
+        up = isUp;
+        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, note(st)); } catch (Exception ignored) { }
+        final Listener l = listener;
+        if (l != null) main.post(new Runnable() { public void run() { l.onStatus(st, isUp); } });
+    }
+
+    private Notification note(String text) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new NotificationChannel("link", "Teyp bağlantısı", NotificationManager.IMPORTANCE_MIN));
+            b = new Notification.Builder(this, "link");
+        } else b = new Notification.Builder(this);
+        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        return b.setSmallIcon(android.R.drawable.stat_sys_data_bluetooth).setContentTitle("MYDS").setContentText(text)
+                .setContentIntent(pi).setOngoing(true).build();
+    }
+
+    private static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException ignored) { } }
+}

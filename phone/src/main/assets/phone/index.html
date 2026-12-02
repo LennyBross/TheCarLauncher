@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MYDS Telefon</title>
+<style>
+@font-face{font-family:'Inter';src:url(../themes/fonts/Inter.ttf);font-weight:100 900}
+@font-face{font-family:'Jost';src:url(../themes/fonts/Jost.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:'Montserrat';src:url(../themes/fonts/Montserrat-Regular.ttf);font-weight:400}
+@font-face{font-family:'Montserrat';src:url(../themes/fonts/Montserrat-SemiBold.ttf);font-weight:600}
+/* The palette follows the theme chosen on the car (set from car.update below). */
+:root{--bg:#000;--card:#0f0f0f;--line:#262626;--fg:#F5F5F2;--mut:#8C8C88;--a:#E8C547;--aFg:#000;--font:'Inter',sans-serif}
+body.day{--bg:#F6F5F1;--card:#fff;--line:#DEDCD5;--fg:#111110;--mut:#6E6D68}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);transition:background-color .3s,color .3s}
+body{padding:calc(env(safe-area-inset-top) + 14px) 16px 96px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+header h1{font-size:20px;font-weight:600;letter-spacing:.02em;margin:0}
+header .sp{flex:1}
+#lk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+#lk i{width:8px;height:8px;border-radius:50%;background:#c33}
+#lk.up i{background:#3c9}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.card h2{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.v b{display:block;font-size:24px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.v span{font-size:11px;color:var(--mut)}
+.big{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
+.big b{font-size:64px;font-weight:200;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}
+.big span{color:var(--mut)}
+.big em{margin-left:auto;font-style:normal;color:var(--a);font-weight:600;font-size:18px}
+
+#song{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#art{font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.keys{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:14px}
+.keys button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.keys button.main{width:64px;height:64px;background:var(--a);color:var(--aFg);border-color:var(--a)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:20px;border:1px solid var(--line);font-size:14px}
+.chip.on{background:var(--a);border-color:var(--a);color:var(--aFg);font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+.seg button{flex:1;padding:10px 0;font-size:14px}
+.seg button.on{background:var(--a);color:var(--aFg);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--a);margin:14px 0 4px}
+.sc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sc button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0;border-radius:14px;border:1px solid var(--line);font-size:12px}
+.wide{width:100%;padding:14px;border-radius:14px;background:var(--a);color:var(--aFg);font-weight:600;font-size:15px;margin-top:4px}
+.note{font-size:12px;color:var(--mut);line-height:1.45}
+.set input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;margin:6px 0}
+#perm{display:none}
+</style>
+</head>
+<body>
+<header>
+  <svg class="ic" viewBox="0 0 24 24" style="width:26px;height:26px;color:var(--a)"><path d="M3 15l2-6h14l2 6v3h-3M3 15v3h3M3 15h18M6 18h12"/><circle cx="7.5" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/></svg>
+  <h1>MYDS</h1><div class="sp"></div>
+  <div id="lk"><i></i><span id="lkT">Teyp bekleniyor</span></div>
+</header>
+
+<div class="card">
+  <div class="big"><b id="spd">—</b><span>km/s</span><em id="rpm"></em></div>
+  <div class="grid">
+    <div class="v"><b id="range">—</b><span>Menzil km</span></div>
+    <div class="v"><b id="fuel">—</b><span>Depo L</span></div>
+    <div class="v"><b id="avg">—</b><span>Ort. L/100</span></div>
+    <div class="v"><b id="cool">—</b><span>Hararet °C</span></div>
+    <div class="v"><b id="volt">—</b><span>Akü V</span></div>
+    <div class="v"><b id="out">—</b><span>Dışarı °C</span></div>
+    <div class="v"><b id="odo">—</b><span>Kilometre</span></div>
+    <div class="v"><b id="svc">—</b><span>Servise km</span></div>
+    <div class="v"><b id="inst">—</b><span>Anlık L/100</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Müzik · <span id="src">araç</span></h2>
+  <div id="song">Çalan bir şey yok</div>
+  <div id="art"></div>
+  <div class="keys">
+    <button onclick="Car.media('prev')"><svg class="ic" viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></button>
+    <button class="main" onclick="Car.media('play')"><svg class="ic" id="pp" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
+    <button onclick="Car.media('next')"><svg class="ic" viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z"/></svg></button>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="chip" onclick="Car.send('vol:down')">Ses −</button>
+    <button class="chip" onclick="Car.send('vol:up')">Ses +</button>
+    <button class="chip" onclick="Car.open('spotify')">Spotify</button>
+    <button class="chip" onclick="Car.open('radio')">Radyo</button>
+  </div>
+  <p class="note" id="perm">Telefonda çalan şarkının arabada görünmesi için <a href="#" onclick="Car.allowMedia();return false" style="color:var(--a)">bildirim erişimini aç</a>.</p>
+</div>
+
+<div class="card">
+  <h2>Tema</h2>
+  <div class="row" id="themes"></div>
+  <div class="seg" id="dn">
+    <button data-m="0" onclick="Car.setNight(false)">Gündüz</button>
+    <button data-m="2" onclick="Car.setAutoNight()">Oto</button>
+    <button data-m="1" onclick="Car.setNight(true)">Gece</button>
+  </div>
+  <input type="range" id="br" min="5" max="100" step="5" value="100">
+  <div class="note">Ekran ışığı</div>
+  <button class="wide" style="margin-top:14px" onclick="Car.open('mirror')">Araç ekranını telefonda aç</button>
+</div>
+
+<div class="card">
+  <h2>Araç ekranında aç</h2>
+  <div class="sc">
+    <button onclick="Car.open('home')"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8H4z"/></svg>Ana</button>
+    <button onclick="Car.open('nav')"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></svg>Harita</button>
+    <button onclick="Car.open('music')"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Müzik</button>
+    <button onclick="Car.open('aa')"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>Android Auto</button>
+    <button onclick="Car.open('vehicle')"><svg class="ic" viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6v3H3zM7 18v2M17 18v2"/></svg>Araç</button>
+    <button onclick="Car.open('obd')"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Motor</button>
+    <button onclick="Car.open('eq')"><svg class="ic" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="18" cy="8" r="2"/></svg>Hi-Fi</button>
+    <button onclick="Car.open('settings')"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ayarlar</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="chip" id="mot" onclick="Car.send(this.classList.contains('on')?'motor:0':'motor:1')">Motor sesi</button>
+    <button class="chip" onclick="Car.send('obdre')">OBD yeniden bağlan</button>
+  </div>
+</div>
+
+<div class="card set">
+  <h2>Bağlantı</h2>
+  <p class="note">Telefonun <b>kişisel erişim noktasını</b> aç, teyp ona bağlansın: bağlantı kendiliğinden kurulur. Teyp başka bir Wi-Fi'deyse adresini ve MYDS'teki 4 haneli kodu yaz.</p>
+  <input id="ip" placeholder="Teyp adresi (ör. 192.168.1.61)" inputmode="decimal">
+  <input id="code" placeholder="Kod (4 hane)" inputmode="numeric" maxlength="4">
+  <button class="chip" onclick="Car.saveLink(ip.value,code.value)">Kaydet</button>
+</div>
+
+<script>
+var THEMES=[[13,'Sade'],[12,'Pano'],[8,'Stock'],[11,'Literatür'],[9,'DS Live'],[7,'DS4+'],[4,'Panel']];
+// colours and type of each car theme, so the phone looks like the car
+var PAL={13:['#E8C547','#000','Inter'],12:['#D9B26F','#000','Jost'],8:['#E5532E','#fff','Montserrat'],11:['#5CC8F0','#000','Montserrat'],
+  9:['#56F2FF','#000','Inter'],7:['#C9A46A','#000','Jost'],4:['#56F2FF','#000','Inter']};
+function $(i){return document.getElementById(i)}
+function n(v,d){return v===undefined||v===null||v<0||isNaN(v)?'—':Number(v).toFixed(d).replace('.',',')}
+function k(v){return v===undefined||v===null||v<0||isNaN(v)?'—':Math.round(v).toLocaleString('tr-TR')}
+var cur=-1;
+$('themes').innerHTML=THEMES.map(function(t){return '<button class="chip" data-t="'+t[0]+'" onclick="Car.setTheme('+t[0]+')">'+t[1]+'</button>'}).join('');
+window.car={update:function(s){
+  if(s.theme!==undefined&&s.theme!==cur){cur=s.theme;var p=PAL[cur]||PAL[13];var r=document.documentElement.style;
+    r.setProperty('--a',(cur===4||cur===9)&&s.panelHue?s.panelHue:p[0]);r.setProperty('--aFg',p[1]);r.setProperty('--font',"'"+p[2]+"',sans-serif");
+    [].forEach.call(document.querySelectorAll('#themes .chip'),function(b){b.classList.toggle('on',+b.dataset.t===cur)});}
+  document.body.classList.toggle('day',s.night===false);
+  $('spd').textContent=s.speed>=0?Math.round(s.speed):'—';
+  $('rpm').textContent=s.rpm>0?Math.round(s.rpm)+' d/d':'';
+  $('range').textContent=k(s.range);$('fuel').textContent=n(s.fuelLeft,1);
+  $('avg').textContent=n(s.avg100>0?s.avg100:s.avgL100,1);$('inst').textContent=n(s.inst,1);
+  $('cool').textContent=k(s.coolant);$('volt').textContent=n(s.batV>0?s.batV:s.batt,1);
+  $('out').textContent=n(s.outdoor!==undefined?s.outdoor:s.temp,0);$('odo').textContent=k(s.odo);$('svc').textContent=s.oilKm!==undefined&&s.odo>0?k(s.oilKm-s.odo):'—';
+  $('song').textContent=s.title||'Çalan bir şey yok';$('art').textContent=s.artist||'';$('src').textContent=(s.srcLabel||'araç').toLocaleLowerCase('tr-TR');
+  $('pp').innerHTML=s.playing?'<path d="M8 5v14M16 5v14"/>':'<path d="M8 5l11 7-11 7z"/>';
+  var dm=s.dayMode!==undefined?s.dayMode:(s.night===true?1:s.night===false?0:2);
+  [].forEach.call(document.querySelectorAll('#dn button'),function(b){b.classList.toggle('on',+b.dataset.m===dm)});
+  $('mot').classList.toggle('on',!!s.cpOn);
+}};
+window.linkStatus=function(o){$('lk').classList.toggle('up',o.up);$('lkT').textContent=o.text;$('perm').style.display=o.media?'none':'block'};
+var dragging=false,bt;$('br').addEventListener('input',function(){dragging=true;clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v);dragging=false},150)});
+try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}
+</script>
+</body>
+</html>

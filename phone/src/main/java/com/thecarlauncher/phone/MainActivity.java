@@ -1,0 +1,172 @@
+package com.thecarlauncher.phone;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+/**
+ * Two pages in one WebView:
+ *  - "Kontrol" (assets/phone/index.html): car data, music, theme, brightness, shortcuts, sized for the phone;
+ *  - "Ekran": the unit's own theme page (same files as on the car), landscape, fed with the unit's live
+ *    state; its keys drive the car screen.
+ * Both get {@code car.update(state)} like on the unit and call {@code Car.*}.
+ */
+public class MainActivity extends Activity implements LinkService.Listener {
+    private WebView web;
+    private boolean ready, mirror;
+
+    static String page(int theme) {
+        switch (theme) {
+            case 6: return "drive.html";
+            case 7: return "ds4plus.html";
+            case 9: return "live.html";
+            case 10: return "denon.html";
+            case 11: return "literatur.html";
+            case 12: return "pano.html";
+            case 13: return "sade.html";
+            case 8: return "stock.html";
+            default: return "panel.html";
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        web = new WebView(this);
+        setContentView(web);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.setBackgroundColor(0xFF000000);
+        web.addJavascriptInterface(new Bridge(), "Car");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                ready = true;
+                if (mirror && LinkService.last.optInt("theme", -1) == 8)
+                    v.evaluateJavascript("(function(){document.documentElement.classList.add('stock');var l=document.createElement('link');l.rel='stylesheet';l.href='stock.css';document.head.appendChild(l);})()", null);
+                push(LinkService.last);
+                status();
+            }
+        });
+        LinkService.start(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        showControl();
+    }
+
+    private void showControl() {
+        mirror = false;
+        ready = false;
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        web.loadUrl("file:///android_asset/phone/index.html");
+    }
+
+    private void showMirror() {
+        mirror = true;
+        ready = false;
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        web.loadUrl("file:///android_asset/themes/" + page(LinkService.last.optInt("theme", 13)));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LinkService.listener = this;
+        if (ready) { push(LinkService.last); status(); }
+    }
+
+    @Override
+    protected void onPause() {
+        if (LinkService.listener == this) LinkService.listener = null;
+        super.onPause();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (mirror) showControl(); else super.onBackPressed();
+    }
+
+    private int shownTheme = -1;
+
+    @Override
+    public void onState(JSONObject st) {
+        // the theme was changed (here or on the car): the mirror follows
+        int t = st.optInt("theme", -1);
+        if (mirror && t >= 0 && shownTheme >= 0 && t != shownTheme) { shownTheme = t; showMirror(); return; }
+        shownTheme = t;
+        push(st);
+    }
+
+    @Override
+    public void onStatus(String s, boolean up) { status(); }
+
+    private void push(JSONObject st) {
+        if (!ready || st == null) return;
+        web.evaluateJavascript("window.car&&car.update(" + st.toString() + ")", null);
+    }
+
+    private void status() {
+        if (!ready) return;
+        try {
+            JSONObject o = new JSONObject().put("text", LinkService.status).put("up", LinkService.up)
+                    .put("media", MediaWatch.allowed(this));
+            web.evaluateJavascript("window.linkStatus&&linkStatus(" + o + ")", null);
+        } catch (Exception ignored) { }
+    }
+
+    private void ui(Runnable r) { runOnUiThread(r); }
+
+    /** What the pages call. Commands go to the unit; a few things are local to the phone. */
+    public class Bridge {
+        @JavascriptInterface public int theme() { return LinkService.last.optInt("theme", 13); }
+        @JavascriptInterface public String uiFont() { return ""; }
+        @JavascriptInterface public int dayMode() { return LinkService.last.optInt("dayMode", 2); }
+        @JavascriptInterface public boolean phone() { return true; }
+
+        @JavascriptInterface public void open(final String what) {
+            if ("mirror".equals(what)) { ui(new Runnable() { public void run() { showMirror(); } }); return; }
+            if ("control".equals(what)) { ui(new Runnable() { public void run() { showControl(); } }); return; }
+            LinkService.open(what);
+        }
+        @JavascriptInterface public void media(String what) { LinkService.open("media:" + what); }
+        @JavascriptInterface public void setNight(boolean n) { LinkService.open("night:" + (n ? "1" : "0")); }
+        @JavascriptInterface public void setAutoNight() { LinkService.open("night:auto"); }
+        @JavascriptInterface public void setBrightness(int pct) { LinkService.open("bright:" + pct); }
+        @JavascriptInterface public void setTheme(int t) { LinkService.open("theme:" + t); }
+        @JavascriptInterface public void send(String what) { LinkService.open(what); }
+        @JavascriptInterface public void phoneMedia(String a) { MediaWatch.control(a); }
+        @JavascriptInterface public String phoneNow() { JSONObject m = MediaWatch.mediaJson(); return m == null ? "{}" : m.toString(); }
+        @JavascriptInterface public String mediaArt() { return ""; }
+        @JavascriptInterface public String mediaArtistPic() { return ""; }
+
+        @JavascriptInterface public void allowMedia() {
+            ui(new Runnable() { public void run() { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } });
+        }
+        @JavascriptInterface public String linkPrefs() {
+            try { return new JSONObject().put("ip", LinkService.prefs(MainActivity.this).getString("ip", "")).put("code", LinkService.prefs(MainActivity.this).getString("code", "")).toString(); } catch (Exception e) { return "{}"; }
+        }
+        @JavascriptInterface public void saveLink(String ip, String code) {
+            LinkService.prefs(MainActivity.this).edit().putString("ip", ip == null ? "" : ip.trim()).putString("code", code == null ? "" : code.trim()).apply();
+        }
+    }
+}
