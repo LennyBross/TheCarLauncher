@@ -70,6 +70,8 @@ jobs:
           echo "VNAME=$(grep -oP "versionName '\K[^']+" app/build.gradle)" >> "$GITHUB_ENV"
           echo "VCODE=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)" >> "$GITHUB_ENV"
           echo "CB_CODE=$(grep -oP 'versionCode \K[0-9]+' canbridge/build.gradle)" >> "$GITHUB_ENV"
+          echo "PH_CODE=$(grep -oP 'versionCode \K[0-9]+' phone/build.gradle)" >> "$GITHUB_ENV"
+          echo "PH_NAME=$(grep -oP "versionName '\K[^']+" phone/build.gradle)" >> "$GITHUB_ENV"
           # Magisk module that installs this APK as a privileged system app.
           bash scripts/build-magisk.sh TheCarLauncher.apk
           cp build/TheCarLauncher-magisk.zip TheCarLauncher-magisk.zip
@@ -114,6 +116,8 @@ jobs:
             versionName: ${{ env.VNAME }}
             versionCode: ${{ env.VCODE }}
             canbridge versionCode: ${{ env.CB_CODE }}
+            phone versionCode: ${{ env.PH_CODE }}
+            phone versionName: ${{ env.PH_NAME }}
             Download **TheCarLauncher.apk** (UIS7862 / QF units), **TheCarLauncher_hzbhd.apk** (Allwinner T3 / hzbhd units), **TheCarLauncher_carsvc.apk** (android.car firmware units) or **TheCarLauncher_syu.apk** (SYU / FYT units) below, or update from Setup → Software update on the head unit (it picks the right one). Coming from an older version on a newly supported unit: run Software update twice (the first update brings the QF build, the second switches to the build for your unit).
 
       - name: Publish test build (other branches)
