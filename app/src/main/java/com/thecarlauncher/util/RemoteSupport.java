@@ -250,7 +250,24 @@ public final class RemoteSupport {
         setupUrl = "";
     }
 
+    // Console hardening: only devices on the local network / this unit, and a lock after wrong PINs
+    // (4 digits are guessable over Wi-Fi without it).
+    private static int badPins;
+    private static long lockedUntil;
+
+    private static boolean pinOk(String pin) {
+        long now = System.currentTimeMillis();
+        synchronized (RemoteSupport.class) {
+            if (now < lockedUntil) return false;
+            if (pin != null && pin.equals(setupPin)) { badPins = 0; return true; }
+            if (++badPins >= 5) { lockedUntil = now + 5 * 60000; badPins = 0; }
+            return false;
+        }
+    }
+
     private static void serveSetup(Context c, Socket s) throws Exception {
+        java.net.InetAddress ra = s.getInetAddress();
+        if (ra != null && !(ra.isSiteLocalAddress() || ra.isLinkLocalAddress() || ra.isLoopbackAddress())) { s.close(); return; }
         s.setSoTimeout(5000);
         InputStream in = s.getInputStream();
         BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -272,7 +289,7 @@ public final class RemoteSupport {
             }
             java.io.File f = new java.io.File(fp);
             OutputStream o = s.getOutputStream();
-            if (!pin.equals(setupPin) || !f.isFile() || !f.canRead() || f.length() > 64L << 20) {
+            if (!pinOk(pin) || !f.isFile() || !f.canRead() || f.length() > 64L << 20) {
                 byte[] b = ("Yok / okunamıyor: " + fp).getBytes(StandardCharsets.UTF_8);
                 o.write(("HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
                 o.write(b); o.flush(); return;
@@ -292,7 +309,7 @@ public final class RemoteSupport {
             int q = path.indexOf('?');
             if (q >= 0) for (String kv : path.substring(q + 1).split("&")) { String[] p = kv.split("=", 2); if (p[0].equals("pin") && p.length > 1) pin = URLDecoder.decode(p[1], "UTF-8").trim(); }
             OutputStream o = s.getOutputStream();
-            byte[] b = (pin.equals(setupPin) ? report(c) : "PIN yanlış.").getBytes(StandardCharsets.UTF_8);
+            byte[] b = (pinOk(pin) ? report(c) : "PIN yanlış ya da çok deneme (5 dk kilit).").getBytes(StandardCharsets.UTF_8);
             String fn = "myds-rapor-" + new java.text.SimpleDateFormat("MMdd-HHmm", Locale.US).format(new java.util.Date()) + ".txt";
             o.write(("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Disposition: attachment; filename=\"" + fn + "\"\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             o.write(b); o.flush();
@@ -307,7 +324,7 @@ public final class RemoteSupport {
                 if (p[0].equals("pin")) pin = v.trim(); else if (p[0].equals("c")) cmd = v.trim();
             }
             String out, type = "text/plain";
-            if (!pin.equals(setupPin)) out = "PIN yanlış.";
+            if (!pinOk(pin)) out = "PIN yanlış ya da çok deneme (5 dk kilit).";
             else if (path.startsWith("/konsol")) {
                 type = "text/html";
                 out = "<!doctype html><meta charset=utf-8><title>MyDS konsol</title><style>body{font:15px monospace;background:#0b0e13;color:#eee;padding:16px}"

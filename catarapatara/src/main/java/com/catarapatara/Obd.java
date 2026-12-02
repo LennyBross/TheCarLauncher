@@ -366,15 +366,31 @@ public final class Obd {
             out = s.getOutputStream();
         }
         if (PSA.equals(proto)) { psaListen(in, out); return; }
-        for (String c : new String[]{"ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATAT2", "ATSP6"}) {
-            cmd(in, out, c, c.equals("ATZ") ? 2500 : 1500);
+        // Stage 1: is it an ELM327 at all? (a phone or headset on the same name answers nothing)
+        l.onStatus("OBD: adaptör başlatılıyor…", false);
+        String id = cmd(in, out, "ATZ", 2500);
+        if (!id.toUpperCase(Locale.ROOT).contains("ELM") && !id.toUpperCase(Locale.ROOT).contains("OK")) {
+            id = cmd(in, out, "ATI", 1500);
+            if (!id.toUpperCase(Locale.ROOT).contains("ELM") && id.replaceAll("[^0-9A-Za-z]", "").isEmpty())
+                throw new Exception("adaptör yanıt vermiyor (ELM327 mi?)");
+        }
+        for (String c : new String[]{"ATE0", "ATL0", "ATS0", "ATH0", "ATAT2", "ATSP6"}) {
+            cmd(in, out, c, 1500);
         }
         if (rpmOnly) { rpmLoop(in, out); return; }
-        // DS4 / C4 B7 (AEE2010): ISO 15765-4 CAN, 11 bit, 500 kbit/s = protocol 6. Else let the adapter search.
+        // Stage 2: the car. DS4 / C4 B7 (AEE2010): ISO 15765-4 CAN, 11 bit, 500 kbit/s = protocol 6.
+        // Else let the adapter search. Until an ECU answers, say so (it used to show "bağlı" here).
+        l.onStatus("OBD: adaptör hazır · araç aranıyor…", false);
         String first = cmd(in, out, "0100", 4000);
         if (!first.contains("41")) {
             cmd(in, out, "ATSP0", 1500);
-            cmd(in, out, "0100", 8000);
+            first = cmd(in, out, "0100", 8000);
+        }
+        // Stage 3: wait for the ECU (ignition off: the adapter answers, the car does not)
+        while (!first.contains("41")) {
+            l.onStatus("OBD: adaptör bağlı · ECU yanıt vermiyor (kontak açık mı?)", false);
+            Thread.sleep(3000);
+            first = cmd(in, out, "0100", 4000);
         }
         // The DS4 answers broadcast requests from two units: engine (7E8) and gearbox (7E9). The gearbox's short
         // PID list used to win the race, so hararet, MAF, boost… were never asked. Talk to the engine only (7E0);
@@ -469,8 +485,8 @@ public final class Obd {
                 voltAt = now;
                 // Only the "12.6V" part counts: a late engine reply in the same buffer ("410C0C3A") used to be
                 // glued onto the digits and gave absurd voltages. Plausible range only.
-                java.util.regex.Matcher vm = java.util.regex.Pattern.compile("(\\d{1,2}\\.\\d)\\s*V").matcher(String.valueOf(cmd(in, out, "ATRV", 600)));
-                try { if (vm.find()) { float bv = Float.parseFloat(vm.group(1)); if (bv >= 6 && bv <= 18) l.onPid("batt", bv); } } catch (Exception ignored) { }
+                float bv = volts(cmd(in, out, "ATRV", 600));
+                if (!Float.isNaN(bv)) l.onPid("batt", bv);
             }
             rawTurn(in, out);
             if (wantDtc || now - dtcAt > 120000) {
@@ -705,7 +721,16 @@ public final class Obd {
     private static volatile String obdHeader = "ATSH7DF";
 
     /** A supported-PID bitmap; when several units answer, their bitmaps are joined. -1 if none. */
-    private static long bitmap(String r, int pid) {
+    /** "12.6V" from an ATRV answer, NaN when it is not a plausible battery voltage. */
+    static float volts(String r) {
+        if (r == null) return Float.NaN;
+        java.util.regex.Matcher vm = java.util.regex.Pattern.compile("(\\d{1,2}\\.\\d)\\s*V").matcher(r);
+        if (!vm.find()) return Float.NaN;
+        float v = Float.parseFloat(vm.group(1));
+        return v >= 6 && v <= 18 ? v : Float.NaN;
+    }
+
+    static long bitmap(String r, int pid) {
         if (r == null) return -1;
         String h = r.replaceAll("[^0-9A-Fa-f]", "").toUpperCase(Locale.ROOT);
         String key = String.format(Locale.US, "41%02X", pid);
@@ -717,7 +742,7 @@ public final class Obd {
         return bits;
     }
 
-    private static int[] data(String r, int pid, int len) {
+    static int[] data(String r, int pid, int len) {
         if (r == null) return null;
         String h = r.replaceAll("[^0-9A-Fa-f]", "").toUpperCase(Locale.ROOT);
         String key = String.format(Locale.US, "41%02X", pid);
@@ -757,6 +782,9 @@ public final class Obd {
     }
 
     private static String cmd0(InputStream in, OutputStream out, String c, long timeoutMs) throws Exception {
+        // A reply that came after the last command timed out would be read as this command's answer
+        // (that glued "410C..." onto the battery voltage): drop whatever is still waiting.
+        while (in.available() > 0) { if (in.read() < 0) throw new Exception("bağlantı koptu"); }
         out.write((c + "\r").getBytes("US-ASCII"));
         out.flush();
         StringBuilder sb = new StringBuilder();

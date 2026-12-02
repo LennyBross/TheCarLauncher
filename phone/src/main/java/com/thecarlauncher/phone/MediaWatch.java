@@ -30,6 +30,69 @@ public class MediaWatch extends NotificationListenerService {
         app = getApplicationContext();
     }
 
+    // ---- navigation: Google Maps / Waze keep an ongoing card while guiding (title = distance,
+    // text = road, sub text = arrival). The card goes to MYDS's turn panel on the car screen.
+    private static volatile JSONObject nav;
+    private static volatile long navSent;
+    private static volatile String navArrow;
+
+    @Override
+    public void onNotificationPosted(android.service.notification.StatusBarNotification sbn) {
+        try { navCard(sbn, false); } catch (Throwable ignored) { }
+    }
+
+    @Override
+    public void onNotificationRemoved(android.service.notification.StatusBarNotification sbn) {
+        try { navCard(sbn, true); } catch (Throwable ignored) { }
+    }
+
+    private void navCard(android.service.notification.StatusBarNotification sbn, boolean removed) throws Exception {
+        String pk = sbn.getPackageName();
+        if (!"com.google.android.apps.maps".equals(pk) && !"com.waze".equals(pk)) return;
+        android.app.Notification n = sbn.getNotification();
+        if ((n.flags & android.app.Notification.FLAG_ONGOING_EVENT) == 0) return;
+        if (removed) {
+            nav = null;
+            LinkService.send(new JSONObject().put("t", "nav").put("end", true));
+            return;
+        }
+        android.os.Bundle x = n.extras;
+        CharSequence d = x.getCharSequence(android.app.Notification.EXTRA_TITLE), t = x.getCharSequence(android.app.Notification.EXTRA_TEXT),
+                e = x.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT);
+        if (d == null && t == null) return;
+        JSONObject o = new JSONObject().put("t", "nav").put("dist", d == null ? "" : d.toString())
+                .put("text", t == null ? "" : t.toString()).put("eta", e == null ? "" : e.toString());
+        String arrow = null;
+        if (n.getLargeIcon() != null) {
+            android.graphics.drawable.Drawable dr = n.getLargeIcon().loadDrawable(this);
+            Bitmap b = Bitmap.createBitmap(Math.max(1, dr.getIntrinsicWidth()), Math.max(1, dr.getIntrinsicHeight()), Bitmap.Config.ARGB_8888);
+            dr.setBounds(0, 0, b.getWidth(), b.getHeight());
+            dr.draw(new android.graphics.Canvas(b));
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, bo);
+            arrow = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+        }
+        boolean newArrow = arrow != null && !arrow.equals(navArrow);
+        if (newArrow) { navArrow = arrow; o.put("arrow", arrow); }
+        nav = o;
+        navSent = System.currentTimeMillis();
+        LinkService.send(o);
+    }
+
+    /** The turn card again every few seconds (MYDS forgets it after 20 s of silence), arrow only when new. */
+    static JSONObject navIfDue() {
+        JSONObject o = nav;
+        if (o == null || System.currentTimeMillis() - navSent < 5000) return null;
+        navSent = System.currentTimeMillis();
+        try {
+            JSONObject c = new JSONObject(o.toString());
+            c.remove("arrow");
+            if (navArrowAgain && navArrow != null) c.put("arrow", navArrow);   // a new link: the car has no arrow yet
+            navArrowAgain = false;
+            return c;
+        } catch (Exception e) { return null; }
+    }
+
     public static boolean allowed(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
         return s != null && s.contains(c.getPackageName());
@@ -76,7 +139,8 @@ public class MediaWatch extends NotificationListenerService {
         }
     }
 
-    static void forceArt() { artForce = true; }
+    static void forceArt() { artForce = true; navSent = 0; navArrowAgain = true; }
+    private static volatile boolean navArrowAgain;
 
     /** The cover as a small JPEG, only when it changed (or after a new link). */
     public static JSONObject artJsonIfNew() {

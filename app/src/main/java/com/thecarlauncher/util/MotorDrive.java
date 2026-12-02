@@ -28,7 +28,7 @@ public final class MotorDrive {
 
     // last readings
     private long lastAt = -1;
-    private float lastRpm = -1, rate, demand;
+    private float lastRpm = -1, rate, demand, lastStep;
     // outputs
     private float rpm = -1, vel, load, vol;
     private boolean off = true;
@@ -42,6 +42,7 @@ public final class MotorDrive {
     public void reading(long atMs, float carRpm, float demand01) {
         if (carRpm < 0) return;
         float r = toVoice(carRpm);
+        lastStep = lastRpm < 0 ? 0 : Math.abs(r - lastRpm);
         if (lastAt > 0 && atMs > lastAt && atMs - lastAt < 1500) {
             float rr = (r - lastRpm) * 1000f / (atMs - lastAt);
             rr = Math.max(-6000, Math.min(6000, rr));
@@ -69,7 +70,10 @@ public final class MotorDrive {
         float age = (nowMs - lastAt) / 1000f;
         float target, wantLoad = demand, wantVol = off ? 0 : 1;
         if (age <= HOLD) {
-            target = lastRpm + rate * Math.min(age, PREDICT);
+            // carry the rate a little past the reading, but never further than half the last step
+            // (a single jump must not be extrapolated into an overshoot)
+            float ahead = rate * Math.min(age, PREDICT), cap = 0.5f * lastStep;
+            target = lastRpm + Math.max(-cap, Math.min(cap, ahead));
         } else {
             // no news: settle toward idle, gently, and forget the gas
             float k = 1 - (float) Math.exp(-(age - HOLD) / 1.5f);
