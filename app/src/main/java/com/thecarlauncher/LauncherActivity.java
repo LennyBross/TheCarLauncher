@@ -67,13 +67,13 @@ import java.util.regex.Pattern;
 public class LauncherActivity extends Activity implements LocationTracker.Listener, MediaHub.Listener,
         StreetName.Listener, PhoneStatus.Listener {
     public static final String EXTRA_SCREEN = "screen";
-    public static final int MENU = 0, NAV = 1, MEDIA = 2, APPS = 3, SETTINGS = 4, VEHICLE = 5, RADIO = 6, AMBIENT = 7, SOUND = 8, APPCONNECT = 9, BTDEVICES = 10, SOFTWARE = 11;
+    public static final int MENU = 0, NAV = 1, MEDIA = 2, APPS = 3, SETTINGS = 4, VEHICLE = 5, RADIO = 6, AMBIENT = 7, SOUND = 8, APPCONNECT = 9, BTDEVICES = 10, SOFTWARE = 11, LIVEMAP = 12;
 
     private static final int REQ_PERMS = 41;
     private static final Pattern RADIO_APP = Pattern.compile("(?i).*(radio|\\bfm\\b|\\bdab\\b).*");
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Screen[] screens = new Screen[12];
+    private final Screen[] screens = new Screen[13];
     private int current = -1;
 
     private FrameLayout content;
@@ -174,6 +174,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
 
         screens[MENU] = com.thecarlauncher.screens.ThemeScreen.create(this);
         screens[NAV] = new NavScreen(this);
+        screens[LIVEMAP] = new com.thecarlauncher.screens.LiveMapScreen(this);
         screens[MEDIA] = new MediaScreen(this);
         screens[APPS] = new AppsScreen(this);
         screens[SETTINGS] = new SettingsScreen(this);
@@ -377,7 +378,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
     private int screenFromIntent(Intent i, int def) {
         String s = i == null ? null : i.getStringExtra(EXTRA_SCREEN);
         if ("media".equals(s)) return MEDIA;
-        if ("nav".equals(s)) return NAV;
+        if ("nav".equals(s)) return com.thecarlauncher.screens.LiveMapScreen.available(this) ? LIVEMAP : NAV;
         if ("radio".equals(s)) return RADIO;
         return def;
     }
