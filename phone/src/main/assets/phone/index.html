@@ -62,6 +62,12 @@ input[type=range]{width:100%;accent-color:var(--a);margin:14px 0 4px}
   <div id="lk"><i></i><span id="lkT">Teyp bekleniyor</span></div>
 </header>
 
+<div class="card" id="upd" style="display:none;border-color:var(--a)">
+  <h2>Güncelleme var</h2>
+  <p class="note" id="updT"></p>
+  <button class="wide" onclick="Car.doUpdate();this.textContent='İndiriliyor…'">Güncelle</button>
+</div>
+
 <div class="card">
   <div class="big"><b id="spd">—</b><span>km/s</span><em id="rpm"></em></div>
   <div class="grid">
@@ -161,6 +167,8 @@ window.car={update:function(s){
   [].forEach.call(document.querySelectorAll('#dn button'),function(b){b.classList.toggle('on',+b.dataset.m===dm)});
   $('mot').classList.toggle('on',!!s.cpOn);
 }};
+window.updateAvail=function(v){$('upd').style.display='block';$('updT').textContent='MYDS Telefon '+v+' yayımlandı. Dokun, indirsin; Android kurulumu onaylamanı isteyecek.'};
+setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=st}catch(e){}},1500);
 window.linkStatus=function(o){$('lk').classList.toggle('up',o.up);$('lkT').textContent=o.text;$('perm').style.display=o.media?'none':'block'};
 var dragging=false,bt;$('br').addEventListener('input',function(){dragging=true;clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v);dragging=false},150)});
 try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}

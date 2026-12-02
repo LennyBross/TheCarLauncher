@@ -64,12 +64,24 @@ public class MainActivity extends Activity implements LinkService.Listener {
                     v.evaluateJavascript("(function(){document.documentElement.classList.add('stock');var l=document.createElement('link');l.rel='stylesheet';l.href='stock.css';document.head.appendChild(l);})()", null);
                 push(LinkService.last);
                 status();
+                updateBanner();
             }
         });
         LinkService.start(this);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         showControl();
+        // a newer MYDS Telefon on GitHub? (checked at every start, quietly)
+        new Thread(new Runnable() {
+            public void run() {
+                if (Updater.check(MainActivity.this)) runOnUiThread(new Runnable() { public void run() { updateBanner(); } });
+            }
+        }, "update-check").start();
+    }
+
+    private void updateBanner() {
+        if (!ready || Updater.newCode < 0 || mirror) return;
+        web.evaluateJavascript("window.updateAvail&&updateAvail('" + Updater.newName.replace("'", "") + "')", null);
     }
 
     private void showControl() {
@@ -158,6 +170,20 @@ public class MainActivity extends Activity implements LinkService.Listener {
         @JavascriptInterface public String phoneNow() { JSONObject m = MediaWatch.mediaJson(); return m == null ? "{}" : m.toString(); }
         @JavascriptInterface public String mediaArt() { return ""; }
         @JavascriptInterface public String mediaArtistPic() { return ""; }
+
+        @JavascriptInterface public void doUpdate() {
+            ui(new Runnable() {
+                public void run() {
+                    // Android 8+: the user allows this app to install updates once
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + getPackageName())));
+                        return;
+                    }
+                    Updater.install(MainActivity.this);
+                }
+            });
+        }
+        @JavascriptInterface public String updateState() { return Updater.state; }
 
         @JavascriptInterface public void allowMedia() {
             ui(new Runnable() { public void run() { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } });
