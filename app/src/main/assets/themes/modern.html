@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Modern</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Modern: the live Google map fills the screen (it is native, under this transparent page);
+   thin see-through bars float on top. Sizes are drawn for 1280×720 and scale with the height. */
+:root{--u:calc(100vh/720);--g:calc(var(--u)*16);
+  --card:rgba(16,18,22,.42);--fg:#F4F4F2;--mut:#9A9DA5;--line:rgba(255,255,255,.10);--clk:#F2C66D;
+  --a:#E6E6ED;--aFg:#111214;--sh:0 1px 3px rgba(0,0,0,.6);--key:rgba(127,127,127,.16)}
+body.day{--card:rgba(255,255,255,.50);--fg:#111214;--mut:#5E626A;--line:rgba(0,0,0,.08);--clk:#A8730F;--sh:0 1px 2px rgba(255,255,255,.7)}
+/* accents (chosen with a tap on the clock) */
+body[data-acc="sari"]{--a:#E8C547;--aFg:#111}   body.day[data-acc="sari"]{--a:#B8860B;--aFg:#fff}
+body[data-acc="turkuaz"]{--a:#5CC8B0;--aFg:#0b1a17} body.day[data-acc="turkuaz"]{--a:#1E8C76;--aFg:#fff}
+body[data-acc="mavi"]{--a:#4C9BFF;--aFg:#fff}    body.day[data-acc="mavi"]{--a:#1F63C9;--aFg:#fff}
+body[data-acc="turuncu"]{--a:#FF8A3D;--aFg:#1a0d03} body.day[data-acc="turuncu"]{--a:#D9621A;--aFg:#fff}
+body[data-acc="kirmizi"]{--a:#FF5A4A;--aFg:#1a0503} body.day[data-acc="kirmizi"]{--a:#D23A2B;--aFg:#fff}
+body[data-acc="mor"]{--a:#B48CFF;--aFg:#140a26}  body.day[data-acc="mor"]{--a:#7347D1;--aFg:#fff}
+body[data-acc="beyaz"]{--a:#E6E6ED;--aFg:#111214} body.day[data-acc="beyaz"]{--a:#2A2B31;--aFg:#E6E6ED}
+
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+body{font-family:'Inter',sans-serif;color:var(--fg);position:relative}
+body.nomap{background:radial-gradient(120% 90% at 50% 40%,#23262b,#0d0e10)}
+body.nomap.day{background:radial-gradient(120% 90% at 50% 40%,#f4f3ef,#dcdad3)}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*26);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:0 6px 24px rgba(0,0,0,.14);text-shadow:var(--sh)}
+
+/* top bar */
+#top{left:var(--g);right:var(--g);top:var(--g);height:calc(var(--u)*83);display:flex;align-items:center;padding:0 calc(var(--u)*30)}
+.c{display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*22);border-left:2px solid var(--line);height:calc(var(--u)*46);white-space:nowrap}
+.c:first-child{border:0;padding-left:0}
+.v{font-size:calc(var(--u)*42);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.un{font-size:calc(var(--u)*16);color:var(--mut);font-weight:400;align-self:flex-end;padding-bottom:calc(var(--u)*7)}
+#clk,#dt{color:var(--clk)}
+#dt{opacity:.8}
+.sp{flex:1}
+#mot.hot{color:#FF5A4A}
+
+/* next turn: blue sign for streets, green for motorways / ring roads / toll roads */
+#turn{left:var(--g);top:calc(var(--u)*115);padding:calc(var(--u)*12) calc(var(--u)*22) calc(var(--u)*12) calc(var(--u)*12);display:none;gap:calc(var(--u)*14);align-items:center;max-width:46%}
+#turn.on{display:flex}
+#sign{width:calc(var(--u)*56);height:calc(var(--u)*56);border-radius:calc(var(--u)*14);background:#1F5FBF;color:#fff;display:grid;place-items:center;flex:none}
+#sign.oto{background:#0F7A3E}
+#sign img{width:78%;height:78%;object-fit:contain}
+#sign svg{width:calc(var(--u)*34);height:calc(var(--u)*34);stroke-width:3}
+#tD{font-size:calc(var(--u)*32);font-weight:600;letter-spacing:-.02em}
+#tS{font-size:calc(var(--u)*17);color:var(--mut);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* right keys */
+#keys{position:absolute;right:var(--g);top:calc(var(--u)*115);display:flex;flex-direction:column;gap:calc(var(--u)*12)}
+.ch{position:relative;width:calc(var(--u)*86);height:calc(var(--u)*86);border-radius:calc(var(--u)*24);display:grid;place-items:center}
+.ch svg{width:calc(var(--u)*38);height:calc(var(--u)*38);stroke-width:2.2}
+.ch.on{background:var(--a);color:var(--aFg);text-shadow:none}
+
+/* colour picker (tap the clock) */
+#pal{right:calc(var(--u)*118);top:calc(var(--u)*115);padding:calc(var(--u)*18) calc(var(--u)*20);display:none;flex-direction:column;gap:calc(var(--u)*12)}
+#pal.on{display:flex}
+#pal b{font-size:calc(var(--u)*18);color:var(--mut)}
+#sw{display:flex;gap:calc(var(--u)*12)}
+#sw i{display:block;width:calc(var(--u)*52);height:calc(var(--u)*52);border-radius:50%}
+#sw i.on{box-shadow:0 0 0 calc(var(--u)*4) rgba(0,0,0,.5),0 0 0 calc(var(--u)*7) currentColor}
+
+/* player */
+#pl{left:var(--g);right:var(--g);bottom:calc(var(--u)*126);height:calc(var(--u)*96);display:flex;align-items:center;padding:0 calc(var(--u)*22) 0 calc(var(--u)*14);gap:calc(var(--u)*18);overflow:hidden}
+#art{width:calc(var(--u)*70);height:calc(var(--u)*70);border-radius:calc(var(--u)*16);background:var(--key) center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--mut)}
+#art svg{width:45%;height:45%;stroke-width:2}
+#meta{flex:1;min-width:0}
+#tt{font-size:calc(var(--u)*28);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ar{font-size:calc(var(--u)*21);color:var(--mut);font-weight:500;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb{width:calc(var(--u)*76);height:calc(var(--u)*76);border-radius:calc(var(--u)*22);display:grid;place-items:center;background:var(--key);flex:none}
+.kb.m{background:var(--a);color:var(--aFg)}
+.kb svg{width:calc(var(--u)*36);height:calc(var(--u)*36);stroke-width:2.4}
+#bar{position:absolute;left:0;bottom:0;height:calc(var(--u)*5);width:0;background:var(--a);transition:width 1s linear}
+
+/* dock */
+#dock{left:var(--g);right:var(--g);bottom:var(--g);height:calc(var(--u)*94);display:flex;padding:calc(var(--u)*10);gap:calc(var(--u)*10)}
+.t{flex:1;border-radius:calc(var(--u)*20);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*5);font-size:calc(var(--u)*18);font-weight:700;color:var(--mut)}
+.t svg{width:calc(var(--u)*32);height:calc(var(--u)*32);stroke-width:2.2}
+.t.on{background:var(--a);color:var(--aFg);text-shadow:none}
+.t:active,.kb:active,.ch:active{transform:scale(.96)}
+#hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--u)*18);color:var(--mut);display:none;text-align:center}
+body.nomap #hint{display:block}
+</style>
+</head>
+<body data-acc="beyaz">
+<div id="hint">Canlı harita için Google anahtarı ve Google Play Hizmetleri gerekli</div>
+
+<div class="card" id="top">
+  <div class="c" id="clkC"><span class="v" id="clk">--:--</span><span class="un" id="dt"></span></div>
+  <div class="c"><span class="v" id="spd">—</span><span class="un">km/s</span></div>
+  <div class="c"><span class="v" id="rng">—</span><span class="un">km menzil</span></div>
+  <div class="c"><span class="v" id="avg">—</span><span class="un">L/100</span></div>
+  <div class="sp"></div>
+  <div class="c"><span class="v" id="out">—</span><span class="un">dış</span></div>
+  <div class="c"><span class="v" id="mot">—</span><span class="un">motor</span></div>
+</div>
+
+<div class="card" id="turn"><div id="sign"></div><div style="min-width:0"><div id="tD"></div><div id="tS"></div></div></div>
+
+<div id="keys">
+  <div class="card ch" id="kNight"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg></div>
+  <div class="card ch" id="kLoc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
+</div>
+
+<div class="card" id="pal"><b>Renk</b><div id="sw"></div></div>
+
+<div class="card" id="pl">
+  <div id="art"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+  <div id="meta"><div id="tt">Çalan bir şey yok</div><div id="ar">&nbsp;</div></div>
+  <div class="kb" id="bPrev"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z"/></svg></div>
+  <div class="kb m" id="bPlay"><svg viewBox="0 0 24 24" id="pp"><path d="M8 5l11 7-11 7z"/></svg></div>
+  <div class="kb" id="bNext"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z"/></svg></div>
+  <i id="bar"></i>
+</div>
+
+<div class="card" id="dock">
+  <div class="t on" data-o="map"><svg viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></svg>Harita</div>
+  <div class="t" data-o="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Müzik</div>
+  <div class="t" data-o="phone"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Telefon</div>
+  <div class="t" data-o="vehicle"><svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6v3H3zM7 18v2M17 18v2"/></svg>Araç</div>
+  <div class="t" data-o="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ayarlar</div>
+</div>
+
+<script src="common.js"></script>
+<script>
+var ACC = [['sari','#E8C547'],['turkuaz','#5CC8B0'],['mavi','#4C9BFF'],['turuncu','#FF8A3D'],['kirmizi','#FF5A4A'],['mor','#B48CFF'],['beyaz','#E6E6ED']];
+function setAcc(k) { document.body.dataset.acc = k; store('modern.accent', k); paintSw(); }
+function paintSw() {
+  $('sw').innerHTML = ACC.map(function (a) { return '<i data-k="' + a[0] + '" style="background:' + a[1] + ';color:' + a[1] + '" class="' + (document.body.dataset.acc === a[0] ? 'on' : '') + '"></i>'; }).join('');
+}
+setAcc(store('modern.accent') || 'beyaz');
+$('sw').onclick = function (e) { var k = e.target.dataset && e.target.dataset.k; if (k) { setAcc(k); setTimeout(function () { $('pal').classList.remove('on'); sendRects(); }, 250); } };
+$('clkC').onclick = function () { $('pal').classList.toggle('on'); sendRects(); };
+
+if (call('hasLiveMap') === false) document.body.classList.add('nomap');
+
+// keys
+$('bPrev').onclick = function () { call('media', 'prev'); };
+$('bPlay').onclick = function () { call('media', 'play'); };
+$('bNext').onclick = function () { call('media', 'next'); };
+$('kLoc').onclick = function () { call('mapRecenter'); $('kLoc').classList.remove('on'); };
+$('kNight').onclick = function () { call('setNight', !document.body.classList.contains('day') ? false : true); };
+[].forEach.call(document.querySelectorAll('.t'), function (t) {
+  t.onclick = function () { var o = t.dataset.o; if (o === 'map') call('mapRecenter'); else call('open', o); };
+});
+
+// tell the app where our bars are (touches elsewhere move the map) and keep the car between them
+var lastR = '';
+function sendRects() {
+  var d = window.devicePixelRatio || 1, r = [];
+  [].forEach.call(document.querySelectorAll('.card'), function (el) {
+    var b = el.getBoundingClientRect();
+    if (b.width > 0 && b.height > 0 && getComputedStyle(el).display !== 'none') r.push(Math.round(b.left * d), Math.round(b.top * d), Math.round(b.width * d), Math.round(b.height * d));
+  });
+  var j = JSON.stringify(r);
+  if (j !== lastR) {
+    lastR = j; call('hitRects', j);
+    var top = $('top').getBoundingClientRect().bottom, bot = $('pl').getBoundingClientRect().top;
+    call('mapPadding', Math.round(top * d), Math.round((innerHeight - bot) * d));
+  }
+}
+addEventListener('resize', sendRects);
+setTimeout(sendRects, 50);
+
+function n0(v) { return v === undefined || v === null || isNaN(v) || v < 0 ? '—' : String(Math.round(v)); }
+function n1(v) { return v === undefined || v === null || isNaN(v) || v <= 0 ? '—' : Number(v).toFixed(1).replace('.', ','); }
+function shortDate(d) {   // "3 Aralık Perşembe" -> "Per 3 Ara"
+  var p = (d || '').split(' '); if (p.length < 3) return d || '';
+  return p[2].slice(0, 3) + ' ' + p[0] + ' ' + p[1].slice(0, 3);
+}
+function fmtDist(m) { if (m === undefined || m === null || isNaN(m)) return ''; return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : (Math.round(m / 10) * 10) + ' m'; }
+var OTO = /(otoyol|otoban|\bO-\s?\d|\bTEM\b|çevre ?yolu|cevre ?yolu|köprü|ücretli|kuzey marmara|avrasya|osmangazi|motorway|highway|toll)/i;
+var ARW = {
+  r: '<svg viewBox="0 0 24 24"><path d="M7 20V11a3 3 0 0 1 3-3h8M14 4l4 4-4 4"/></svg>',
+  l: '<svg viewBox="0 0 24 24"><path d="M17 20V11a3 3 0 0 0-3-3H6M10 4L6 8l4 4"/></svg>',
+  s: '<svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></svg>',
+  u: '<svg viewBox="0 0 24 24"><path d="M8 20V9a4 4 0 0 1 8 0v4M12 11l4 4 4-4"/></svg>'
+};
+var navId = null, artId = null;
+
+car.on(function (s) {
+  $('clk').textContent = s.time || '--:--';
+  $('dt').textContent = shortDate(s.date);
+  var ov = s.obd && s.obd.ok && s.obd.v ? s.obd.v.speed : null;
+  $('spd').textContent = n0(ov != null ? ov : s.speed);
+  $('rng').textContent = n0(s.range);
+  $('avg').textContent = n1(s.avg100 > 0 ? s.avg100 : s.avgL100);
+  var o = s.outdoor !== undefined ? s.outdoor : s.temp;
+  $('out').textContent = o === undefined || o === null || isNaN(o) ? '—' : Math.round(o) + '°';
+  var cl = s.coolant !== undefined ? s.coolant : (s.obd && s.obd.v ? s.obd.v.cool : undefined);
+  $('mot').textContent = cl === undefined || cl === null || isNaN(cl) ? '—' : Math.round(cl) + '°';
+  $('mot').classList.toggle('hot', cl > 105);
+
+  // next turn: Google Maps (unit / phone) first, else our own guidance
+  var d = '', t = '', id = null;
+  if (s.pnav && s.pnav.dist) { d = s.pnav.dist; t = s.pnav.text || ''; id = s.pnav.id + '|' + t; }
+  else if (s.navActive && s.nextDist !== undefined) { d = fmtDist(s.nextDist); t = s.nextName || ''; id = 'own|' + t + '|' + (s.nextType || ''); }
+  $('turn').classList.toggle('on', !!d);
+  if (d) {
+    $('tD').textContent = d; $('tS').textContent = t;
+    $('sign').classList.toggle('oto', OTO.test(t));
+    if (id !== navId) {
+      navId = id;
+      var img = s.pnav ? call('phoneArrow') : '';
+      if (img) $('sign').innerHTML = '<img src="' + img + '">';
+      else { var k = /sağ|sag|right/i.test(t + (s.nextType || '')) ? 'r' : /sol|left/i.test(t + (s.nextType || '')) ? 'l' : /geri|u-dönüş|u turn/i.test(t) ? 'u' : 's'; $('sign').innerHTML = ARW[k]; }
+    }
+  }
+
+  // music
+  $('tt').textContent = s.title || 'Çalan bir şey yok';
+  $('ar').textContent = [s.artist, s.srcLabel].filter(function (x) { return x; }).join(' · ') || ' ';
+  $('pp').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M8 5l11 7-11 7z"/>';
+  $('bar').style.width = (s.dur > 0 ? Math.min(100, (s.pos || 0) / s.dur * 100) : 0) + '%';
+  if (s.artId !== artId) {
+    artId = s.artId;
+    var a = s.artId ? call('mediaArt') : '';
+    $('art').style.backgroundImage = a ? 'url(' + a + ')' : '';
+    $('art').firstElementChild.style.display = a ? 'none' : '';
+  }
+
+  $('kNight').classList.toggle('on', s.night === false);
+  $('kLoc').classList.toggle('on', call('mapFollowing') === false);
+  sendRects();
+});
+window.__sleep = function () {};
+</script>
+</body>
+</html>

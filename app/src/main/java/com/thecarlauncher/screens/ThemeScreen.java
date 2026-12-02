@@ -39,12 +39,12 @@ import java.util.Locale;
  */
 public class ThemeScreen extends Screen {
     public static final String P_THEME = "home_theme", P_PREV = "home_theme_prev";
-    public static final int CLASSIC = 0, MODERN = 1, RETRO = 2, PILOT = 3, PANEL = 4, KOKPIT = 5, DRIVE = 6, DS4PLUS = 7, STOCK = 8, LIVE = 9, DENON = 10, LITERATUR = 11, PANO = 12, SADE = 13;
+    public static final int CLASSIC = 0, MODERN = 1, RETRO = 2, PILOT = 3, PANEL = 4, KOKPIT = 5, DRIVE = 6, DS4PLUS = 7, STOCK = 8, LIVE = 9, DENON = 10, LITERATUR = 11, PANO = 12, SADE = 13, MODERNMAP = 14;
     /** The themes offered in Settings (ids into NAMES). */
-    public static final int[] OFFERED = {LITERATUR, LIVE, STOCK, DS4PLUS, PANEL, PANO, SADE};   // Denon is now the Hi-Fi page of every theme
+    public static final int[] OFFERED = {MODERNMAP, LITERATUR, LIVE, STOCK, DS4PLUS, PANEL, PANO, SADE};   // Denon is now the Hi-Fi page of every theme
     public static final String[][] NAMES = {
             {"Klasična", "Classic"}, {"Moderna", "Modern"}, {"Retro", "Retro"}, {"Pilot", "Pilot"}, {"Panel", "Panel"},
-            {"Kokpit", "Cockpit"}, {"Vožnja", "Driving mode"}, {"DS4+", "DS4+"}, {"Stock", "Stock"}, {"DS Live", "DS Live"}, {"Denon", "Denon"}, {"Literatür (sürüş için)", "Literatür (for driving)"}, {"Pano", "Pano"}, {"Sade", "Sade"}};
+            {"Kokpit", "Cockpit"}, {"Vožnja", "Driving mode"}, {"DS4+", "DS4+"}, {"Stock", "Stock"}, {"DS Live", "DS Live"}, {"Denon", "Denon"}, {"Literatür (sürüş için)", "Literatür (for driving)"}, {"Pano", "Pano"}, {"Sade", "Sade"}, {"Modern (canlı harita)", "Modern (live map)"}};
     public static final String PKG_MAPS = "com.google.android.apps.maps", PKG_SPOTIFY = "com.spotify.music",
             PKG_YTMUSIC = "com.google.android.apps.youtube.music", PKG_YOUTUBE = "com.google.android.youtube";
     private static final Locale TR = new Locale("tr", "TR");
@@ -113,7 +113,7 @@ public class ThemeScreen extends Screen {
     public static int current(Context c) {
         int t = Prefs.integer(c, P_THEME, -1);
         // Only DS4+, Panel and Stock are offered now; anything else moves to Stock.
-        if (t != DS4PLUS && t != PANEL && t != STOCK && t != LIVE && t != LITERATUR && t != PANO && t != SADE) {
+        if (t != DS4PLUS && t != PANEL && t != STOCK && t != LIVE && t != LITERATUR && t != PANO && t != SADE && t != MODERNMAP) {
             t = STOCK;
             Prefs.put(c, P_THEME, t);
             Prefs.put(c, ModernScreen.P_MODERN, false);
@@ -129,7 +129,7 @@ public class ThemeScreen extends Screen {
     public static Screen create(LauncherActivity act) {
         int t = current(act);
         if (t == MODERN) return new ModernScreen(act);
-        if (t >= RETRO && t <= SADE) return new ThemeScreen(act, t);
+        if (t >= RETRO && t <= MODERNMAP) return new ThemeScreen(act, t);
         return new MenuScreen(act);
     }
 
@@ -145,6 +145,7 @@ public class ThemeScreen extends Screen {
             case LITERATUR: return "literatur.html";
             case PANO: return "pano.html";
             case SADE: return "sade.html";
+            case MODERNMAP: return "modern.html";
             case STOCK: return "stock.html";
             default: return "panel.html";
         }
@@ -163,6 +164,7 @@ public class ThemeScreen extends Screen {
     private void load(String pg) {
         if (web == null) return;
         ready = false;
+        modernHome(pg.startsWith("modern.html"));
         showSplit(pg.startsWith("split"));
         web.loadUrl("file:///android_asset/themes/" + pg);
     }
@@ -208,6 +210,7 @@ public class ThemeScreen extends Screen {
                         + "if(!document.getElementById('stockcss')){var l=document.createElement('link');l.id='stockcss';l.rel='stylesheet';"
                         + "l.href='stock.css';document.head.appendChild(l);}})()", null);
                 ready = true;
+                modernHome(url != null && url.contains("/modern.html"));
                 push();
             }
         });
@@ -246,8 +249,25 @@ public class ThemeScreen extends Screen {
             url += "#intro";
         }
         web.loadUrl(url);
-        root = new android.widget.FrameLayout(act);
+        root = new android.widget.FrameLayout(act) {
+            private View target;
+            @Override
+            public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+                // Modern theme: the live map lies under the page; touches on the page's bars go to the
+                // page, everything else moves the map.
+                if (liveMap == null || liveMap.view() == null || !modernHome) return super.dispatchTouchEvent(ev);
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) target = onBars(ev.getX(), ev.getY()) ? web : liveMap.view();
+                if (target == null) return super.dispatchTouchEvent(ev);
+                boolean r = target.dispatchTouchEvent(ev);
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP || ev.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL) target = null;
+                return r || true;
+            }
+        };
         root.setBackgroundColor(Color.BLACK);
+        if (theme == MODERNMAP && LiveMapScreen.available(act)) {
+            liveMap = new com.thecarlauncher.nav.LiveMap(act);
+            if (liveMap.view() != null) root.addView(liveMap.view(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         map = new com.thecarlauncher.views.MapTileView(act, null);
         map.setVisibility(View.GONE);
         root.addView(map, new android.widget.FrameLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -635,12 +655,30 @@ public class ThemeScreen extends Screen {
     /** A page to open the next time the theme screen shows (e.g. from Settings → Motor sesi). */
     public static volatile String pendingPage;
 
+    // ---- Modern theme: live map under the page
+    private com.thecarlauncher.nav.LiveMap liveMap;
+    private volatile boolean modernHome;
+    private volatile float[] bars = new float[0];
+
+    private void modernHome(boolean on) {
+        modernHome = on && liveMap != null && liveMap.view() != null;
+        if (web != null) web.setBackgroundColor(modernHome ? Color.TRANSPARENT : Color.BLACK);
+        if (liveMap != null && liveMap.view() != null) liveMap.view().setVisibility(modernHome ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    private boolean onBars(float x, float y) {
+        float[] b = bars;
+        for (int i = 0; i + 3 < b.length; i += 4) if (x >= b[i] && y >= b[i + 1] && x <= b[i] + b[i + 2] && y <= b[i + 1] + b[i + 3]) return true;
+        return false;
+    }
+
     @Override
     public void onShow() {
         closePanel();   // MyDS itself is in front again: the floating panel goes away
         if (pendingPage != null && web != null) { final String pg = pendingPage; pendingPage = null; load(pg); }
         main.removeCallbacks(tick);
         main.post(tick);
+        if (liveMap != null) liveMap.onShow();
         if (web != null) {
             try { web.onResume(); web.resumeTimers(); } catch (Throwable ignored) { }
             web.evaluateJavascript("window.__sleep&&__sleep(false)", null);
@@ -651,6 +689,7 @@ public class ThemeScreen extends Screen {
     @Override
     public void onHide() {
         main.removeCallbacks(tick);
+        if (liveMap != null) liveMap.onHide();
         // Behind Android Auto / Spotify: stop the 3D drawing and the page timers (memory, CPU).
         if (web != null) {
             web.evaluateJavascript("window.__sleep&&__sleep(true)", null);
@@ -661,6 +700,7 @@ public class ThemeScreen extends Screen {
     @Override
     public void onDestroy() {
         onHide();
+        if (liveMap != null) { liveMap.onDestroy(); liveMap = null; }
         if (web != null) {
             web.removeJavascriptInterface("Car");
             web.destroy();
@@ -1131,6 +1171,34 @@ public class ThemeScreen extends Screen {
         /** The phone's address typed by the driver ("" = find it by itself). */
         @JavascriptInterface
         public void phoneAddr(String a) { Prefs.put(act, com.thecarlauncher.util.PhoneLink.P_ADDR, a == null ? "" : a.trim()); }
+
+        /** Modern theme: where the page's bars are, as [x, y, w, h, …] in screen pixels. */
+        @JavascriptInterface
+        public void hitRects(String json) {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(json);
+                float[] f = new float[a.length()];
+                for (int i = 0; i < f.length; i++) f[i] = (float) a.getDouble(i);
+                bars = f;
+            } catch (Exception ignored) { }
+        }
+
+        /** Modern theme: keep the car between the top and bottom bars (screen pixels). */
+        @JavascriptInterface
+        public void mapPadding(final int top, final int bottom) {
+            ui(new Runnable() { public void run() { if (liveMap != null) liveMap.setPadding(top, bottom); } });
+        }
+
+        @JavascriptInterface
+        public void mapRecenter() {
+            ui(new Runnable() { public void run() { if (liveMap != null) liveMap.recenter(); } });
+        }
+
+        @JavascriptInterface
+        public boolean mapFollowing() { return liveMap == null || liveMap.following(); }
+
+        @JavascriptInterface
+        public boolean hasLiveMap() { return liveMap != null && liveMap.view() != null; }
 
         /** Google Maps' turn arrow from the phone, as a PNG data URL. */
         @JavascriptInterface
