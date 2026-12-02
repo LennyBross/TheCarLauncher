@@ -138,7 +138,7 @@ body.t9 .keys button.main{background:linear-gradient(135deg,#FFB341,#FF6A2A)}
 .vol{display:flex;align-items:center;gap:12px;margin-top:18px;width:100%}
 .vol button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:var(--card2)}
 .vol span{flex:1;font-size:12px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
-.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.apps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .app{padding:14px 8px;border-radius:var(--rk);background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:8px}
 .app i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;font-size:13px}
 
@@ -258,6 +258,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
       <button class="app" onclick="Car.open('spotify')"><i style="background:#1DB954">S</i>Spotify</button>
       <button class="app" onclick="Car.open('ytmusic')"><i style="background:#FF0033">▶</i>YT Music</button>
       <button class="app" onclick="Car.open('radio')"><i style="background:var(--a);color:var(--aFg)">FM</i>Radyo</button>
+      <button class="app" onclick="Car.open('library')"><i style="background:var(--card);color:var(--a);border:1px solid var(--line)">≡</i>Kitaplık</button>
     </div>
     <p class="note" id="perm" style="margin:12px 0 0">Telefonda çalan şarkının arabada görünmesi için <a href="#" onclick="Car.allowMedia();return false">bildirim erişimini aç</a>.</p>
   </div>

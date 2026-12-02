@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /** Phone projection apps (ZLink, CarPlay/Android Auto boxes) found on the head unit. */
 final class Projection {
     private static final Pattern MATCH = Pattern.compile(
-            "(?i).*(zlink|zjinnova|carplay|car ?link|autokit|android ?auto|gearhead|easyconn|tlink).*");
+            "(?i).*(zlink|zjinnova|carplay|car ?link|autokit|android ?auto|gearhead|easyconn|tlink|headunit).*");
 
     private Projection() {}
 
