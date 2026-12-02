@@ -303,7 +303,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   </div>
   <div class="card set">
     <div class="lbl" style="margin-bottom:8px">Bağlantı</div>
-    <p class="note">Telefonun <b>kişisel erişim noktasını</b> aç; teyp ona bağlanınca bağlantı kendiliğinden kurulur. Teyp başka bir Wi-Fi'deyse adresini ve MYDS'teki 4 haneli kodu yaz.</p>
+    <p class="note">Telefonun <b>kişisel erişim noktasını</b> aç; teyp ona bağlanınca bağlantı kendiliğinden kurulur ve kod kaydedilir. Kablosuz Android Auto açıkken telefon teybi kendisi bulur. Hiç bağlanmadıysa MYDS'teki 4 haneli kodu bir kez yaz; adres boş kalabilir.</p>
     <input id="ip" placeholder="Teyp adresi (ör. 192.168.1.61)" inputmode="decimal">
     <input id="code" placeholder="Kod (4 hane)" inputmode="numeric" maxlength="4">
     <button class="chip" onclick="Car.saveLink(ip.value,code.value)">Kaydet</button>

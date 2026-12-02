@@ -118,21 +118,54 @@ public class LinkService extends Service {
         }
     }
 
-    // ---- fallback: we call the unit at a typed-in address with its code
+    // ---- we call the unit: a typed-in address, or the network we share with it. With wireless
+    // Android Auto the phone sits on the unit's own Wi-Fi (or Wi-Fi Direct group), so the unit is
+    // that network's gateway; the code was learnt the last time the unit called us.
     private void dialLoop() {
         while (run) {
             sleep(5000);
             if (cur != null) continue;
             String ip = prefs(this).getString("ip", "").trim(), code = prefs(this).getString("code", "").trim();
-            if (ip.isEmpty() || code.length() != 4) continue;
-            try {
-                Socket s = new Socket();
-                s.connect(new InetSocketAddress(ip, UNIT_PORT), 3000);
-                serve(s, code);
-            } catch (Exception e) {
-                setStatus("Teyp bulunamadı: " + ip, false);
+            if (code.length() != 4) continue;
+            java.util.LinkedHashSet<String> tries = new java.util.LinkedHashSet<>();
+            if (!ip.isEmpty()) tries.add(ip);
+            tries.addAll(gateways());
+            for (String a : tries) {
+                if (cur != null || !run) break;
+                try {
+                    Socket s = new Socket();
+                    s.connect(new InetSocketAddress(a, UNIT_PORT), 1500);
+                    serve(s, code);
+                } catch (Exception e) {
+                    // next candidate
+                }
             }
+            if (cur == null && !ip.isEmpty()) setStatus("Teyp bulunamadı: " + ip, false);
         }
+    }
+
+    /** Likely addresses of the unit: the Wi-Fi gateway and the owner of any Wi-Fi Direct group. */
+    private java.util.List<String> gateways() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            int g = wm == null || wm.getDhcpInfo() == null ? 0 : wm.getDhcpInfo().gateway;
+            if (g != 0) out.add((g & 0xff) + "." + ((g >> 8) & 0xff) + "." + ((g >> 16) & 0xff) + "." + ((g >> 24) & 0xff));
+        } catch (Throwable ignored) { }
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                String n = ni.getName();
+                if (!n.startsWith("p2p") && !n.startsWith("wlan")) continue;
+                for (java.net.InetAddress ia : java.util.Collections.list(ni.getInetAddresses())) {
+                    if (!(ia instanceof java.net.Inet4Address) || !ia.isSiteLocalAddress()) continue;
+                    byte[] b = ia.getAddress();
+                    String gw = (b[0] & 0xff) + "." + (b[1] & 0xff) + "." + (b[2] & 0xff) + ".1";
+                    if (!gw.equals(ia.getHostAddress())) out.add(gw);
+                }
+            }
+        } catch (Throwable ignored) { }
+        return out;
     }
 
     private void pingLoop() {
@@ -173,6 +206,9 @@ public class LinkService extends Service {
                     if (l != null) main.post(new Runnable() { public void run() { l.onState(st); } });
                 } else if ("ctl".equals(t)) {
                     MediaWatch.control(o.optString("a"));
+                } else if ("hello".equals(t) && o.optString("code").length() == 4) {
+                    // the unit called us and told its code: keep it for calling it back later
+                    prefs(this).edit().putString("code", o.optString("code")).apply();
                 } else if ("hello".equals(t) && o.has("ok") && !o.optBoolean("ok")) {
                     setStatus("Kod yanlış", false);
                     break;
