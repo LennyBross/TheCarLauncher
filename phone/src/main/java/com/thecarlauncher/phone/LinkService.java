@@ -144,6 +144,8 @@ public class LinkService extends Service {
             try { send(m != null ? m : new JSONObject().put("t", "ping")); } catch (Exception ignored) { }
             JSONObject art = MediaWatch.artJsonIfNew();
             if (art != null) send(art);
+            JSONObject nv = MediaWatch.navIfDue();
+            if (nv != null) send(nv);
         }
     }
 

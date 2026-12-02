@@ -22,3 +22,10 @@ android {
         checkReleaseBuilds false
     }
 }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// android.* calls in plain JVM tests return defaults instead of throwing
+android.testOptions.unitTests.returnDefaultValues = true
