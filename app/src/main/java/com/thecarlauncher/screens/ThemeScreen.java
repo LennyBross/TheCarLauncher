@@ -220,7 +220,18 @@ public class ThemeScreen extends Screen {
                 if (what.startsWith("theme:")) { try { set(act, Integer.parseInt(what.substring(6))); act.restartUi(); } catch (Exception ignored) { } }
                 else if (what.startsWith("media:")) br.media(what.substring(6));
                 else if (what.startsWith("bright:")) { try { br.setBrightness(Integer.parseInt(what.substring(7))); } catch (Exception ignored) { } }
+                else if (what.equals("night:auto")) br.setAutoNight();
                 else if (what.startsWith("night:")) br.setNight("1".equals(what.substring(6)));
+                // from the phone app (MYDS Telefon)
+                else if (what.startsWith("motor:")) {
+                    try { com.thecarlauncher.util.MotorSesi.get(act).set("{\"on\":" + "1".equals(what.substring(6)) + "}"); } catch (Throwable ignored) { }
+                }
+                else if (what.equals("obdre")) { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.reconnect(); }
+                else if (what.startsWith("vol:")) {
+                    android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(android.content.Context.AUDIO_SERVICE);
+                    if (am != null) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                            "vol:up".equals(what) ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI);
+                }
                 else br.open(what);
             }
         };

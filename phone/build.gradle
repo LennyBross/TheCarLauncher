@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The phone shows the very same theme pages as the head unit: they are copied from the app module.
+def themesOut = layout.buildDirectory.dir("gen-assets")
+tasks.register('copyThemes', Copy) {
+    from('../app/src/main/assets/themes') { exclude '3d/**' }
+    into(themesOut.map { it.dir('themes') })
+}
+preBuild.dependsOn 'copyThemes'
+
+android {
+    namespace 'com.thecarlauncher.phone'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.thecarlauncher.phone'
+        minSdk 23
+        targetSdk 33
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    sourceSets {
+        main.assets.srcDirs += [themesOut.get().asFile]
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('RELEASE_KEYSTORE')
+            storeFile ks ? file(ks) : rootProject.file('keystore/release.jks')
+            storePassword System.getenv('RELEASE_STORE_PASSWORD') ?: 'carlauncher'
+            keyAlias System.getenv('RELEASE_KEY_ALIAS') ?: 'carlauncher'
+            keyPassword System.getenv('RELEASE_KEY_PASSWORD') ?: 'carlauncher'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
