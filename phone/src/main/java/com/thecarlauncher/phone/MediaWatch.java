@@ -142,6 +142,29 @@ public class MediaWatch extends NotificationListenerService {
     static void forceArt() { artForce = true; navSent = 0; navArrowAgain = true; }
     private static volatile boolean navArrowAgain;
 
+    private static int coverId; private static String coverB64 = "";
+    /** The phone's own cover for the phone page (cached, base64 JPEG, "" if none). */
+    public static String coverNow() {
+        try {
+            MediaController mc = active();
+            if (mc == null || mc.getMetadata() == null) return "";
+            Bitmap b = mc.getMetadata().getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (b == null) b = mc.getMetadata().getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (b == null) return "";
+            int id = b.hashCode();
+            if (id != coverId) {
+                Bitmap s = Bitmap.createScaledBitmap(b, 480, 480 * b.getHeight() / Math.max(1, b.getWidth()), true);
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                s.compress(Bitmap.CompressFormat.JPEG, 85, bo);
+                coverB64 = Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+                coverId = id;
+            }
+            return coverB64;
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
     /** The cover as a small JPEG, only when it changed (or after a new link). */
     public static JSONObject artJsonIfNew() {
         MediaController mc = active();

@@ -169,6 +169,7 @@ public class MainActivity extends Activity implements LinkService.Listener {
         @JavascriptInterface public void phoneMedia(String a) { MediaWatch.control(a); }
         @JavascriptInterface public String phoneNow() { JSONObject m = MediaWatch.mediaJson(); return m == null ? "{}" : m.toString(); }
         @JavascriptInterface public String mediaArt() { return ""; }
+        @JavascriptInterface public String phoneArt() { return MediaWatch.coverNow(); }
         @JavascriptInterface public String mediaArtistPic() { return ""; }
 
         @JavascriptInterface public void doUpdate() {
