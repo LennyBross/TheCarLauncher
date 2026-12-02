@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Kitaplık</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Music library of any app that offers one (Metrolist / SimpMusic for YouTube Music, VLC…):
+   apps on the left, folders and songs on the right. Big type, one tap to play. */
+:root{--u:calc(100vh/720);--bg:#0e0f12;--card:#17191d;--card2:#1f2227;--fg:#F4F4F2;--mut:#9A9DA5;--line:rgba(255,255,255,.08);--a:#E6E6ED;--aFg:#111214}
+body.day{--bg:#ECEBE7;--card:#fff;--card2:#F3F2EE;--fg:#111214;--mut:#5E626A;--line:rgba(0,0,0,.08);--a:#2A2B31;--aFg:#E6E6ED}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;display:flex;flex-direction:column;padding:calc(var(--u)*16);gap:calc(var(--u)*14)}
+svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#head{display:flex;align-items:center;gap:calc(var(--u)*14);height:calc(var(--u)*76)}
+.key{width:calc(var(--u)*76);height:calc(var(--u)*76);border-radius:calc(var(--u)*22);background:var(--card);display:grid;place-items:center;flex:none}
+.key svg{width:calc(var(--u)*34);height:calc(var(--u)*34)}
+#title{flex:1;font-size:calc(var(--u)*32);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main{flex:1;display:flex;gap:calc(var(--u)*14);min-height:0}
+#apps{width:calc(var(--u)*300);display:flex;flex-direction:column;gap:calc(var(--u)*10);overflow-y:auto}
+.app{padding:calc(var(--u)*20) calc(var(--u)*22);border-radius:calc(var(--u)*20);background:var(--card);font-size:calc(var(--u)*22);font-weight:600}
+.app.on{background:var(--a);color:var(--aFg)}
+#list{flex:1;background:var(--card);border-radius:calc(var(--u)*24);overflow-y:auto;padding:calc(var(--u)*8)}
+.it{display:flex;align-items:center;gap:calc(var(--u)*18);padding:calc(var(--u)*16) calc(var(--u)*18);border-radius:calc(var(--u)*16);min-height:calc(var(--u)*84)}
+.it:active{background:var(--card2)}
+.it + .it{border-top:1px solid var(--line)}
+.ic{width:calc(var(--u)*52);height:calc(var(--u)*52);border-radius:calc(var(--u)*14);background:var(--card2);display:grid;place-items:center;flex:none;color:var(--mut)}
+.ic svg{width:55%;height:55%}
+.it.p .ic{background:var(--a);color:var(--aFg)}
+.tx{flex:1;min-width:0}
+.t{font-size:calc(var(--u)*24);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s{font-size:calc(var(--u)*18);color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{padding:calc(var(--u)*40);font-size:calc(var(--u)*22);color:var(--mut);line-height:1.5}
+.msg b{color:var(--fg)}
+</style>
+</head>
+<body>
+<div id="head">
+  <div class="key" id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
+  <div class="key" id="up" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+  <div id="title">Kitaplık</div>
+</div>
+<div id="main">
+  <div id="apps"></div>
+  <div id="list"><div class="msg">Soldan bir müzik uygulaması seç.</div></div>
+</div>
+<script src="common.js"></script>
+<script>
+var I_DIR = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+var I_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
+var pkg = '', stack = [], names = {}, tag = 0;
+function esc(x) { return String(x || '').replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+
+var apps = [];
+try { apps = JSON.parse(call('libApps') || '[]'); } catch (e) {}
+if (!apps.length) {
+  $('list').innerHTML = '<div class="msg">Kitaplığını paylaşan bir müzik uygulaması bulunamadı.<br><br>YouTube Music listelerin için teybe <b>Metrolist</b> ya da <b>SimpMusic</b> kur; yerel müzik için VLC de olur. Spotify ve resmi YouTube Music kitaplıklarını sadece Google\'ın kendi araçlarına açıyor.</div>';
+}
+$('apps').innerHTML = apps.map(function (a) { names[a.pkg] = a.name; return '<div class="app" data-p="' + esc(a.pkg) + '">' + esc(a.name) + '</div>'; }).join('');
+$('apps').onclick = function (e) { var d = e.target.closest('.app'); if (d) openApp(d.dataset.p); };
+
+function openApp(p) {
+  pkg = p; stack = [];
+  [].forEach.call(document.querySelectorAll('.app'), function (x) { x.classList.toggle('on', x.dataset.p === p); });
+  go('', names[p]);
+}
+function go(id, label) {
+  stack.push({id: id, label: label});
+  load();
+}
+function load() {
+  var top = stack[stack.length - 1];
+  $('title').textContent = top.label || names[pkg] || 'Kitaplık';
+  $('up').style.display = stack.length > 1 ? '' : 'none';
+  $('list').innerHTML = '<div class="msg"><span class="mydsSpin"></span> Yükleniyor…</div>';
+  tag++;
+  call('libList', pkg, top.id, String(tag));
+}
+window.libResult = function (o) {
+  if (String(o.tag) !== String(tag)) return;
+  if (!o.ok) { $('list').innerHTML = '<div class="msg">' + esc(o.why || 'Açılamadı') + '</div>'; return; }
+  if (!o.items.length) { $('list').innerHTML = '<div class="msg">Burası boş.</div>'; return; }
+  $('list').innerHTML = o.items.map(function (it, i) {
+    return '<div class="it' + (it.play && !it.browse ? ' p' : '') + '" data-i="' + i + '"><div class="ic">' + (it.browse ? I_DIR : I_PLAY) + '</div><div class="tx"><div class="t">' + esc(it.t) + '</div>' + (it.s ? '<div class="s">' + esc(it.s) + '</div>' : '') + '</div></div>';
+  }).join('');
+  $('list').scrollTop = 0;
+  $('list').onclick = function (e) {
+    var d = e.target.closest('.it'); if (!d) return;
+    var it = o.items[+d.dataset.i];
+    if (it.browse) go(it.id, it.t);
+    else if (it.play) { call('libPlay', pkg, it.id); d.style.opacity = .5; setTimeout(function () { d.style.opacity = 1; }, 600); }
+  };
+};
+$('up').onclick = function () { if (stack.length > 1) { stack.pop(); load(); } };
+$('back').onclick = function () { if (stack.length > 1) { stack.pop(); load(); } else call('open', 'themehome'); };
+var last = call('libLast');
+if (last && apps.some(function (a) { return a.pkg === last; })) openApp(last);
+else if (apps.length === 1) openApp(apps[0].pkg);
+</script>
+</body>
+</html>

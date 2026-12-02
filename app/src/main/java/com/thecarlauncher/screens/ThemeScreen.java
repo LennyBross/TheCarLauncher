@@ -749,7 +749,14 @@ public class ThemeScreen extends Screen {
                         case "livemap": act.show(LauncherActivity.LIVEMAP, true); break;
                         case "navOffline": act.show(LauncherActivity.NAV, true); break;
                         case "phone": act.openPhone(); break;
-                        case "aa": if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, false)) act.openProjection(); break;
+                        case "aa": {
+                            // the chosen Android Auto app (Settings > Android Auto / CarPlay): ZLink, or e.g. Headunit Revived
+                            String pj = Projection.find(act);
+                            if (pj != null && !pj.contains("zjinnova") && !pj.contains("zlink")) { openPkg(pj); break; }
+                            if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, false)) act.openProjection();
+                            break;
+                        }
+                        case "library": load("lib.html"); break;
                         case "carplay": if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, true)) act.openProjection(); break;
                         case "appconnect": act.openProjection(); break;
                         case "apps": act.show(LauncherActivity.APPS, true); break;
@@ -1171,6 +1178,30 @@ public class ThemeScreen extends Screen {
         /** The phone's address typed by the driver ("" = find it by itself). */
         @JavascriptInterface
         public void phoneAddr(String a) { Prefs.put(act, com.thecarlauncher.util.PhoneLink.P_ADDR, a == null ? "" : a.trim()); }
+
+        /** Music apps with a library (Metrolist, SimpMusic, VLC…), as JSON [{pkg, name}]. */
+        @JavascriptInterface
+        public String libApps() { return com.thecarlauncher.media.MediaLibrary.get(act).apps().toString(); }
+
+        /** Lists a folder of an app's library; the answer arrives in the page's libResult(o). */
+        @JavascriptInterface
+        public void libList(final String pkg, final String parent, final String tag) {
+            com.thecarlauncher.media.MediaLibrary.get(act).list(pkg, parent, new com.thecarlauncher.media.MediaLibrary.Result() {
+                public void done(final JSONObject o) {
+                    try { o.put("tag", tag); } catch (Exception ignored) { }
+                    ui(new Runnable() { public void run() { if (web != null) web.evaluateJavascript("window.libResult&&libResult(" + o + ")", null); } });
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void libPlay(String pkg, String id) {
+            Prefs.put(act, "lib_last_pkg", pkg);
+            com.thecarlauncher.media.MediaLibrary.get(act).play(pkg, id);
+        }
+
+        @JavascriptInterface
+        public String libLast() { return Prefs.str(act, "lib_last_pkg", ""); }
 
         /** Modern theme: where the page's bars are, as [x, y, w, h, …] in screen pixels. */
         @JavascriptInterface
