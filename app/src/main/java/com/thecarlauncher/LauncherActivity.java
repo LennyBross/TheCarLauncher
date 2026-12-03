@@ -121,6 +121,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
         com.thecarlauncher.util.WebViewCheck.maybeAsk(this);
         try { com.thecarlauncher.car.CarData.seedOwnerFigures(this); com.thecarlauncher.car.CarData.seedOwnerFigures2(this); com.thecarlauncher.car.CarData.seedOwnerFigures3(this); com.thecarlauncher.car.CarData.seedOwnerFigures4(this); } catch (Throwable ignored) { }
         try { com.thecarlauncher.util.CarInfoTw.autoStart(this); } catch (Throwable ignored) { }
+        try { com.thecarlauncher.util.StallWatch.start(this); } catch (Throwable ignored) { }
         // the MYDS Telefon app: the unit calls the phone when it is on the phone's hotspot
         try { com.thecarlauncher.util.PhoneLink.start(this); } catch (Throwable ignored) { }
         com.thecarlauncher.media.Tone.get(this).init();

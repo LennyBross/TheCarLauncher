@@ -1,0 +1,77 @@
+package com.thecarlauncher.util;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * The black box: a background thread checks every second that the main thread still answers. When it
+ * has been stuck for 2 s (Android shows "not responding" at 5 s) the main thread's stack is written down
+ * once per stall, kept in stalls.txt (last few), readable from the console ("donma") and sent to the
+ * phone app, so a freeze can be reported without remote access.
+ */
+public final class StallWatch {
+    private static final long LIMIT = 2000;
+    private static volatile long beat;
+    private static volatile String last = "";
+    private static File file;
+    private static Thread th;
+
+    public static synchronized void start(Context c) {
+        if (th != null) return;
+        file = new File(c.getFilesDir(), "stalls.txt");
+        try { if (file.exists()) last = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8"); } catch (Throwable ignored) { }
+        final Handler main = new Handler(Looper.getMainLooper());
+        final Runnable tick = new Runnable() { public void run() { beat = System.currentTimeMillis(); } };
+        beat = System.currentTimeMillis();
+        th = new Thread(new Runnable() {
+            public void run() {
+                boolean reported = false;
+                while (true) {
+                    main.post(tick);
+                    try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
+                    long stuck = System.currentTimeMillis() - beat;
+                    if (stuck > LIMIT && !reported) {
+                        reported = true;
+                        record(stuck);
+                    } else if (stuck < LIMIT) {
+                        reported = false;
+                    }
+                }
+            }
+        }, "myds-stallwatch");
+        th.setDaemon(true);
+        th.start();
+    }
+
+    private static void record(long stuck) {
+        StringBuilder b = new StringBuilder();
+        b.append("== ").append(new SimpleDateFormat("dd.MM HH:mm:ss", Locale.US).format(new Date()))
+                .append("  ana iş parçacığı ").append(stuck).append(" ms takıldı\n");
+        for (StackTraceElement e : Looper.getMainLooper().getThread().getStackTrace()) b.append("  at ").append(e).append('\n');
+        String rep = b.toString();
+        String all = rep + "\n" + last;
+        if (all.length() > 12000) all = all.substring(0, 12000);
+        last = all;
+        try (FileOutputStream o = new FileOutputStream(file)) { o.write(all.getBytes("UTF-8")); } catch (Throwable ignored) { }
+        try { PhoneLink.send(new JSONObject().put("t", "diag").put("text", rep)); } catch (Throwable ignored) { }
+    }
+
+    /** The recorded stalls, newest first ("" when none). */
+    public static String report() { return last; }
+
+    public static void clear() {
+        last = "";
+        try { if (file != null) file.delete(); } catch (Throwable ignored) { }
+    }
+
+    private StallWatch() { }
+}

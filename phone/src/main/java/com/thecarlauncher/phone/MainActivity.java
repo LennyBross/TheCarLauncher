@@ -186,6 +186,20 @@ public class MainActivity extends Activity implements LinkService.Listener {
         }
         @JavascriptInterface public String updateState() { return Updater.state; }
 
+        /** The last freeze report from MyDS ("" when none). */
+        @JavascriptInterface public String diag() { return LinkService.prefs(MainActivity.this).getString("diag", ""); }
+
+        @JavascriptInterface public void diagClear() { LinkService.prefs(MainActivity.this).edit().remove("diag").apply(); }
+
+        /** Share the freeze report (WhatsApp, mail, Claude…). */
+        @JavascriptInterface public void diagShare() {
+            final String t = diag();
+            ui(new Runnable() { public void run() {
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "MyDS donma raporu").putExtra(Intent.EXTRA_TEXT, t);
+                startActivity(Intent.createChooser(i, "Hata raporunu gönder"));
+            } });
+        }
+
         @JavascriptInterface public void allowMedia() {
             ui(new Runnable() { public void run() { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } });
         }

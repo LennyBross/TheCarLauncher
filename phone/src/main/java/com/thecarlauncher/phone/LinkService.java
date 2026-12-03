@@ -204,6 +204,9 @@ public class LinkService extends Service {
                     final Listener l = listener;
                     final JSONObject st = o;
                     if (l != null) main.post(new Runnable() { public void run() { l.onState(st); } });
+                } else if ("diag".equals(t)) {
+                    // MyDS froze somewhere: keep its report so the user can share it
+                    prefs(this).edit().putString("diag", o.optString("text")).putLong("diagAt", System.currentTimeMillis()).apply();
                 } else if ("ctl".equals(t)) {
                     MediaWatch.control(o.optString("a"));
                 } else if ("hello".equals(t) && o.optString("code").length() == 4) {
