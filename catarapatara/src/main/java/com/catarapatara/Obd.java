@@ -134,6 +134,13 @@ public final class Obd {
 
     /** PIN for in-app pairing of classic adapters (1234 on most ELM327s). */
     public volatile String pin = "1234";
+    /** What the adapter said to ATZ, its Bluetooth name, and the profile chosen from them. */
+    public volatile String adapterId = "", deviceName = "";
+    public volatile AdapterProfile profile = AdapterProfile.GENERIC;
+    private volatile boolean carOff;
+    private volatile long lastEcuAt;
+    private int offRuns;
+    static final long CAR_OFF_MS = 120000;
     private Exception lastErr;
 
     private static String name(BluetoothDevice d) {
@@ -247,7 +254,8 @@ public final class Obd {
                         l.onStatus("OBD: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()), false);
                     }
                     close();
-                    sleep(4000); // retry
+                    if (carOff) { offRuns++; sleep(offRuns < 20 ? 30000 : 120000); }   // car off: let the adapter sleep
+                    else sleep(4000);                                                     // dropped while driving: retry fast
                 }
             }
         }, "obd");
@@ -306,6 +314,7 @@ public final class Obd {
                 dev = bleScan(a, want, 8000);
             }
             if (dev == null) throw new Exception("OBD adaptörü bulunamadı (eşleşmiş ya da yakında BLE yok)");
+            deviceName = name(dev);
             l.onStatus("OBD: " + name(dev) + " bağlanıyor…", false);
             a.cancelDiscovery();
             Object[] io = null;
@@ -369,6 +378,9 @@ public final class Obd {
         // Stage 1: is it an ELM327 at all? (a phone or headset on the same name answers nothing)
         l.onStatus("OBD: adaptör başlatılıyor…", false);
         String id = cmd(in, out, "ATZ", 2500);
+        adapterId = id.replace('\r', ' ').replace('\n', ' ').trim();
+        profile = AdapterProfile.detect(deviceName, adapterId);
+        l.onStatus("OBD: " + profile.label + " · başlatılıyor…", false);
         if (!id.toUpperCase(Locale.ROOT).contains("ELM") && !id.toUpperCase(Locale.ROOT).contains("OK")) {
             id = cmd(in, out, "ATI", 1500);
             if (!id.toUpperCase(Locale.ROOT).contains("ELM") && id.replaceAll("[^0-9A-Za-z]", "").isEmpty())
@@ -387,11 +399,16 @@ public final class Obd {
             first = cmd(in, out, "0100", 8000);
         }
         // Stage 3: wait for the ECU (ignition off: the adapter answers, the car does not)
+        long waitFrom = System.currentTimeMillis();
         while (!first.contains("41")) {
+            if (System.currentTimeMillis() - waitFrom > CAR_OFF_MS) { carOff = true; throw new Exception("araç kapalı · adaptör uykuya bırakıldı"); }
             l.onStatus("OBD: adaptör bağlı · ECU yanıt vermiyor (kontak açık mı?)", false);
             Thread.sleep(3000);
             first = cmd(in, out, "0100", 4000);
         }
+        carOff = false;
+        offRuns = 0;
+        lastEcuAt = System.currentTimeMillis();
         // The DS4 answers broadcast requests from two units: engine (7E8) and gearbox (7E9). The gearbox's short
         // PID list used to win the race, so hararet, MAF, boost… were never asked. Talk to the engine only (7E0);
         // if it stays silent that way, go back to broadcast.
@@ -433,14 +450,16 @@ public final class Obd {
             if (multi && pedalD) {
                 String r = cmd(in, out, "010C491", 600);
                 int[] b = data(r, 0x0C, 2), p = after(r, 0x0C, 2, 0x49, 1);
-                if (b != null) l.onRpm(((b[0] << 8) | b[1]) / 4f);
+                if (b != null) { l.onRpm(((b[0] << 8) | b[1]) / 4f); lastEcuAt = System.currentTimeMillis(); }
                 if (p != null) l.onPedal(Math.max(0, (p[0] / 2.55f - 14f) / 66f));
                 else if (b == null) multi = false;          // the engine stopped answering it: back to one by one
             } else {
             String r = cmd(in, out, "010C1", 600);
             int[] b = data(r, 0x0C, 2);
-            if (b != null) l.onRpm(((b[0] << 8) | b[1]) / 4f);
+            if (b != null) { l.onRpm(((b[0] << 8) | b[1]) / 4f); lastEcuAt = System.currentTimeMillis(); }
             }
+            // the car was switched off: end the session so the adapter can go to sleep
+            if (lastEcuAt > 0 && System.currentTimeMillis() - lastEcuAt > CAR_OFF_MS) { carOff = true; throw new Exception("araç kapandı · adaptör uykuya bırakıldı"); }
             if (!(multi && pedalD) && n % 2 == 0) {
                 // Accelerator pedal position D (0x49); falls back to throttle position (0x11).
                 int[] p = data(cmd(in, out, pedalD ? "01491" : "01111", 600), pedalD ? 0x49 : 0x11, 1);

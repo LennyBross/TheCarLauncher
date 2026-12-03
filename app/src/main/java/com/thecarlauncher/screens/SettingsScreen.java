@@ -302,6 +302,11 @@ public class SettingsScreen extends Screen {
             @Override
             public void onClick(View v) { act.show(LauncherActivity.SOFTWARE, true); }
         });
+        LinearLayout sn = bar(R.drawable.ui_ic_info, "SENTINEL", s("Zdravlje sistema, popravke, asistent", "System health, repairs, assistant"), null, true);
+        sn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { ThemeScreen.pendingPage = "sentinel.html"; act.show(LauncherActivity.MENU, false); }
+        });
         sub(R.drawable.ui_ic_info, s("Dijagnostika", "Diagnostics"), s("Verzija, uređaj, izveštaji, podrška", "Version, unit, reports, support"), new Page() { public void build() { buildDiagnostics(); } });
         sub(R.drawable.ui_ic_apps, s("Android podešavanja", "Android settings"), s("Pokretač, dozvole, dodatne aplikacije", "Launcher, permissions, add-on apps"), new Page() { public void build() { buildAndroid(); } });
     }

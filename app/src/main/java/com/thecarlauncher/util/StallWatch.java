@@ -65,6 +65,7 @@ public final class StallWatch {
         last = all;
         try (FileOutputStream o = new FileOutputStream(file)) { o.write(all.getBytes("UTF-8")); } catch (Throwable ignored) { }
         try { PhoneLink.send(new JSONObject().put("t", "diag").put("text", rep)); } catch (Throwable ignored) { }
+        EventLog.add("UI", "error", "ekran " + stuck + " ms dondu");
         Runnable r = onStall;
         if (r != null) try { r.run(); } catch (Throwable ignored) { }
     }

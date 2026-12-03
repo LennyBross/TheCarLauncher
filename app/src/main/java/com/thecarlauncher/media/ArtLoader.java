@@ -13,6 +13,9 @@ import java.util.concurrent.Executors;
 /** Async thumbnail loader for library rows. */
 public final class ArtLoader {
     private static final Bitmap NONE = Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8);
+    /** SENTINEL memory relief: drop the cached covers (they load again when shown). */
+    public static void trim() { CACHE.evictAll(); }
+
     private static final LruCache<Long, Bitmap> CACHE = new LruCache<Long, Bitmap>(8 * 1024) {
         @Override
         protected int sizeOf(Long k, Bitmap b) {

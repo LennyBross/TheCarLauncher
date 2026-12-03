@@ -272,7 +272,7 @@ function adpList(o) {
     var row = document.createElement('div'); row.className = 'card code'; row.style.padding = '1.6vh 2.4vh';
     var sel = tg.indexOf(d.addr.toUpperCase()) === 0;
     row.innerHTML = '<span style="flex:1"><b style="width:auto;font-size:2.6vh;' + (d.obd ? 'color:var(--a)' : 'color:var(--fg)') + '">' + d.name + '</b><small>' + d.addr +
-      (d.classic ? ' · Klasik' : '') + (d.le ? ' · BLE' : '') + (d.bonded ? ' · eşleşmiş' : '') + (sel ? ' · SEÇİLİ' : '') + '</small></span>';
+      (d.classic ? ' · Klasik' : '') + (d.le ? ' · BLE' : '') + (d.bonded ? ' · eşleşmiş' : '') + (sel ? ' · SEÇİLİ' : '') + (/^ios-vlink/i.test(d.name) ? ' · iPhone için — Android-Vlink\'i seç' : /vlink|icar/i.test(d.name) ? ' · Vgate (önerilen)' : '') + '</small></span>';
     function btn(t, le) {
       var b = document.createElement('button'); b.className = 'key chip'; b.textContent = t; b.style.height = '6.4vh';
       if (sel && (le === (tg.indexOf('|LE') > 0))) { b.style.background = 'var(--a)'; b.style.color = '#111'; }
