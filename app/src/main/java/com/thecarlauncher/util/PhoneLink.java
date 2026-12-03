@@ -334,6 +334,7 @@ public final class PhoneLink {
                 break;
             case "open": {
                 final String what = o.optString("what");
+                if (reportVerb(what)) break;
                 final Remote r = remote;
                 if (r != null && !what.isEmpty()) main.post(new Runnable() { public void run() { r.open(what); } });
                 break;
@@ -350,6 +351,24 @@ public final class PhoneLink {
                 if ("aa_return".equals(k)) Prefs.put(app, AutoReturn.P_ON, o.optBoolean("value", true));
                 break;
         }
+    }
+
+    /** Requests from MYDS Telefon that must work whatever screen the unit shows (Android Auto too). */
+    private boolean reportVerb(final String what) {
+        final Context c = app;
+        Runnable job;
+        switch (what) {
+            case "sesraporu": job = new Runnable() { public void run() { sendDiag(AudioReport.build(c)); } }; break;
+            case "sentinelrapor": job = new Runnable() { public void run() { Sentinel s = Sentinel.get(); sendDiag(s == null ? "SENTINEL henüz başlamadı." : s.report()); } }; break;
+            case "surusgonder": job = new Runnable() { public void run() { TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
+            default: return false;
+        }
+        new Thread(job, "report").start();
+        return true;
+    }
+
+    private static void sendDiag(String text) {
+        try { send(new JSONObject().put("t", "diag").put("text", text)); } catch (Throwable ignored) { }
     }
 
     private static byte[] decode(String b64) {

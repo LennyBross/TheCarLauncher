@@ -247,8 +247,15 @@ public class LinkService extends Service {
                     final JSONObject st = o;
                     if (l != null) main.post(new Runnable() { public void run() { l.onState(st); } });
                 } else if ("diag".equals(t)) {
-                    // MyDS froze somewhere: keep its report so the user can share it
-                    prefs(this).edit().putString("diag", o.optString("text")).putLong("diagAt", System.currentTimeMillis()).apply();
+                    // a report from the unit (freeze, sound, SENTINEL): keep it so the user can share it.
+                    // Reports that come within 30 min are kept together (a sound report must not wipe
+                    // the SENTINEL report asked for a minute earlier).
+                    android.content.SharedPreferences p = prefs(this);
+                    String prev = p.getString("diag", ""), txt = o.optString("text");
+                    boolean recent = System.currentTimeMillis() - p.getLong("diagAt", 0) < 30 * 60000;
+                    String all = recent && !prev.isEmpty() && !prev.contains(txt) ? prev + "\n\n" + txt : txt;
+                    if (all.length() > 400000) all = all.substring(all.length() - 400000);
+                    p.edit().putString("diag", all).putLong("diagAt", System.currentTimeMillis()).apply();
                 } else if ("trip".equals(t)) {
                     TripSave.piece(this, o.optString("name"), o.optInt("i"), o.optInt("n"), o.optString("d"));
                 } else if ("ctl".equals(t)) {
