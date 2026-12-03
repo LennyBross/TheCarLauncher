@@ -140,7 +140,10 @@ body.t9 .keys button.main{background:linear-gradient(135deg,#FFB341,#FF6A2A)}
 .vol span{flex:1;font-size:12px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
 .apps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .app{padding:14px 8px;border-radius:var(--rk);background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:8px}
-.app i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;font-size:13px}
+.app i{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-style:normal;background:var(--card);border:1px solid var(--line);color:var(--a);overflow:hidden}
+.app i svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app i img{width:100%;height:100%;display:block}
+.app i.logo{background:none;border:0}
 
 /* ---- themes ---- */
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -266,10 +269,10 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   <div class="card">
     <div class="lbl" style="margin-bottom:12px">Araçta başlat</div>
     <div class="apps">
-      <button class="app" onclick="Car.open('spotify')"><i style="background:#1DB954">S</i>Spotify</button>
-      <button class="app" onclick="Car.open('ytmusic')"><i style="background:#FF0033">▶</i>YT Music</button>
-      <button class="app" onclick="Car.open('radio')"><i style="background:var(--a);color:var(--aFg)">FM</i>Radyo</button>
-      <button class="app" onclick="Car.open('library')"><i style="background:var(--card);color:var(--a);border:1px solid var(--line)">≡</i>Kitaplık</button>
+      <button class="app" onclick="Car.open('spotify')"><i data-pkg="com.spotify.music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i>Spotify</button>
+      <button class="app" onclick="Car.open('ytmusic')"><i data-pkg="com.google.android.apps.youtube.music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i>YT Music</button>
+      <button class="app" onclick="Car.open('radio')"><i><svg viewBox="0 0 24 24"><path d="M4 9l12-5"/><rect x="3" y="9" width="18" height="11" rx="2.5"/><circle cx="8.5" cy="14.5" r="2.5"/><path d="M14 12.5h4M14 15h4M14 17.5h2.5"/></svg></i>Radyo</button>
+      <button class="app" onclick="Car.open('library')"><i><svg viewBox="0 0 24 24"><path d="M4 4v16M8 4v16"/><path d="M12 5l3.5-1 4.5 15.5-3.5 1z"/></svg></i>Kitaplık</button>
     </div>
     <button class="chip" style="margin-top:12px;width:100%" onclick="Car.send('surusgonder');this.textContent='Son sürüş kaydı isteniyor…'">Son sürüş kaydını al</button>
     <button class="chip" style="margin-top:12px;width:100%" onclick="Car.send('sentinelrapor');this.textContent='SENTINEL raporu isteniyor… üstte çıkar'">SENTINEL raporu al</button>
@@ -390,6 +393,10 @@ window.car={update:function(s){
 setInterval(function(){try{var a=Car.phoneArt();$('cover').style.backgroundImage=a?'url(data:image/jpeg;base64,'+a+')':'';$('cover').firstElementChild.style.display=a?'none':''}catch(e){}},2000);
 window.linkStatus=function(o){$('lk').classList.toggle('up',o.up);$('lkT').textContent=o.up?'Bağlı':o.text;$('perm').style.display=o.media?'none':'block'};
 window.updateAvail=function(v){$('upd').style.display='block';$('updT').textContent='MYDS Telefon '+v+' yayımlandı. Dokun, indirsin; Android kurulumu onaylamanı isteyecek.'};
+// Spotify / YT Music: the phone's own app icons (their logos stay theirs); a plain note when the app is not installed
+[].forEach.call(document.querySelectorAll('.app i[data-pkg]'), function (el) {
+  try { var u = Car.appIcon(el.dataset.pkg); if (u) { el.innerHTML = '<img alt="" src="' + u + '">'; el.classList.add('logo'); } } catch (e) {}
+});
 setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
   try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
 setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=st}catch(e){}},1500);
