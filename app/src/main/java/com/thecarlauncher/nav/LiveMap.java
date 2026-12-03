@@ -51,7 +51,7 @@ public final class LiveMap implements LocationTracker.Listener {
     private void setup(GoogleMap g) {
         map = g;
         g.setTrafficEnabled(true);
-        g.setBuildingsEnabled(true);
+        g.setBuildingsEnabled(false);   // 3D buildings cost the slow GPU most
         g.setIndoorEnabled(false);
         g.getUiSettings().setMyLocationButtonEnabled(false);
         g.getUiSettings().setCompassEnabled(false);
@@ -92,8 +92,8 @@ public final class LiveMap implements LocationTracker.Listener {
         float kmh = t.speedMps() * 3.6f;
         float zoom = kmh < 30 ? 17.2f : kmh < 70 ? 16.4f : kmh < 100 ? 15.6f : 15f;
         CameraPosition cp = new CameraPosition.Builder().target(new LatLng(l.getLatitude(), l.getLongitude()))
-                .zoom(zoom).tilt(45f).bearing(kmh > 5 ? t.bearing() : map.getCameraPosition().bearing).build();
-        if (animate) map.animateCamera(CameraUpdateFactory.newCameraPosition(cp), 900, null);
+                .zoom(zoom).tilt(30f).bearing(kmh > 5 ? t.bearing() : map.getCameraPosition().bearing).build();
+        if (animate) map.animateCamera(CameraUpdateFactory.newCameraPosition(cp), 600, null);
         else map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
     }
 
