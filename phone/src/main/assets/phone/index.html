@@ -232,8 +232,8 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   <div style="display:flex;gap:10px"><button class="wide" onclick="Car.tripShare()">Claude'a gönder</button><button class="chip" onclick="Car.send('surusgonder');tripT.textContent='Son kayıt isteniyor…'">Yeniden al</button></div>
 </div>
 <div class="card" id="diagC" style="display:none;border-color:#d33">
-  <div class="lbl" style="color:#f55">Hata raporu</div>
-  <p class="note">MyDS teypte takıldı ve nerede takıldığını kaydetti. Gönder'e basıp bana ilet (WhatsApp, mail ya da Claude).</p>
+  <div class="lbl" style="color:#f55">Teypten rapor geldi</div>
+  <p class="note">Ses, SENTINEL ya da donma raporu (son 30 dakikada gelenler birlikte). Gönder'e basıp Claude'a ilet.</p>
   <div style="display:flex;gap:10px"><button class="wide" onclick="Car.diagShare()">Gönder</button><button class="chip" onclick="Car.diagClear();diagC.style.display='none'">Kapat</button></div>
 </div>
 
