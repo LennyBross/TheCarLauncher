@@ -281,6 +281,11 @@ function adpList(o) {
     }
     if (d.classic || !d.le) btn('Bağlan', false);
     if (d.le) btn('BLE ile bağlan', true);
+    if (d.bonded && !sel) {   // forget an old adapter (removes the pairing)
+      var x = document.createElement('button'); x.className = 'key chip'; x.textContent = 'Kaldır'; x.style.height = '6.4vh';
+      x.onclick = function () { call('obdForget', d.addr); x.textContent = 'Kaldırıldı'; adpKey = ''; };
+      row.appendChild(x);
+    }
     $('adpL').appendChild(row);
   });
   if (!l.length) $('adpL').innerHTML = '<div style="font-size:2.2vh;color:var(--mut);padding:2vh 0">Liste boş. Kontak açık olsun, Car Scanner kapalı olsun, sonra "Ara".</div>';
