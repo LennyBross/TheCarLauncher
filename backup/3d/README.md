@@ -11,3 +11,5 @@ Yeni model (5.13.3) kullanıcının verdiği "Citroen_DS4 - modified.glb" dosyas
 - camlar tamamen siyah, iç döşeme çıkarıldı
 - tavan spoyleri beyaz
 - yaklaşık 219 bin üçgene indirildi, metre ölçeğinde ve önü +X yönünde, gövde malzemesinin adı `body`
+
+`foto/`: eski modelden çekilmiş yedek stüdyo fotoğrafları (c0_*.webp). WebGL çalışmazsa gösterilen bu fotoğraflar 5.13.4'te yeni modelden yeniden çekildi.
