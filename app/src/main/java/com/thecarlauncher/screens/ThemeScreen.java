@@ -234,6 +234,12 @@ public class ThemeScreen extends Screen {
                         try { com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", com.thecarlauncher.util.AudioReport.build(act))); } catch (Throwable ignored) { }
                     } }).start();
                 }
+                else if (what.equals("surusgonder")) { com.thecarlauncher.util.TripLog t = com.thecarlauncher.util.TripLog.get(); if (t != null) t.sendLast(); }
+                else if (what.equals("sentinelrapor")) {
+                    new Thread(new Runnable() { public void run() {
+                        try { com.thecarlauncher.util.Sentinel s = com.thecarlauncher.util.Sentinel.get(); if (s != null) com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", s.report())); } catch (Throwable ignored) { }
+                    } }).start();
+                }
                 else if (what.equals("obdre")) { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.reconnect(); }
                 else if (what.startsWith("vol:")) {
                     android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(android.content.Context.AUDIO_SERVICE);

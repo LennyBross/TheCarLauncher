@@ -36,6 +36,7 @@ public class KeepAlive extends Service {
         super.onCreate();
         try { ObdHub.start(this); } catch (Throwable ignored) { }
         try { Sentinel.start(this); } catch (Throwable ignored) { }
+        try { TripLog.start(this); } catch (Throwable ignored) { }
         try { CarBody.start(this); } catch (Throwable ignored) { }
         try { RemoteSupport.start(this); } catch (Throwable ignored) { }
         try { retireCataraPatara(); } catch (Throwable ignored) { }
