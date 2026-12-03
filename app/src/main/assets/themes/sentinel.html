@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>SENTINEL</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* MYDS SENTINEL: system health, problems found, repairs done, and a small assistant. Big type, few colours. */
+:root{--u:calc(100vh/720);--bg:#0e0f12;--card:#17191d;--card2:#1f2227;--fg:#F4F4F2;--mut:#9A9DA5;--line:rgba(255,255,255,.08);--a:#E6E6ED;--aFg:#111214;--ok:#3CBA6E;--warn:#E9B530;--bad:#E5483B}
+body.day{--bg:#ECEBE7;--card:#fff;--card2:#F3F2EE;--fg:#111214;--mut:#5E626A;--line:rgba(0,0,0,.08);--a:#2A2B31;--aFg:#E6E6ED}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;padding:calc(var(--u)*16);display:flex;flex-direction:column;gap:calc(var(--u)*14);-webkit-user-select:none;user-select:none}
+svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#head{display:flex;align-items:center;gap:calc(var(--u)*14);height:calc(var(--u)*70)}
+.key{width:calc(var(--u)*70);height:calc(var(--u)*70);border-radius:calc(var(--u)*20);background:var(--card);display:grid;place-items:center;flex:none}
+.key svg{width:calc(var(--u)*32);height:calc(var(--u)*32)}
+h1{font-size:calc(var(--u)*30);font-weight:700;letter-spacing:.06em}
+h1 small{display:block;font-size:calc(var(--u)*15);color:var(--mut);font-weight:500;letter-spacing:0}
+.sp{flex:1}
+.btn{padding:0 calc(var(--u)*24);height:calc(var(--u)*62);border-radius:calc(var(--u)*18);background:var(--card);font-size:calc(var(--u)*19);font-weight:700;display:flex;align-items:center;gap:calc(var(--u)*10)}
+.btn.a{background:var(--a);color:var(--aFg)}
+#main{flex:1;display:grid;grid-template-columns:calc(var(--u)*330) 1fr calc(var(--u)*430);gap:calc(var(--u)*14);min-height:0}
+.card{background:var(--card);border-radius:calc(var(--u)*24);padding:calc(var(--u)*20);overflow:hidden;display:flex;flex-direction:column;gap:calc(var(--u)*12);min-height:0}
+.lbl{font-size:calc(var(--u)*14);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700}
+#ring{width:calc(var(--u)*190);height:calc(var(--u)*190);margin:0 auto;position:relative}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#ring .v{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--u)*64);font-weight:300}
+#ring .v small{display:block;font-size:calc(var(--u)*15);color:var(--mut);text-align:center;margin-top:calc(var(--u)*-8)}
+.row{display:flex;align-items:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*19);padding:calc(var(--u)*6) 0}
+.row i{width:calc(var(--u)*14);height:calc(var(--u)*14);border-radius:50%;background:var(--mut);flex:none}
+.row i.ok{background:var(--ok)} .row i.warn{background:var(--warn)} .row i.bad{background:var(--bad)}
+.row span{flex:1} .row b{font-weight:600;color:var(--mut);font-size:calc(var(--u)*16)}
+#issues,#events{overflow-y:auto;flex:1}
+.is{padding:calc(var(--u)*14);border-radius:calc(var(--u)*16);background:var(--card2);margin-bottom:calc(var(--u)*10)}
+.is h3{font-size:calc(var(--u)*20);display:flex;gap:calc(var(--u)*10);align-items:center}
+.is h3 em{font-style:normal;font-size:calc(var(--u)*13);padding:calc(var(--u)*3) calc(var(--u)*8);border-radius:calc(var(--u)*8);background:var(--bad);color:#fff}
+.is h3 em.ok{background:var(--ok)}
+.is p{font-size:calc(var(--u)*16);color:var(--mut);margin-top:calc(var(--u)*6);line-height:1.4}
+.ev{font-size:calc(var(--u)*14);color:var(--mut);padding:calc(var(--u)*4) 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ev b{color:var(--fg);font-weight:600}
+#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:calc(var(--u)*10)}
+.m{padding:calc(var(--u)*12) calc(var(--u)*16);border-radius:calc(var(--u)*16);font-size:calc(var(--u)*17);line-height:1.4;max-width:92%;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--a);color:var(--aFg)}
+.m.s{align-self:flex-start;background:var(--card2)}
+.qs{display:flex;flex-wrap:wrap;gap:calc(var(--u)*8)}
+.q{padding:calc(var(--u)*12) calc(var(--u)*16);border-radius:calc(var(--u)*14);background:var(--card2);font-size:calc(var(--u)*16);font-weight:600}
+.empty{color:var(--mut);font-size:calc(var(--u)*17);padding:calc(var(--u)*10) 0}
+</style>
+</head>
+<body>
+<div id="head">
+  <div class="key" id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></div>
+  <h1>SENTINEL<small>MYDS sistem sağlığı ve onarım</small></h1>
+  <div class="sp"></div>
+  <div class="btn" id="send"><svg viewBox="0 0 24 24" style="width:calc(var(--u)*26);height:calc(var(--u)*26)"><path d="M4 12l16-8-6 16-3-7z"/></svg>Raporu telefona gönder</div>
+  <div class="btn a" id="fix"><svg viewBox="0 0 24 24" style="width:calc(var(--u)*26);height:calc(var(--u)*26)"><path d="M14 6a4 4 0 0 0-5 5l-5 5 3 3 5-5a4 4 0 0 0 5-5l-2 2-2-1-1-2z"/></svg>Kontrol et ve düzelt</div>
+</div>
+<div id="main">
+  <div class="card">
+    <div class="lbl">Sağlık</div>
+    <div id="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" stroke="var(--card2)" stroke-width="8" fill="none"/><circle id="arc" cx="50" cy="50" r="44" stroke="var(--ok)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="0 277"/></svg><div class="v"><div><span id="score">—</span><small>/ 100</small></div></div></div>
+    <div id="mods"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Sorunlar ve onarımlar</div>
+    <div id="issues"></div>
+    <div class="lbl">Olaylar</div>
+    <div id="events" style="flex:.8"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Asistan</div>
+    <div id="chat"><div class="m s">Merhaba, ben SENTINEL. MyDS'in bağlantılarını, sesini ve ekranını izliyorum. Sorunu kendim güvenle düzeltebiliyorsam düzeltiyor, düzeltemiyorsam nedenini söylüyorum.</div></div>
+    <div class="qs">
+      <div class="q">Sistem durumun nasıl?</div>
+      <div class="q">OBD neden bağlanmıyor?</div>
+      <div class="q">Müzik neden çalmıyor?</div>
+      <div class="q">Son hataları göster</div>
+      <div class="q">Bugün ne düzelttin?</div>
+    </div>
+  </div>
+</div>
+<script src="common.js"></script>
+<script>
+function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+function say(who, text) {
+  var m = document.createElement('div'); m.className = 'm ' + who; m.textContent = text;
+  $('chat').appendChild(m); $('chat').scrollTop = 1e6;
+}
+function ask(q) { say('u', q); setTimeout(function () { say('s', call('sentinelAsk', q) || 'Cevap alamadım.'); refresh(); }, 60); }
+[].forEach.call(document.querySelectorAll('.q'), function (b) { b.onclick = function () { ask(b.textContent); }; });
+$('fix').onclick = function () { ask('Sorunları tespit et ve güvenli olanları düzelt'); };
+$('send').onclick = function () { say('s', call('sentinelSend') || ''); };
+$('back').onclick = function () { call('open', 'themehome'); };
+
+var lastEv = '';
+function refresh() {
+  var s = {};
+  try { s = JSON.parse(call('sentinelState') || '{}'); } catch (e) {}
+  if (s.score === undefined) return;
+  $('score').textContent = s.score;
+  var col = s.score >= 80 ? 'var(--ok)' : s.score >= 50 ? 'var(--warn)' : 'var(--bad)';
+  $('arc').setAttribute('stroke', col);
+  $('arc').setAttribute('stroke-dasharray', (s.score / 100 * 276.5).toFixed(1) + ' 277');
+  function row(ok, name, val) { return '<div class="row"><i class="' + ok + '"></i><span>' + name + '</span><b>' + esc(val) + '</b></div>'; }
+  var obdOn = s.obdMode && s.obdMode !== 'off';
+  $('mods').innerHTML =
+    row(s.obd ? 'ok' : obdOn ? 'bad' : '', 'OBD', s.obd ? (s.gapMs ? s.gapMs + ' ms · ' + (s.drops || 0) + ' kopma' : 'bağlı') : obdOn ? 'veri yok' : 'kapalı') +
+    row(s.bt ? 'ok' : 'warn', 'Bluetooth', s.bt ? 'açık' : 'kapalı') +
+    row(s.link ? 'ok' : '', 'Telefon', s.link ? 'bağlı' : 'yok') +
+    row(s.aa ? 'ok' : '', 'Android Auto', s.aa ? 'açık' : 'kapalı') +
+    row(s.sound ? 'ok' : '', 'Ses', s.sound ? 'çalıyor' : 'sessiz') +
+    row(s.cpuT > 80 ? 'bad' : s.cpuT > 70 ? 'warn' : 'ok', 'İşlemci', (s.cpuT > 0 ? Math.round(s.cpuT) + '°C · ' : '') + (s.load || '')) +
+    row(s.heap > s.heapMax * .85 ? 'bad' : 'ok', 'MyDS bellek', s.heap + ' / ' + s.heapMax + ' MB') +
+    row(s.stalls ? 'warn' : 'ok', 'Ekran donması', s.stalls ? s.stalls + ' kayıt' : 'yok') +
+    row('', 'Onarım', (s.fixesOk || 0) + ' başarılı / ' + (s.fixesTried || 0));
+  var is = s.issues || [];
+  $('issues').innerHTML = is.length ? is.slice().reverse().map(function (i) {
+    return '<div class="is"><h3><em class="' + (i.open ? '' : 'ok') + '">' + (i.open ? 'açık' : 'çözüldü') + '</em>' + esc(i.id) + ' · ' + esc(i.symptom) + (i.count > 1 ? ' ×' + i.count : '') + '</h3>' +
+      '<p>' + esc(i.cause) + '</p>' + (i.checks ? '<p>Kontrol: ' + esc(i.checks) + '</p>' : '') +
+      (i.action ? '<p>Yapılan: ' + esc(i.action) + ' — <b>' + esc(i.result) + '</b></p>' : '') + '<p>' + hm(i.first) + (i.last !== i.first ? ' · son ' + hm(i.last) : '') + '</p></div>';
+  }).join('') : '<div class="empty">Kayıtlı sorun yok.</div>';
+  var ev = (s.events || []).slice().reverse();
+  var k = JSON.stringify(ev.slice(0, 1));
+  if (k !== lastEv) {
+    lastEv = k;
+    $('events').innerHTML = ev.length ? ev.map(function (e) { return '<div class="ev">' + hm(e.t) + ' <b>' + esc(e.m) + '</b> ' + esc(e.x) + '</div>'; }).join('') : '<div class="empty">Henüz olay yok.</div>';
+  }
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

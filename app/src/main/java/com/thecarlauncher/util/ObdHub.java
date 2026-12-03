@@ -55,7 +55,9 @@ public final class ObdHub implements Obd.Listener {
             public void run() {
                 while (true) {
                     try { Thread.sleep(15000); } catch (InterruptedException e) { return; }
-                    if (obd == null || PhoneLink.connected()) { applied = ""; apply(); }
+                    // re-apply when nothing runs, or when the phone stopped / started feeding OBD values
+                    boolean feed = phoneFeeding();
+                    if (obd == null || feed != lastFeed) { lastFeed = feed; applied = ""; apply(); }
                 }
             }
         }, "obd-watch").start();
@@ -88,8 +90,10 @@ public final class ObdHub implements Obd.Listener {
         // "ble": a BLE adapter (VehiConn…) straight from the unit, no pairing (chosen on the Motor screen).
         if ("ble".equals(mode)) mode = Obd.BT;
         if (scanning) mode = "off";
-        // The phone bridge is feeding us: the adapter is busy with the phone, leave it alone.
-        if (PhoneLink.connected()) mode = "off";
+        // Only when the phone really reads the adapter and passes the values on (an old phone build did):
+        // a phone that is merely linked (music, map, theme) must not switch the unit's own OBD off.
+        // This was why OBD stopped as soon as MYDS Telefon connected, e.g. with wireless Android Auto.
+        if (phoneFeeding()) mode = "off";
         String key = mode + "|" + p.getString("obdTarget", "") + "|" + p.getString("obdProto", Obd.STD);
         if (key.equals(applied) && (obd != null || "off".equals(mode))) return;
         applied = key;
@@ -108,6 +112,10 @@ public final class ObdHub implements Obd.Listener {
     }
 
     private volatile long phoneAt;
+    private volatile boolean lastFeed;
+
+    /** The phone sent OBD values in the last 10 s (it owns the adapter then). */
+    boolean phoneFeeding() { return PhoneLink.connected() && System.currentTimeMillis() - phoneAt < 10000; }
 
     // ---- Adapter search on the unit (like Car Scanner): classic discovery + BLE scan, unpaired too.
 
@@ -236,7 +244,19 @@ public final class ObdHub implements Obd.Listener {
             float rate = (r - rpm) * 1000f / (now - rpmAt);
             rise += (rate - rise) * 0.35f;
         }
+        if (rpmAt > 0 && now - rpmAt < 3000) gapMs += ((now - rpmAt) - gapMs) * 0.1f;   // smoothed time between two rpm answers
         rpm = r; rpmAt = now; send(false);
+    }
+    /** Link quality for the SENTINEL panel: ms between rpm answers, and how often the data stopped. */
+    private volatile float gapMs;
+    private volatile int drops;
+    private volatile boolean wasOk;
+    public int gapMs() { return Math.round(gapMs); }
+    public int drops() { return drops; }
+    /** Adapter identity: profile label · Bluetooth name · ATZ answer. */
+    public String adapter() {
+        Obd o = obd;
+        return o == null ? "" : o.profile.label + " · " + o.deviceName + " · " + o.adapterId;
     }
     private volatile float rise;
 
@@ -260,7 +280,11 @@ public final class ObdHub implements Obd.Listener {
     }
     @Override public void onPedal(float p) { pedal = p; pedalAt = System.currentTimeMillis(); }
     @Override public void onSpeed(float kmh) { speed = kmh; speedAt = System.currentTimeMillis(); }
-    @Override public void onStatus(String t, boolean good) { status = t; ok = good; send(true); }
+    @Override public void onStatus(String t, boolean good) {
+        if (wasOk && !good) drops++;
+        wasOk = good;
+        status = t; ok = good; send(true);
+    }
     @Override public void onPid(String k, float v) { val.put(k, v); at.put(k, System.currentTimeMillis()); }
     @Override public void onDtc(String codes) { dtc = codes == null ? "" : codes; }
 
@@ -317,6 +341,7 @@ public final class ObdHub implements Obd.Listener {
         JSONObject o = new JSONObject();
         try {
             o.put("on", obd != null || System.currentTimeMillis() - phoneAt < 10000).put("ok", connected()).put("st", status).put("mode", mode());
+            o.put("adapter", adapter()).put("gapMs", gapMs()).put("drops", drops());
             JSONObject v = new JSONObject();
             float r = rpm();
             if (r >= 0) v.put("rpm", Math.round(r));

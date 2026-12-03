@@ -808,6 +808,7 @@ public class ThemeScreen extends Screen {
                             break;
                         }
                         case "library": load("lib.html"); break;
+                    case "sentinel": load("sentinel.html"); break;
                         case "carplay": if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, true)) act.openProjection(); break;
                         case "appconnect": act.openProjection(); break;
                         case "apps": act.show(LauncherActivity.APPS, true); break;
@@ -1256,6 +1257,22 @@ public class ThemeScreen extends Screen {
 
         @JavascriptInterface
         public String libLast() { return Prefs.str(act, "lib_last_pkg", ""); }
+
+        // ---- SENTINEL panel
+        @JavascriptInterface
+        public String sentinelState() { com.thecarlauncher.util.Sentinel s = com.thecarlauncher.util.Sentinel.get(); return s == null ? "{}" : s.state().toString(); }
+
+        @JavascriptInterface
+        public String sentinelAsk(String q) { com.thecarlauncher.util.Sentinel s = com.thecarlauncher.util.Sentinel.get(); return s == null ? "SENTINEL henüz başlamadı." : s.ask(q); }
+
+        @JavascriptInterface
+        public String sentinelSend() {
+            com.thecarlauncher.util.Sentinel s = com.thecarlauncher.util.Sentinel.get();
+            if (s == null) return "SENTINEL henüz başlamadı.";
+            if (!com.thecarlauncher.util.PhoneLink.connected()) return "Telefon bağlı değil: MYDS Telefon'u aç (telefonun erişim noktası açık ya da Android Auto bağlı olsun).";
+            try { com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", s.report())); } catch (Exception e) { return "Gönderilemedi: " + e.getMessage(); }
+            return "Rapor telefona gönderildi: MYDS Telefon'un üstünde \"Hata raporu\" kartı çıktı, oradan paylaşabilirsin.";
+        }
 
         /** Modern theme: where the page's bars are, as [x, y, w, h, …] in screen pixels. */
         @JavascriptInterface
