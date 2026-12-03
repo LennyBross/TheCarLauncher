@@ -505,6 +505,7 @@ public final class RemoteSupport {
                     Thread.sleep(13500);
                     return h.json().toString(2);
                 }
+                case "unut": return a.trim().isEmpty() ? "unut <MAC>" : (ObdHub.forget(a.trim()) ? "eşleşme kaldırıldı" : "kaldırılamadı");
                 case "bagla": {
                     ObdHub h = ObdHub.get();
                     if (h == null) return "ObdHub yok";

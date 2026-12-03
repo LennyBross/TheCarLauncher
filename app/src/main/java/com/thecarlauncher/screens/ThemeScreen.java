@@ -1197,6 +1197,9 @@ public class ThemeScreen extends Screen {
         public void obdScan() { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.scan(); }
 
         @JavascriptInterface
+        public void obdForget(String addr) { com.thecarlauncher.util.ObdHub.forget(addr); }
+
+        @JavascriptInterface
         public void obdPick(String addr, boolean le) { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.pick(addr, le); }
 
         @JavascriptInterface

@@ -339,4 +339,15 @@ public final class ObdHub implements Obd.Listener {
         }
         return o;
     }
+
+    /** Forget a paired Bluetooth device (an old adapter): removes the pairing. */
+    public static boolean forget(String addr) {
+        try {
+            android.bluetooth.BluetoothDevice d = android.bluetooth.BluetoothAdapter.getDefaultAdapter().getRemoteDevice(addr.toUpperCase(java.util.Locale.ROOT));
+            Object r = d.getClass().getMethod("removeBond").invoke(d);
+            return Boolean.TRUE.equals(r);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 }
