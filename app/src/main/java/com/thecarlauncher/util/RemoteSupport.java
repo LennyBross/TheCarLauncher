@@ -495,6 +495,7 @@ public final class RemoteSupport {
                     return "durum · donma [sil] · obd · obdiz · sinif <sınıf> · fmtest · elm <komut> · motor [ac|kapat|{json}] · ara · bagla <MAC> [le] · pin <PIN> · log [satır] [süzgeç] · sh <komut> · guncelle · yeniden";
                 case "durum": return state(c);
                 case "rapor": return report(c);
+                case "ses": return AudioReport.build(c);
                 case "donma": { String r = StallWatch.report(); if ("sil".equals(a)) { StallWatch.clear(); return "silindi"; } return r.isEmpty() ? "donma kaydı yok" : r; }
                 case "obd": { ObdHub h = ObdHub.get(); return h == null ? "ObdHub yok" : h.json().toString(2); }
                 case "ara": {
