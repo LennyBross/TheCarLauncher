@@ -266,7 +266,19 @@ public class ThemeScreen extends Screen {
             public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
                 // Modern theme: the live map lies under the page; touches on the page's bars go to the
                 // page, everything else moves the map.
-                if (liveMap == null || liveMap.view() == null || !modernHome) return super.dispatchTouchEvent(ev);
+                if (liveMap == null || liveMap.view() == null || !modernHome) {
+                    // no map yet: a tap on the background (not on the page's bars) brings the live map up
+                    if (theme == MODERNMAP && homeWanted && liveMap == null) {
+                        int m = ev.getActionMasked();
+                        if (m == android.view.MotionEvent.ACTION_DOWN) { tapX = ev.getX(); tapY = ev.getY(); tapAt = ev.getEventTime(); }
+                        else if (m == android.view.MotionEvent.ACTION_UP && ev.getEventTime() - tapAt < 450
+                                && Math.abs(ev.getX() - tapX) < 30 && Math.abs(ev.getY() - tapY) < 30 && !onBars(ev.getX(), ev.getY())) {
+                            main.post(new Runnable() { public void run() { showMap(); } });
+                        }
+                    }
+                    return super.dispatchTouchEvent(ev);
+                }
+                mapTouchAt = System.currentTimeMillis();
                 if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) target = onBars(ev.getX(), ev.getY()) ? web : liveMap.view();
                 if (target == null) return super.dispatchTouchEvent(ev);
                 boolean r = target.dispatchTouchEvent(ev);
@@ -287,10 +299,7 @@ public class ThemeScreen extends Screen {
                 ui(new Runnable() { public void run() { dropLiveMap(); } });
             }
         };
-        if (theme == MODERNMAP && LiveMapScreen.available(act) && !Prefs.bool(act, "modern_map_off", false)) {
-            liveMap = new com.thecarlauncher.nav.LiveMap(act);
-            if (liveMap.view() != null) root.addView(liveMap.view(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
+        // Modern: the live map is not made until the background is tapped; until then the page shows the theme's own background
         map = new com.thecarlauncher.views.MapTileView(act, null);
         map.setVisibility(View.GONE);
         root.addView(map, new android.widget.FrameLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -705,13 +714,59 @@ public class ThemeScreen extends Screen {
     private volatile boolean modernHome;
     private volatile float[] bars = new float[0];
 
+    private volatile boolean homeWanted;
+    private float tapX, tapY;
+    private long tapAt;
+    private volatile long mapTouchAt;
+    private int padTop, padBottom;
+
+    private boolean mapAvailable() { return theme == MODERNMAP && LiveMapScreen.available(act) && !Prefs.bool(act, "modern_map_off", false); }
+
+    /** The background was tapped: bring the live map up under the page. */
+    private void showMap() {
+        if (liveMap != null || !homeWanted || root == null || !mapAvailable()) return;
+        try {
+            liveMap = new com.thecarlauncher.nav.LiveMap(act);
+            if (liveMap.view() == null) { liveMap = null; return; }
+            root.addView(liveMap.view(), 0, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            liveMap.onShow();
+            if (padTop > 0 || padBottom > 0) liveMap.setPadding(padTop, padBottom);
+            mapTouchAt = System.currentTimeMillis();
+            modernHome(true);
+            if (web != null) web.evaluateJavascript("document.body.classList.remove('nomap')", null);
+            main.removeCallbacks(mapIdle);
+            main.postDelayed(mapIdle, 5000);
+        } catch (Throwable e) { liveMap = null; }
+    }
+
+    /** 45 s without a touch on the map: back to the theme's background (also spares the GPU). */
+    private final Runnable mapIdle = new Runnable() {
+        public void run() {
+            if (liveMap == null) return;
+            if (System.currentTimeMillis() - mapTouchAt > 45000) hideMap();
+            else main.postDelayed(this, 5000);
+        }
+    };
+
+    private void hideMap() {
+        main.removeCallbacks(mapIdle);
+        if (liveMap == null) return;
+        try { if (liveMap.view() != null && root != null) root.removeView(liveMap.view()); } catch (Throwable ignored) { }
+        liveMap.onDestroy();
+        liveMap = null;
+        modernHome = false;
+        if (web != null) { web.setBackgroundColor(Color.BLACK); web.evaluateJavascript("document.body.classList.add('nomap')", null); }
+    }
+
     private void modernHome(boolean on) {
+        homeWanted = on;
         modernHome = on && liveMap != null && liveMap.view() != null;
         if (web != null) web.setBackgroundColor(modernHome ? Color.TRANSPARENT : Color.BLACK);
         if (liveMap != null && liveMap.view() != null) liveMap.view().setVisibility(modernHome ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void dropLiveMap() {
+        main.removeCallbacks(mapIdle);
         if (liveMap == null) return;
         try { if (liveMap.view() != null && root != null) root.removeView(liveMap.view()); } catch (Throwable ignored) { }
         liveMap.onDestroy();
@@ -746,7 +801,7 @@ public class ThemeScreen extends Screen {
     @Override
     public void onHide() {
         main.removeCallbacks(tick);
-        if (liveMap != null) liveMap.onHide();
+        hideMap();   // the map is made again on the next tap
         // Behind Android Auto / Spotify: stop the 3D drawing and the page timers (memory, CPU).
         if (web != null) {
             web.evaluateJavascript("window.__sleep&&__sleep(true)", null);
@@ -1294,7 +1349,7 @@ public class ThemeScreen extends Screen {
         /** Modern theme: keep the car between the top and bottom bars (screen pixels). */
         @JavascriptInterface
         public void mapPadding(final int top, final int bottom) {
-            ui(new Runnable() { public void run() { if (liveMap != null) liveMap.setPadding(top, bottom); } });
+            ui(new Runnable() { public void run() { padTop = top; padBottom = bottom; if (liveMap != null) liveMap.setPadding(top, bottom); } });
         }
 
         /** Modern: switch the live map back on after it was switched off for freezing. */
@@ -1314,6 +1369,9 @@ public class ThemeScreen extends Screen {
 
         @JavascriptInterface
         public boolean mapFollowing() { return liveMap == null || liveMap.following(); }
+
+        @JavascriptInterface
+        public boolean mapAvail() { return mapAvailable(); }
 
         @JavascriptInterface
         public boolean hasLiveMap() { return liveMap != null && liveMap.view() != null; }
