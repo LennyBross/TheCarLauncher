@@ -735,11 +735,8 @@ public final class Obd {
                     String key = String.format(Locale.US, "62%04X", did);
                     String h = ask(in, out, did, !Boolean.TRUE.equals(raw));
                     int i = h.indexOf(key);
-                    if (i < 0 && raw == null) {           // padded frame unanswered: try the unpadded one once
-                        h = ask(in, out, did, false);
-                        i = h.indexOf(key);
-                        if (i >= 0) raw = true;
-                    } else if (i >= 0 && raw == null) raw = false;
+                    // Only the normal (padded) request. The raw 4-byte fallback (formatting off) made the
+                    // Vgate iCar Pro drop the Bluetooth link on the first unanswered question.
                     if (i < 0 || h.length() < i + 6 + len * 2) { miss.put(did, (m == null ? 0 : m) + 1); continue; }
                     miss.put(did, 0);
                     long raw = 0;
