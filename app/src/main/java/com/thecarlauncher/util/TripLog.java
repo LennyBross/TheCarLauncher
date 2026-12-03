@@ -60,7 +60,7 @@ public final class TripLog {
         }
     };
 
-    private void step() {
+    private void step() throws Exception {
         long now = System.currentTimeMillis();
         ObdHub ob = ObdHub.get();
         boolean engine = ob != null && ob.rpm() > 0;
