@@ -63,8 +63,8 @@
               return;
             }
             if (nm === 'body') put(new THREE.MeshStandardMaterial({ color: opts.color || +(store('myds.colorHex') || 0xf2f1ee), metalness: .35, roughness: .28, envMapIntensity: 1.1, side: THREE.DoubleSide }));
-            else if (m.transparent || /lights_lod0 \[env|window/.test(nm)) {
-              if (/lights_lod0 \[env|window/.test(nm)) { m.color && m.color.setHex(opts.tint || 0x0b0f14); m.opacity = .78; m.roughness = .05; m.metalness = .2; m.envMapIntensity = .8; }
+            else if (m.transparent || /lights_lod0 \[env|window(?!_black)/.test(nm)) {
+              if (/lights_lod0 \[env|window(?!_black)/.test(nm)) { m.color && m.color.setHex(opts.tint || 0x0b0f14); m.opacity = .78; m.roughness = .05; m.metalness = .2; m.envMapIntensity = .8; }
               m.transparent = true; m.depthWrite = false; o.renderOrder = 2;
             } else m.side = THREE.DoubleSide;   // no see-through gaps where panels are single-sided
           });
