@@ -35,7 +35,8 @@ public final class LiveMap implements LocationTracker.Listener {
     public LiveMap(Context c) {
         this.c = c;
         try {
-            MapsInitializer.initialize(c.getApplicationContext());
+            // the legacy renderer is far lighter on this unit's GPU than the "latest" one
+            MapsInitializer.initialize(c.getApplicationContext(), MapsInitializer.Renderer.LEGACY, null);
             mv = new MapView(c);
             mv.onCreate(null);
             mv.getMapAsync(new com.google.android.gms.maps.OnMapReadyCallback() {
@@ -93,8 +94,8 @@ public final class LiveMap implements LocationTracker.Listener {
         float zoom = kmh < 30 ? 17.2f : kmh < 70 ? 16.4f : kmh < 100 ? 15.6f : 15f;
         CameraPosition cp = new CameraPosition.Builder().target(new LatLng(l.getLatitude(), l.getLongitude()))
                 .zoom(zoom).tilt(30f).bearing(kmh > 5 ? t.bearing() : map.getCameraPosition().bearing).build();
-        if (animate) map.animateCamera(CameraUpdateFactory.newCameraPosition(cp), 600, null);
-        else map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
+        // one jump per update instead of an animation: the map draws a single frame, not 40
+        map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
     }
 
     private long camAt;

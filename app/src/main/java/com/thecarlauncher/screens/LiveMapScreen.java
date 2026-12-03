@@ -75,7 +75,7 @@ public class LiveMapScreen extends Screen implements LocationTracker.Listener {
         FrameLayout root = new FrameLayout(act);
         root.setBackgroundColor(0xFF1B1D21);
         try {
-            MapsInitializer.initialize(act.getApplicationContext());
+            MapsInitializer.initialize(act.getApplicationContext(), MapsInitializer.Renderer.LEGACY, null);
             mapView = new MapView(act);
             mapView.onCreate(null);
             created = true;
