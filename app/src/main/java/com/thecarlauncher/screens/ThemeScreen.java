@@ -269,7 +269,19 @@ public class ThemeScreen extends Screen {
             }
         };
         root.setBackgroundColor(Color.BLACK);
-        if (theme == MODERNMAP && LiveMapScreen.available(act)) {
+        // the live map makes this unit's GPU stall now and then: after two freezes within 15 minutes the
+        // Modern page carries on without it (the user can switch it back on from the page)
+        if (theme == MODERNMAP) com.thecarlauncher.util.StallWatch.onStall = new Runnable() {
+            private long first;
+            public void run() {
+                if (!modernHome || liveMap == null) return;
+                long now = System.currentTimeMillis();
+                if (first == 0 || now - first > 15 * 60000) { first = now; return; }
+                Prefs.put(act, "modern_map_off", true);
+                ui(new Runnable() { public void run() { dropLiveMap(); } });
+            }
+        };
+        if (theme == MODERNMAP && LiveMapScreen.available(act) && !Prefs.bool(act, "modern_map_off", false)) {
             liveMap = new com.thecarlauncher.nav.LiveMap(act);
             if (liveMap.view() != null) root.addView(liveMap.view(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -691,6 +703,18 @@ public class ThemeScreen extends Screen {
         modernHome = on && liveMap != null && liveMap.view() != null;
         if (web != null) web.setBackgroundColor(modernHome ? Color.TRANSPARENT : Color.BLACK);
         if (liveMap != null && liveMap.view() != null) liveMap.view().setVisibility(modernHome ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    private void dropLiveMap() {
+        if (liveMap == null) return;
+        try { if (liveMap.view() != null && root != null) root.removeView(liveMap.view()); } catch (Throwable ignored) { }
+        liveMap.onDestroy();
+        liveMap = null;
+        modernHome = false;
+        if (web != null) {
+            web.setBackgroundColor(Color.BLACK);
+            web.evaluateJavascript("document.body.classList.add('nomap','mapoff')", null);
+        }
     }
 
     private boolean onBars(float x, float y) {
@@ -1248,6 +1272,16 @@ public class ThemeScreen extends Screen {
         @JavascriptInterface
         public void mapPadding(final int top, final int bottom) {
             ui(new Runnable() { public void run() { if (liveMap != null) liveMap.setPadding(top, bottom); } });
+        }
+
+        /** Modern: switch the live map back on after it was switched off for freezing. */
+        @JavascriptInterface
+        public boolean mapIsOff() { return Prefs.bool(act, "modern_map_off", false); }
+
+        @JavascriptInterface
+        public void mapOn() {
+            Prefs.put(act, "modern_map_off", false);
+            ui(new Runnable() { public void run() { act.recreate(); } });
         }
 
         @JavascriptInterface
