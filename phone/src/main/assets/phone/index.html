@@ -266,6 +266,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
       <button class="app" onclick="Car.open('radio')"><i style="background:var(--a);color:var(--aFg)">FM</i>Radyo</button>
       <button class="app" onclick="Car.open('library')"><i style="background:var(--card);color:var(--a);border:1px solid var(--line)">≡</i>Kitaplık</button>
     </div>
+    <button class="chip" style="margin-top:12px;width:100%" onclick="Car.send('sesraporu');this.textContent='Rapor isteniyor… birkaç saniye içinde üstte çıkar'">Ses gelmiyor mu? Ses raporu al</button>
     <p class="note" id="perm" style="margin:12px 0 0">Telefonda çalan şarkının arabada görünmesi için <a href="#" onclick="Car.allowMedia();return false">bildirim erişimini aç</a>.</p>
   </div>
 </section>

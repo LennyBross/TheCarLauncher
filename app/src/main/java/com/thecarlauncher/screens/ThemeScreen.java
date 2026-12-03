@@ -229,6 +229,11 @@ public class ThemeScreen extends Screen {
                 else if (what.startsWith("motor:")) {
                     try { com.thecarlauncher.util.MotorSesi.get(act).set("{\"on\":" + "1".equals(what.substring(6)) + "}"); } catch (Throwable ignored) { }
                 }
+                else if (what.equals("sesraporu")) {
+                    new Thread(new Runnable() { public void run() {
+                        try { com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", com.thecarlauncher.util.AudioReport.build(act))); } catch (Throwable ignored) { }
+                    } }).start();
+                }
                 else if (what.equals("obdre")) { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.reconnect(); }
                 else if (what.startsWith("vol:")) {
                     android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(android.content.Context.AUDIO_SERVICE);
