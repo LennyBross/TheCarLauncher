@@ -529,6 +529,16 @@ public final class MediaHub {
         if (pkg != null) AppRepository.launchPackage(app, pkg);
     }
 
+    /**
+     * The phone plays over Bluetooth but the speakers are silent (seen on TS10 / com.tw.bt: its
+     * music session stays "paused" and the unit keeps another source, so only the song info
+     * arrives). Do what choosing "BT audio" by hand does: open the unit's BT music app briefly,
+     * send it play, come back.
+     */
+    public void repairBluetoothAudio() {
+        main.post(new Runnable() { public void run() { selectBluetooth(); } });
+    }
+
     private void selectBluetooth() {
         MusicService own = MusicService.get();
         if (own != null && own.isPlaying()) own.pause();

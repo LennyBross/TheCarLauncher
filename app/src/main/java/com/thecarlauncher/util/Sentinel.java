@@ -154,10 +154,14 @@ public final class Sentinel {
         boolean phonePlays = PhoneLink.mediaActive() && PhoneLink.playing;
         if (phonePlays && !unitSound && !aa) {
             if (mediaSilentSince == 0) mediaSilentSince = now;
-            if (now - mediaSilentSince > 15000) issue("media-silent", "MEDIA", "Şarkı bilgisi var, ses yok",
-                    "Telefon çalıyor görünüyor ama teypte çalan ses yok. Bluetooth müzik sesi teypte açılmamış (teybin BT müzik kaynağı seçili değil) ya da telefon sesi başka yere (kulaklık, telefon hoparlörü) gönderiyor.",
-                    "telefon: çalıyor; teyp: ses yok; Bluetooth " + (bt ? "açık" : "kapalı"));
-        } else { mediaSilentSince = 0; if (unitSound) close("media-silent"); }
+            if (now - mediaSilentSince > 8000) {
+                Issue i = issue("media-silent", "MEDIA", "Şarkı bilgisi var, ses yok",
+                        "Telefon çalıyor ama teypte ses yok. Bu teypte telefonun Bluetooth sesi teybin kendi BT müzik uygulamasından (com.tw.bt) geçiyor; o uygulama \"duraklatılmış\" kalınca ses hoparlöre gelmiyor.",
+                        "telefon: çalıyor; teyp: ses yok; Bluetooth " + (bt ? "açık" : "kapalı"));
+                repair(i, 60000, new Runnable() { public void run() { com.thecarlauncher.media.MediaHub.get(app).repairBluetoothAudio(); } },
+                        "teybin BT müzik uygulaması açılıp çal komutu gönderildi", 8000);
+            }
+        } else { mediaSilentSince = 0; if (unitSound) { verified("media-silent", true); close("media-silent"); } }
         // R5: screen freezes (recorded by the StallWatch)
         // (logged by StallWatch itself; Modern drops the live map after two)
         // R6: memory
