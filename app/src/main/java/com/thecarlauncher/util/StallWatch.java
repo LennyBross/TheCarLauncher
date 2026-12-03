@@ -24,6 +24,8 @@ public final class StallWatch {
     private static volatile String last = "";
     private static File file;
     private static Thread th;
+    /** Told on each recorded stall (from the watchdog thread). */
+    public static volatile Runnable onStall;
 
     public static synchronized void start(Context c) {
         if (th != null) return;
@@ -63,6 +65,8 @@ public final class StallWatch {
         last = all;
         try (FileOutputStream o = new FileOutputStream(file)) { o.write(all.getBytes("UTF-8")); } catch (Throwable ignored) { }
         try { PhoneLink.send(new JSONObject().put("t", "diag").put("text", rep)); } catch (Throwable ignored) { }
+        Runnable r = onStall;
+        if (r != null) try { r.run(); } catch (Throwable ignored) { }
     }
 
     /** The recorded stalls, newest first ("" when none). */

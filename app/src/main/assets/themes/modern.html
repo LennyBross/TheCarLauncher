@@ -92,10 +92,12 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .t:active,.kb:active,.ch:active{opacity:.7}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--u)*18);color:var(--mut);display:none;text-align:center}
 body.nomap #hint{display:block}
+body.mapoff #mapOnB{display:inline-block}
 </style>
 </head>
 <body data-acc="beyaz">
-<div id="hint">Canlı harita için Google anahtarı ve Google Play Hizmetleri gerekli</div>
+<div id="hint"><span id="hintT">Canlı harita için Google anahtarı ve Google Play Hizmetleri gerekli</span>
+  <div id="mapOnB" style="display:none;margin-top:calc(var(--u)*18);padding:calc(var(--u)*16) calc(var(--u)*28);border-radius:calc(var(--u)*18);background:var(--a);color:var(--aFg);font-weight:700;pointer-events:auto">Canlı haritayı tekrar aç</div></div>
 
 <div class="card" id="top">
   <div class="c" id="clkC"><span class="v" id="clk">--:--</span><span class="un" id="dt"></span></div>
@@ -148,6 +150,10 @@ $('sw').onclick = function (e) { var k = e.target.dataset && e.target.dataset.k;
 $('clkC').onclick = function () { $('pal').classList.toggle('on'); sendRects(); };
 
 if (call('hasLiveMap') === false) document.body.classList.add('nomap');
+if (call('mapIsOff') === true) document.body.classList.add('mapoff');
+function mapOffText() { if (document.body.classList.contains('mapoff')) $('hintT').textContent = 'Canlı harita ekranı dondurduğu için kapatıldı'; }
+new MutationObserver(mapOffText).observe(document.body, {attributes: true, attributeFilter: ['class']});
+$('mapOnB').onclick = function () { call('mapOn'); };
 
 // keys
 $('bLib').onclick = function () { call('open', 'library'); };
