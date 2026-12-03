@@ -40,6 +40,13 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 #dt{opacity:.8}
 .sp{flex:1}
 #mot.hot{color:#FF5A4A}
+.cr{font-size:calc(var(--u)*14);font-weight:700;letter-spacing:.08em;padding:calc(var(--u)*4) calc(var(--u)*8);border-radius:calc(var(--u)*8);background:#2E9E5B;color:#fff;align-self:center;text-shadow:none}
+.cr.lim{background:#D9821E}
+/* open doors: a red card under the top bar */
+#door{left:50%;transform:translateX(-50%);top:calc(var(--u)*115);padding:calc(var(--u)*14) calc(var(--u)*26);display:none;align-items:center;gap:calc(var(--u)*14);
+  background:rgba(200,40,30,.85);border-color:rgba(255,255,255,.2);color:#fff;font-size:calc(var(--u)*24);font-weight:700}
+#door.on{display:flex}
+#door svg{width:calc(var(--u)*32);height:calc(var(--u)*32);stroke-width:2.4}
 
 /* next turn: blue sign for streets, green for motorways / ring roads / toll roads */
 #turn{left:var(--g);top:calc(var(--u)*115);padding:calc(var(--u)*12) calc(var(--u)*22) calc(var(--u)*12) calc(var(--u)*12);display:none;gap:calc(var(--u)*14);align-items:center;max-width:46%}
@@ -93,6 +100,7 @@ body.nomap #hint{display:block}
 <div class="card" id="top">
   <div class="c" id="clkC"><span class="v" id="clk">--:--</span><span class="un" id="dt"></span></div>
   <div class="c"><span class="v" id="spd">—</span><span class="un">km/s</span></div>
+  <div class="c" id="crC" style="display:none"><span class="cr" id="crI"></span><span class="v" id="crV"></span><span class="un">km/s</span></div>
   <div class="c"><span class="v" id="rng">—</span><span class="un">km menzil</span></div>
   <div class="c"><span class="v" id="avg">—</span><span class="un">L/100</span></div>
   <div class="sp"></div>
@@ -100,6 +108,7 @@ body.nomap #hint{display:block}
   <div class="c"><span class="v" id="mot">—</span><span class="un">motor</span></div>
 </div>
 
+<div class="card" id="door"><svg viewBox="0 0 24 24"><path d="M5 21V5l9-2v18M14 5h5v16M11 12v1"/></svg><span id="doorT"></span></div>
 <div class="card" id="turn"><div id="sign"></div><div style="min-width:0"><div id="tD"></div><div id="tS"></div></div></div>
 
 <div id="keys">
@@ -198,6 +207,20 @@ car.on(function (s) {
   $('mot').textContent = cl === undefined || cl === null || isNaN(cl) ? '—' : Math.round(cl) + '°';
   $('mot').classList.toggle('hot', cl > 105);
 
+  // cruise control / limiter (from the body computer)
+  var cOn = s.cruiseOn || s.limitOn;
+  $('crC').style.display = cOn ? '' : 'none';
+  if (cOn) {
+    $('crI').textContent = s.limitOn ? 'LİMİT' : 'SABİT';
+    $('crI').classList.toggle('lim', !!s.limitOn);
+    $('crV').textContent = s.cruiseSet ? s.cruiseSet : '—';
+  }
+  // open doors
+  var dr = s.doors || {}, names = {fl: 'Sol ön', fr: 'Sağ ön', rl: 'Sol arka', rr: 'Sağ arka'}, open = [];
+  for (var dk in names) if (dr[dk]) open.push(names[dk]);
+  var anyOpen = open.length > 0 || dr.any;
+  $('door').classList.toggle('on', !!anyOpen);
+  if (anyOpen) $('doorT').textContent = open.length ? open.join(', ') + (open.length > 1 ? ' kapılar açık' : ' kapı açık') : 'Kapı açık';
   // next turn: Google Maps (unit / phone) first, else our own guidance
   var d = '', t = '', id = null;
   if (s.pnav && s.pnav.dist) { d = s.pnav.dist; t = s.pnav.text || ''; id = s.pnav.id + '|' + t; }

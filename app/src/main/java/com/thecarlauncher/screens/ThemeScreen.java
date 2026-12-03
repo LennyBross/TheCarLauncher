@@ -592,6 +592,28 @@ public class ThemeScreen extends Screen {
             if (!Float.isNaN(ot)) o.put("oilT", ot);
             if (!Float.isNaN(bv)) o.put("batV", bv);
             if (!Float.isNaN(bs)) o.put("batSoc", bs);
+            // what the cluster shows, from the body computer: cruise control / limiter, doors, odometer, service, trip
+            float cs = ob.value("psaCruiseSt"), cr = ob.value("psaCruiseRef"), lq = ob.value("psaLimiterReq");
+            if (!Float.isNaN(cs) && cs < 5) {
+                boolean on = cs >= 1 && cs <= 4;
+                boolean lim = !Float.isNaN(lq) && lq > 0;
+                o.put("cruiseOn", on && !lim);
+                o.put("limitOn", on && lim);
+                o.put("cruiseState", Math.round(cs));
+                if (!Float.isNaN(cr) && cr > 0 && cr < 255) o.put("cruiseSet", Math.round(cr));
+            }
+            JSONObject dr = new JSONObject();
+            String[][] dk = {{"psaDoorFL", "fl"}, {"psaDoorFR", "fr"}, {"psaDoorRL", "rl"}, {"psaDoorRR", "rr"}};
+            for (String[] k : dk) { float dv = ob.value(k[0]); if (!Float.isNaN(dv)) dr.put(k[1], dv > 0); }
+            float dl = ob.value("psaDoorLamp");
+            if (!Float.isNaN(dl)) dr.put("any", dl > 0);
+            if (dr.length() > 0) o.put("doors", dr);
+            float odo = ob.value("psaOdo"), sk = ob.value("psaSvcKm"), sd = ob.value("psaSvcDays"), tk = ob.value("psaTripKm"), ts = ob.value("psaTripS");
+            if (!Float.isNaN(odo) && odo > 1000 && odo < 2000000) { o.put("odo", Math.round(odo)); o.put("odoSrc", "bsi"); }
+            if (!Float.isNaN(sk) && sk >= 0 && sk < 60000) { o.put("svcKm", Math.round(sk)); if (o.has("odo")) o.put("oilKm", o.optLong("odo") + Math.round(sk)); }
+            if (!Float.isNaN(sd) && sd >= 0 && sd < 1500) o.put("svcDays", Math.round(sd));
+            if (!Float.isNaN(tk) && tk >= 0) o.put("tripKm", Math.round(tk * 10) / 10.0);
+            if (!Float.isNaN(ts) && ts >= 0) o.put("tripMin", Math.round(ts / 60));
             JSONArray ty = new JSONArray();
             for (String k : new String[]{"tyreFL", "tyreFR", "tyreRL", "tyreRR"}) { float tp = ob.value(k); ty.put(Float.isNaN(tp) ? JSONObject.NULL : (Object) (Math.round(tp * 100) / 100.0)); }
             if (!Float.isNaN(ob.value("tyreFL")) || !Float.isNaN(ob.value("tyreRR"))) o.put("tyres", ty);
@@ -610,7 +632,7 @@ public class ThemeScreen extends Screen {
             double use = fuelObd.has("avg100") ? fuelObd.optDouble("avg100") : avg;
             if (use > 2) o.put("range", o.optDouble("fuelLeft") / use * 100.0);
         }
-        if (cd.oilDueKm() > 0) o.put("oilKm", cd.oilDueKm());
+        if (cd.oilDueKm() > 0 && !o.has("svcKm")) o.put("oilKm", cd.oilDueKm());
         if (cd.oilDueDate() > 0) o.put("oilDate", CarData.date(cd.oilDueDate()));
         if (cd.registrationDate() > 0) o.put("regDate", CarData.date(cd.registrationDate()));
         Guidance g = Guidance.get(act);

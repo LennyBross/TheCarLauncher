@@ -636,8 +636,30 @@ public final class Obd {
                 {0x6A9, 0x689, 0xD500, 1, 1000000, 0, "psaLever"},
                 {0x6A9, 0x689, 0xD501, 1, 1000000, 0, "psaGear"},
         };
+        // what the cluster shows, from the same body computer (identifiers and scaling: PSA-RE,
+        // diag/AEE2010.full/BSI/BSI2010/dids, Apache-2.0). Cruise control / limiter state and set speed and
+        // the "a door is open" lamp often; each door, odometer, service and trip slowly.
+        private final Object[][] FAST = {
+                {0x752, 0x652, 0xD8D2, 1, 1000000, 0, "psaCruiseSt"},   // 0 paused, 1 active, 2 limiting, 3/4 exceeded, 5 n/a, 6 cannot, 7 fault
+                {0x752, 0x652, 0xD8FF, 1, 1000000, 0, "psaCruiseRef"},  // set speed km/h (255 = inactive)
+                {0x752, 0x652, 0xD8CC, 1, 1000000, 0, "psaLimiterReq"}, // limiter selected
+                {0x752, 0x652, 0xDAB5, 1, 1000000, 0, "psaDoorLamp"},   // open-door lamp on the cluster
+        };
+        private final Object[][] DOORS = {
+                {0x752, 0x652, 0xDA96, 1, 1000000, 0, "psaDoorFL"}, {0x752, 0x652, 0xDA94, 1, 1000000, 0, "psaDoorFR"},
+                {0x752, 0x652, 0xDA92, 1, 1000000, 0, "psaDoorRL"}, {0x752, 0x652, 0xDA90, 1, 1000000, 0, "psaDoorRR"},
+        };
+        private final Object[][] SLOW = {
+                {0x752, 0x652, 0xDBA2, 4, 1000000, 0, "psaOdo"},        // total km
+                {0x752, 0x652, 0xDBED, 2, 1000000, 0, "psaSvcKm"},      // km to next service
+                {0x752, 0x652, 0xDBEE, 2, 1000000, 0, "psaSvcDays"},    // days to next service
+                {0x752, 0x652, 0xDB9A, 4, 100, 0, "psaTripKm"},         // trip 1 distance (0.0001 km)
+                {0x752, 0x652, 0xDB98, 4, 500000, 0, "psaTripS"},       // trip 1 duration (0.5 s)
+        };
+        private long fastAt, doorAt, slowAt;
         private boolean gearGone;
         private long gearAt;
+        private float lastDoorLamp;
         private final java.util.HashMap<Integer, Integer> miss = new java.util.HashMap<>();
         private long bsiAt, tyreAt;
         private int bi;
@@ -653,6 +675,22 @@ public final class Obd {
                 read(in, out, GEAR);
                 Integer a = miss.get(0xD500), b = miss.get(0xD501);
                 if (a != null && a >= 3 && b != null && b >= 3) gearGone = true;   // no UDS gearbox ECU here
+                return;
+            }
+            if (now - fastAt > 2500) {
+                fastAt = now;
+                read(in, out, FAST);
+                return;
+            }
+            float lamp = lastDoorLamp;
+            if (now - doorAt > (lamp > 0 ? 4000 : 20000)) {
+                doorAt = now;
+                read(in, out, DOORS);
+                return;
+            }
+            if (now - slowAt > 60000) {
+                slowAt = now;
+                read(in, out, SLOW);
                 return;
             }
             if (now - bsiAt > 4000) {
@@ -703,8 +741,12 @@ public final class Obd {
                     miss.put(did, 0);
                     long raw = 0;
                     for (int q = 0; q < len; q++) raw = (raw << 8) | Integer.parseInt(h.substring(i + 6 + q * 2, i + 8 + q * 2), 16);
-                    if (raw == (len == 1 ? 0xFF : 0xFFFF)) continue;   // "not available"
+                    if (raw == (len == 1 ? 0xFF : len == 2 ? 0xFFFF : 0xFFFFFFFFL)) {   // "not available" / "inactive"
+                        if (0xD8FF == did) l.onPid((String) d[6], -1f);
+                        continue;
+                    }
                     float v = raw * ((Integer) d[4]) / 1e6f + (Integer) d[5];
+                    if (0xDAB5 == did) lastDoorLamp = v;
                     l.onPid((String) d[6], v);
                 }
             } finally {
