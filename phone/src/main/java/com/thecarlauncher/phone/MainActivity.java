@@ -160,6 +160,21 @@ public class MainActivity extends Activity implements LinkService.Listener {
             if ("control".equals(what)) { ui(new Runnable() { public void run() { showControl(); } }); return; }
             LinkService.open(what);
         }
+        /** An installed app's own icon as a PNG data URL ("" when the app is not on the phone). */
+        @JavascriptInterface public String appIcon(String pkg) {
+            try {
+                android.graphics.drawable.Drawable d = getPackageManager().getApplicationIcon(pkg);
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Canvas c = new android.graphics.Canvas(b);
+                d.setBounds(0, 0, 144, 144);
+                d.draw(c);
+                java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+                return "data:image/png;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (Throwable e) {
+                return "";
+            }
+        }
         @JavascriptInterface public void media(String what) { LinkService.open("media:" + what); }
         @JavascriptInterface public void setNight(boolean n) { LinkService.open("night:" + (n ? "1" : "0")); }
         @JavascriptInterface public void setAutoNight() { LinkService.open("night:auto"); }
