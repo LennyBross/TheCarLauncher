@@ -9,7 +9,7 @@ import org.json.JSONObject;
  *
  *  - DPF cleaning (diesel): filter temperature (PID 7C) above 450 °C, or — without it — idle that
  *    stays raised with high load for 20 s while standing: "don't switch off now".
- *  - Charging: engine running and voltage under 12.8 V for 20 s, or over 15.2 V.
+ *  - Charging: engine running and voltage under 12.8 V for 20 s, or over 15.5 V for a minute.
  *  - Battery: charge under 60 % (BSI), or under 12.2 V at rest before start.
  *  - Cold engine: coolant under 60 °C and over 3000 rpm.
  *  - Engine lamp (MIL) on; oil level under 25 % (BSI); a tyre under 1.8 bar or 0.3 bar below the others.
@@ -19,7 +19,7 @@ public final class CarAlerts {
     private static final CarAlerts I = new CarAlerts();
     public static CarAlerts get() { return I; }
 
-    private long dpfSince, lowVSince, idleBase;
+    private long dpfSince, lowVSince, hiVSince, idleBase;
     private float idleRpm = -1;
     private long lastRun;
 
@@ -31,7 +31,7 @@ public final class CarAlerts {
     public synchronized JSONArray list() {
         JSONArray out = new JSONArray();
         ObdHub h = ObdHub.get();
-        if (h == null || !h.connected()) { dpfSince = lowVSince = 0; return out; }
+        if (h == null || !h.connected()) { dpfSince = lowVSince = hiVSince = 0; return out; }
         long now = System.currentTimeMillis();
         float rpm = h.rpm(), spd = h.speed();
         boolean running = rpm > 450;
@@ -60,7 +60,10 @@ public final class CarAlerts {
             if (!Float.isNaN(volt) && running) {
                 if (volt < 12.8f) { if (lowVSince == 0) lowVSince = now; } else lowVSince = 0;
                 if (lowVSince > 0 && now - lowVSince > 20000) add(out, "charge", String.format(java.util.Locale.ROOT, "Şarj düşük (%.1f V) — alternatör/kayış kontrol", volt), 2);
-                if (volt > 15.2f) add(out, "chargeHi", String.format(java.util.Locale.ROOT, "Şarj voltajı yüksek (%.1f V)", volt), 2);
+                // PSA's smart alternator charges a cold battery at up to ~15.3 V for a while: that is normal.
+                // A failing regulator stays above 15.5 V: warn only after a minute of that.
+                if (volt > 15.5f) { if (hiVSince == 0) hiVSince = now; } else hiVSince = 0;
+                if (hiVSince > 0 && now - hiVSince > 60000) add(out, "chargeHi", String.format(java.util.Locale.ROOT, "Şarj voltajı yüksek (%.1f V) — şarj dinamosu regülatörü kontrol", volt), 2);
             } else lowVSince = 0;
             if (!Float.isNaN(volt) && !running && volt < 12.2f && volt > 5) add(out, "batRest", String.format(java.util.Locale.ROOT, "Akü zayıf (%.1f V)", volt), 1);
             float soc = v(h, "psaBatSoc");
