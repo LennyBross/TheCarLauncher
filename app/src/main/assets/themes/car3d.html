@@ -264,7 +264,7 @@ function loadModel() {
       model = gltf.scene;
       model.traverse(function (o) {
         if (!o.isMesh) return;
-        o.castShadow = true; o.receiveShadow = true;
+        o.castShadow = true; o.receiveShadow = false;   // the car only throws its shadow on the ground (no speckles on the paint)
         var ms = Array.isArray(o.material) ? o.material : [o.material];
         ms.forEach(function (m, k) {
           if (m.name === 'body') {
