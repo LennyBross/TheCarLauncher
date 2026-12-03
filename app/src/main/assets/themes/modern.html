@@ -24,8 +24,15 @@ body[data-acc="beyaz"]{--a:#E6E6ED;--aFg:#111214} body.day[data-acc="beyaz"]{--a
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:transparent}
 body{font-family:'Inter',sans-serif;color:var(--fg);position:relative}
-body.nomap{background:radial-gradient(120% 90% at 50% 40%,#23262b,#0d0e10)}
-body.nomap.day{background:radial-gradient(120% 90% at 50% 40%,#f4f3ef,#dcdad3)}
+/* the theme's own background while the map is closed: graphite with faint contour lines in the accent colour */
+body.nomap{background:#16181C}
+body.nomap.day{background:#ECEBE7}
+#bg{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;color:var(--a)}
+body.nomap #bg{display:block}
+#bg path{fill:none;stroke:currentColor;stroke-width:1.4;opacity:.10}
+body.day #bg path{opacity:.16}
+#hint.tap{font-size:calc(var(--u)*16);opacity:.55;transition:opacity 1.2s}
+#hint.tap.gone{opacity:0}
 svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*26);
   text-shadow:var(--sh)}
@@ -96,6 +103,18 @@ body.mapoff #mapOnB{display:inline-block}
 </style>
 </head>
 <body data-acc="beyaz">
+<svg id="bg" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <path d="M-50 640C180 560 330 700 560 620S930 470 1150 540 1480 650 1660 560"/>
+  <path d="M-50 690C190 610 340 760 580 670S950 520 1170 590 1490 710 1660 620"/>
+  <path d="M-50 740C200 660 360 810 600 720S970 570 1190 640 1500 760 1660 680"/>
+  <path d="M-50 590C170 510 320 640 540 570S910 420 1130 490 1470 590 1660 500"/>
+  <path d="M-50 260C160 200 300 330 520 270S880 120 1100 190 1450 300 1660 220"/>
+  <path d="M-50 210C150 150 290 270 500 220S860 70 1080 140 1440 240 1660 160"/>
+  <path d="M-50 310C170 250 310 390 540 320S900 170 1120 240 1460 360 1660 280"/>
+  <path d="M640 450c0-60 70-100 150-100s150 40 150 100-70 95-150 95-150-35-150-95z"/>
+  <path d="M590 450c0-90 95-150 200-150s200 60 200 150-95 140-200 140-200-50-200-140z"/>
+  <path d="M540 450c0-120 120-200 250-200s250 80 250 200-120 185-250 185-250-65-250-185z"/>
+</svg>
 <div id="hint"><span id="hintT">Canlı harita için Google anahtarı ve Google Play Hizmetleri gerekli</span>
   <div id="mapOnB" style="display:none;margin-top:calc(var(--u)*18);padding:calc(var(--u)*16) calc(var(--u)*28);border-radius:calc(var(--u)*18);background:var(--a);color:var(--aFg);font-weight:700;pointer-events:auto">Canlı haritayı tekrar aç</div></div>
 
@@ -150,6 +169,10 @@ $('sw').onclick = function (e) { var k = e.target.dataset && e.target.dataset.k;
 $('clkC').onclick = function () { $('pal').classList.toggle('on'); sendRects(); };
 
 if (call('hasLiveMap') === false) document.body.classList.add('nomap');
+if (call('mapAvail') === true) {
+  $('hint').classList.add('tap'); $('hintT').textContent = 'Harita için boş alana dokun';
+  setTimeout(function () { $('hint').classList.add('gone'); }, 6000);
+}
 if (call('mapIsOff') === true) document.body.classList.add('mapoff');
 function mapOffText() { if (document.body.classList.contains('mapoff')) $('hintT').textContent = 'Canlı harita ekranı dondurduğu için kapatıldı'; }
 new MutationObserver(mapOffText).observe(document.body, {attributes: true, attributeFilter: ['class']});
