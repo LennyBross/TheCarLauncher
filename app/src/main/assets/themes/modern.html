@@ -249,7 +249,7 @@ car.on(function (s) {
 
   // music
   T('tt', s.title || 'Çalan bir şey yok');
-  T('ar', [s.artist, s.srcLabel].filter(function (x) { return x); }).join(' · ') || ' ';
+  T('ar', [s.artist, s.srcLabel].filter(function (x) { return x; }).join(' · ') || ' ');
   $('pp').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M8 5l11 7-11 7z"/>';
   S($('bar'), 'width', Math.round(s.dur > 0 ? Math.min(100, (s.pos || 0) / s.dur * 100) : 0) + '%');
   if (s.artId !== artId) {
