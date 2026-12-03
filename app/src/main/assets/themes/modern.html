@@ -244,7 +244,7 @@ car.on(function (s) {
   var cOn = s.cruiseOn || s.limitOn;
   S($('crC'), 'display', cOn ? '' : 'none');
   if (cOn) {
-    T('crI', s.limitOn ? 'LİMİT' : 'SABİT');
+    T('crI', s.limitOn ? 'LİMİT' : s.cruiseGuess ? 'SABİT ~' : 'SABİT');
     $('crI').classList.toggle('lim', !!s.limitOn);
     T('crV', s.cruiseSet ? s.cruiseSet : '—');
   }

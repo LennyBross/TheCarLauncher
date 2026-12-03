@@ -436,12 +436,14 @@ public class ThemeScreen extends Screen {
         float obdKmh = ob == null ? -1 : ob.speed();
         if (obdKmh >= 0) {           // the car's own speed beats GPS
             o.put("gps", "ok");
-            o.put("speed", Math.round(obdKmh));
+            com.thecarlauncher.util.CruiseGuess.feed(obdKmh);
+            o.put("speedReal", Math.round(obdKmh));
+            o.put("speed", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, obdKmh)));   // as the dashboard shows it
         } else if (!t.hasPermission()) o.put("gps", "perm");
         else if (!t.hasFix()) o.put("gps", "search");
         else {
             o.put("gps", "ok");
-            o.put("speed", Math.round(t.speed(act)));
+            o.put("speed", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, t.speed(act))));
         }
         try { if (o.has("speed")) com.thecarlauncher.media.Tone.get(act).speed((float) o.optDouble("speed")); } catch (Throwable ignored) { }
         if (ob != null) {
@@ -633,6 +635,12 @@ public class ThemeScreen extends Screen {
                 o.put("limitOn", on && lim);
                 o.put("cruiseState", Math.round(cs));
                 if (!Float.isNaN(cr) && cr > 0 && cr < 255) o.put("cruiseSet", Math.round(cr));
+            }
+            // no cruise state from the car: guess it from a speed held within ±1 km/h (Settings › Sürüş)
+            if (!o.has("cruiseOn") && Prefs.bool(act, "cruise_guess", true) && com.thecarlauncher.util.CruiseGuess.on()) {
+                o.put("cruiseOn", true);
+                o.put("cruiseGuess", true);
+                o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, com.thecarlauncher.util.CruiseGuess.set())));
             }
             JSONObject dr = new JSONObject();
             String[][] dk = {{"psaDoorFL", "fl"}, {"psaDoorFR", "fr"}, {"psaDoorRL", "rl"}, {"psaDoorRR", "rr"}};

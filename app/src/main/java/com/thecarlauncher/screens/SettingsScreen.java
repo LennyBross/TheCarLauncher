@@ -307,6 +307,21 @@ public class SettingsScreen extends Screen {
             @Override
             public void onClick(View v) { ThemeScreen.pendingPage = "sentinel.html"; act.show(LauncherActivity.MENU, false); }
         });
+        // speedometer: this DS4's dash reads ~3.5 km/h above the real speed (04.12 drive recording)
+        final int[] OFFS = {0, 20, 30, 35, 40, 50, 60};
+        final String offLbl = s("Brzina kao na instrument tabli", "Speed as on the dashboard");
+        final LinearLayout so = bar(offLbl, offText(Prefs.integer(act, "speed_offset10", 35)));
+        so.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int cur = Prefs.integer(act, "speed_offset10", 35), i = 0;
+                while (i < OFFS.length && OFFS[i] != cur) i++;
+                int nx = OFFS[(i + 1) % OFFS.length];
+                Prefs.put(act, "speed_offset10", nx);
+                setLastText(so, offText(nx));
+            }
+        });
+        toggle(s("Prepoznaj tempomat po brzini", "Guess cruise control from the speed"), "cruise_guess", true, (Runnable) null);
         sub(R.drawable.ui_ic_info, s("Dijagnostika", "Diagnostics"), s("Verzija, uređaj, izveštaji, podrška", "Version, unit, reports, support"), new Page() { public void build() { buildDiagnostics(); } });
         sub(R.drawable.ui_ic_apps, s("Android podešavanja", "Android settings"), s("Pokretač, dozvole, dodatne aplikacije", "Launcher, permissions, add-on apps"), new Page() { public void build() { buildAndroid(); } });
     }
@@ -2024,6 +2039,17 @@ public class SettingsScreen extends Screen {
                 });
             }
         });
+    }
+
+    private static String offText(int tenths) { return tenths == 0 ? "OBD" : "+" + (tenths / 10) + (tenths % 10 != 0 ? "," + (tenths % 10) : "") + " km/h"; }
+
+    /** Sets the right-hand value text of a row made by bar(). */
+    private static void setLastText(ViewGroup row, String text) {
+        for (int i = row.getChildCount() - 1; i >= 0; i--) {
+            View c = row.getChildAt(i);
+            if (c instanceof android.widget.TextView) { ((android.widget.TextView) c).setText(text); return; }
+            if (c instanceof ViewGroup) { setLastText((ViewGroup) c, text); return; }
+        }
     }
 
     // ---- Bar builders ------------------------------------------------------------------------
