@@ -130,6 +130,20 @@ public class LinkService extends Service {
             java.util.LinkedHashSet<String> tries = new java.util.LinkedHashSet<>();
             if (!ip.isEmpty()) tries.add(ip);
             tries.addAll(gateways());
+            // Wireless Android Auto puts the phone on the unit's Wi-Fi, which has no internet: Android
+            // then keeps mobile data as the default network and a plain socket never reaches the unit.
+            // So also dial each Wi-Fi network's own gateway through that network.
+            java.util.List<Object[]> viaWifi = wifiGateways();
+            for (Object[] g : viaWifi) {
+                if (cur != null || !run) break;
+                try {
+                    Socket s = ((android.net.Network) g[1]).getSocketFactory().createSocket();
+                    s.connect(new InetSocketAddress((String) g[0], UNIT_PORT), 1500);
+                    serve(s, code);
+                } catch (Exception e) {
+                    // next candidate
+                }
+            }
             for (String a : tries) {
                 if (cur != null || !run) break;
                 try {
@@ -142,6 +156,34 @@ public class LinkService extends Service {
             }
             if (cur == null && !ip.isEmpty()) setStatus("Teyp bulunamadı: " + ip, false);
         }
+    }
+
+    /** [gateway address, Network] for every Wi-Fi network the phone is on (also ones without internet). */
+    private java.util.List<Object[]> wifiGateways() {
+        java.util.List<Object[]> out = new java.util.ArrayList<>();
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc == null || !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) continue;
+                android.net.LinkProperties lp = cm.getLinkProperties(n);
+                if (lp == null) continue;
+                java.util.LinkedHashSet<String> gws = new java.util.LinkedHashSet<>();
+                for (android.net.RouteInfo r : lp.getRoutes()) {
+                    java.net.InetAddress g = r.getGateway();
+                    if (g instanceof java.net.Inet4Address && !g.isAnyLocalAddress()) gws.add(g.getHostAddress());
+                }
+                for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                    java.net.InetAddress ia = la.getAddress();
+                    if (!(ia instanceof java.net.Inet4Address)) continue;
+                    byte[] b = ia.getAddress();
+                    String gw = (b[0] & 0xff) + "." + (b[1] & 0xff) + "." + (b[2] & 0xff) + ".1";
+                    if (!gw.equals(ia.getHostAddress())) gws.add(gw);
+                }
+                for (String g : gws) out.add(new Object[]{g, n});
+            }
+        } catch (Throwable ignored) { }
+        return out;
     }
 
     /** Likely addresses of the unit: the Wi-Fi gateway and the owner of any Wi-Fi Direct group. */
