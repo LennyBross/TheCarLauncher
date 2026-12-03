@@ -97,8 +97,24 @@ public final class LiveMap implements LocationTracker.Listener {
         else map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
     }
 
+    private long camAt;
+    private double camLat, camLon;
+    private float camBear;
+
+    /** Follow the car, but only move the camera when it changed enough (keeps the slow GPU free). */
     @Override
-    public void onLocationUpdate(LocationTracker t) { if (follow) toCar(true); }
+    public void onLocationUpdate(LocationTracker t) {
+        if (!follow || map == null) return;
+        Location l = t.location();
+        if (l == null) return;
+        long now = System.currentTimeMillis();
+        float[] d = new float[1];
+        Location.distanceBetween(camLat, camLon, l.getLatitude(), l.getLongitude(), d);
+        float db = Math.abs(((t.bearing() - camBear) + 540) % 360 - 180);
+        if (now - camAt < 1000 || (d[0] < 4 && db < 6)) return;
+        camAt = now; camLat = l.getLatitude(); camLon = l.getLongitude(); camBear = t.bearing();
+        toCar(true);
+    }
 
     public void onShow() {
         if (mv != null && !resumed) { try { mv.onStart(); mv.onResume(); resumed = true; } catch (Throwable ignored) { } }

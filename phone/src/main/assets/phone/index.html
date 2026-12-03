@@ -200,6 +200,12 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   <button class="wide" onclick="Car.doUpdate();this.textContent='İndiriliyor…'">Güncelle</button>
 </div>
 
+<div class="card" id="diagC" style="display:none;border-color:#d33">
+  <div class="lbl" style="color:#f55">Hata raporu</div>
+  <p class="note">MyDS teypte takıldı ve nerede takıldığını kaydetti. Gönder'e basıp bana ilet (WhatsApp, mail ya da Claude).</p>
+  <div style="display:flex;gap:10px"><button class="wide" onclick="Car.diagShare()">Gönder</button><button class="chip" onclick="Car.diagClear();diagC.style.display='none'">Kapat</button></div>
+</div>
+
 <!-- ===================== SÜRÜŞ ===================== -->
 <section class="page on" id="p-drive">
   <div class="card" id="hero">
@@ -376,6 +382,7 @@ window.car={update:function(s){
 setInterval(function(){try{var a=Car.phoneArt();$('cover').style.backgroundImage=a?'url(data:image/jpeg;base64,'+a+')':'';$('cover').firstElementChild.style.display=a?'none':''}catch(e){}},2000);
 window.linkStatus=function(o){$('lk').classList.toggle('up',o.up);$('lkT').textContent=o.up?'Bağlı':o.text;$('perm').style.display=o.media?'none':'block'};
 window.updateAvail=function(v){$('upd').style.display='block';$('updT').textContent='MYDS Telefon '+v+' yayımlandı. Dokun, indirsin; Android kurulumu onaylamanı isteyecek.'};
+setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}},2000);
 setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=st}catch(e){}},1500);
 var bt;$('br').addEventListener('input',function(){clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v)},150)});
 try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}
