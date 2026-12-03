@@ -669,43 +669,46 @@ public final class Obd {
         private Boolean raw;
         private boolean cafOff;
 
+        private long anyAt;
+        private int fi, di, si;
+
+        /**
+         * One body-computer question at a time, at most every 0.8 s: the engine's rpm (engine sound) is read in
+         * between, so the PSA extras never hold the rpm back for more than one short answer.
+         */
         void poll(InputStream in, OutputStream out, long now) throws Exception {
+            if (now - anyAt < 800) return;
+            Object[] one = null;
             if (!gearGone && now - gearAt > 1500) {
                 gearAt = now;
                 read(in, out, GEAR);
                 Integer a = miss.get(0xD500), b = miss.get(0xD501);
                 if (a != null && a >= 3 && b != null && b >= 3) gearGone = true;   // no UDS gearbox ECU here
+                anyAt = System.currentTimeMillis();
                 return;
             }
-            if (now - fastAt > 2500) {
-                fastAt = now;
-                read(in, out, FAST);
-                return;
-            }
-            float lamp = lastDoorLamp;
-            if (now - doorAt > (lamp > 0 ? 4000 : 20000)) {
-                doorAt = now;
-                read(in, out, DOORS);
-                return;
-            }
-            if (now - slowAt > 60000) {
-                slowAt = now;
-                read(in, out, SLOW);
-                return;
-            }
-            if (now - bsiAt > 4000) {
-                bsiAt = now;
-                Object[][] g = new Object[3][];
-                for (int k = 0; k < 3; k++) g[k] = BSI[(bi++) % BSI.length];
-                read(in, out, g);
+            if (now - fastAt > 2500 / FAST.length) {             // cruise / limiter / door lamp: each about every 2.5 s
+                fastAt = now; one = FAST[(fi++) % FAST.length];
+            } else if (now - doorAt > (lastDoorLamp > 0 ? 1000 : 5000)) {
+                doorAt = now; one = DOORS[(di++) % DOORS.length];
+            } else if (now - slowAt > 12000) {
+                slowAt = now; one = SLOW[(si++) % SLOW.length];
+            } else if (now - bsiAt > 1500) {
+                bsiAt = now; one = BSI[(bi++) % BSI.length];
             } else if (!tyresGone && now - tyreAt > 30000) {
                 tyreAt = now;
-                int before = miss.size();
                 read(in, out, TYRES);
                 int gone = 0;
                 for (Object[] d : TYRES) { Integer m = miss.get((Integer) d[2]); if (m != null && m >= 3) gone++; }
                 if (gone == TYRES.length) tyresGone = true;   // no tyre module on this car
+                anyAt = System.currentTimeMillis();
+                return;
             }
+            if (one == null) return;
+            Integer m = miss.get((Integer) one[2]);
+            if (m != null && m >= 3) return;                    // this car does not answer it: skip, no time lost
+            read(in, out, new Object[][]{one});
+            anyAt = System.currentTimeMillis();
         }
 
         /** One ReadDataByIdentifier: padded (ELM formatting) or a raw 4-byte frame "03 22 hi lo" with formatting off. */
