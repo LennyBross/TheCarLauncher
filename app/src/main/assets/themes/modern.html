@@ -28,7 +28,7 @@ body.nomap{background:radial-gradient(120% 90% at 50% 40%,#23262b,#0d0e10)}
 body.nomap.day{background:radial-gradient(120% 90% at 50% 40%,#f4f3ef,#dcdad3)}
 svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*26);
-  box-shadow:0 6px 24px rgba(0,0,0,.14);text-shadow:var(--sh)}
+  text-shadow:var(--sh)}
 
 /* top bar */
 #top{left:var(--g);right:var(--g);top:var(--g);height:calc(var(--u)*83);display:flex;align-items:center;padding:0 calc(var(--u)*30)}
@@ -82,14 +82,14 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .kb{width:calc(var(--u)*76);height:calc(var(--u)*76);border-radius:calc(var(--u)*22);display:grid;place-items:center;background:var(--key);flex:none}
 .kb.m{background:var(--a);color:var(--aFg)}
 .kb svg{width:calc(var(--u)*36);height:calc(var(--u)*36);stroke-width:2.4}
-#bar{position:absolute;left:0;bottom:0;height:calc(var(--u)*5);width:0;background:var(--a);transition:width 1s linear}
+#bar{position:absolute;left:0;bottom:0;height:calc(var(--u)*5);width:0;background:var(--a)}
 
 /* dock */
 #dock{left:var(--g);right:var(--g);bottom:var(--g);height:calc(var(--u)*94);display:flex;padding:calc(var(--u)*10);gap:calc(var(--u)*10)}
 .t{flex:1;border-radius:calc(var(--u)*20);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*5);font-size:calc(var(--u)*18);font-weight:700;color:var(--mut)}
 .t svg{width:calc(var(--u)*32);height:calc(var(--u)*32);stroke-width:2.2}
 .t.on{background:var(--a);color:var(--aFg);text-shadow:none}
-.t:active,.kb:active,.ch:active{transform:scale(.96)}
+.t:active,.kb:active,.ch:active{opacity:.7}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--u)*18);color:var(--mut);display:none;text-align:center}
 body.nomap #hint{display:block}
 </style>
@@ -178,6 +178,10 @@ function sendRects() {
 addEventListener('resize', sendRects);
 setTimeout(sendRects, 50);
 
+var _tx = {};
+function T(id, v) { v = String(v); if (_tx[id] !== v) { _tx[id] = v; $(id).textContent = v; } }
+var _st = {};
+function S(el, k, v) { var key = el.id + k; if (_st[key] !== v) { _st[key] = v; el.style[k] = v; } }
 function n0(v) { return v === undefined || v === null || isNaN(v) || v < 0 ? '—' : String(Math.round(v)); }
 function n1(v) { return v === undefined || v === null || isNaN(v) || v <= 0 ? '—' : Number(v).toFixed(1).replace('.', ','); }
 function shortDate(d) {   // "3 Aralık Perşembe" -> "Per 3 Ara"
@@ -192,42 +196,42 @@ var ARW = {
   s: '<svg viewBox="0 0 24 24"><path d="M12 20V4M6 10l6-6 6 6"/></svg>',
   u: '<svg viewBox="0 0 24 24"><path d="M8 20V9a4 4 0 0 1 8 0v4M12 11l4 4 4-4"/></svg>'
 };
-var navId = null, artId = null;
+var navId = null, artId = null, _n = 0;
 
 car.on(function (s) {
-  $('clk').textContent = s.time || '--:--';
-  $('dt').textContent = shortDate(s.date);
+  T('clk', s.time || '--:--');
+  T('dt', shortDate(s.date));
   var ov = s.obd && s.obd.ok && s.obd.v ? s.obd.v.speed : null;
-  $('spd').textContent = n0(ov != null ? ov : s.speed);
-  $('rng').textContent = n0(s.range);
-  $('avg').textContent = n1(s.avg100 > 0 ? s.avg100 : s.avgL100);
+  T('spd', n0(ov != null ? ov : s.speed));
+  T('rng', n0(s.range));
+  T('avg', n1(s.avg100 > 0 ? s.avg100 : s.avgL100));
   var o = s.outdoor !== undefined ? s.outdoor : s.temp;
-  $('out').textContent = o === undefined || o === null || isNaN(o) ? '—' : Math.round(o) + '°';
+  T('out', o === undefined || o === null || isNaN(o) ? '—' : Math.round(o) + '°');
   var cl = s.coolant !== undefined ? s.coolant : (s.obd && s.obd.v ? s.obd.v.cool : undefined);
-  $('mot').textContent = cl === undefined || cl === null || isNaN(cl) ? '—' : Math.round(cl) + '°';
+  T('mot', cl === undefined || cl === null || isNaN(cl) ? '—' : Math.round(cl) + '°');
   $('mot').classList.toggle('hot', cl > 105);
 
   // cruise control / limiter (from the body computer)
   var cOn = s.cruiseOn || s.limitOn;
-  $('crC').style.display = cOn ? '' : 'none';
+  S($('crC'), 'display', cOn ? '' : 'none');
   if (cOn) {
-    $('crI').textContent = s.limitOn ? 'LİMİT' : 'SABİT';
+    T('crI', s.limitOn ? 'LİMİT' : 'SABİT');
     $('crI').classList.toggle('lim', !!s.limitOn);
-    $('crV').textContent = s.cruiseSet ? s.cruiseSet : '—';
+    T('crV', s.cruiseSet ? s.cruiseSet : '—');
   }
   // open doors
   var dr = s.doors || {}, names = {fl: 'Sol ön', fr: 'Sağ ön', rl: 'Sol arka', rr: 'Sağ arka'}, open = [];
   for (var dk in names) if (dr[dk]) open.push(names[dk]);
   var anyOpen = open.length > 0 || dr.any;
   $('door').classList.toggle('on', !!anyOpen);
-  if (anyOpen) $('doorT').textContent = open.length ? open.join(', ') + (open.length > 1 ? ' kapılar açık' : ' kapı açık') : 'Kapı açık';
+  if (anyOpen) T('doorT', open.length ? open.join(', ') + (open.length > 1 ? ' kapılar açık' : ' kapı açık') : 'Kapı açık');
   // next turn: Google Maps (unit / phone) first, else our own guidance
   var d = '', t = '', id = null;
   if (s.pnav && s.pnav.dist) { d = s.pnav.dist; t = s.pnav.text || ''; id = s.pnav.id + '|' + t; }
   else if (s.navActive && s.nextDist !== undefined) { d = fmtDist(s.nextDist); t = s.nextName || ''; id = 'own|' + t + '|' + (s.nextType || ''); }
   $('turn').classList.toggle('on', !!d);
   if (d) {
-    $('tD').textContent = d; $('tS').textContent = t;
+    T('tD', d); T('tS', t);
     $('sign').classList.toggle('oto', OTO.test(t));
     if (id !== navId) {
       navId = id;
@@ -238,10 +242,10 @@ car.on(function (s) {
   }
 
   // music
-  $('tt').textContent = s.title || 'Çalan bir şey yok';
-  $('ar').textContent = [s.artist, s.srcLabel].filter(function (x) { return x; }).join(' · ') || ' ';
+  T('tt', s.title || 'Çalan bir şey yok');
+  T('ar', [s.artist, s.srcLabel].filter(function (x) { return x); }).join(' · ') || ' ';
   $('pp').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M8 5l11 7-11 7z"/>';
-  $('bar').style.width = (s.dur > 0 ? Math.min(100, (s.pos || 0) / s.dur * 100) : 0) + '%';
+  S($('bar'), 'width', Math.round(s.dur > 0 ? Math.min(100, (s.pos || 0) / s.dur * 100) : 0) + '%');
   if (s.artId !== artId) {
     artId = s.artId;
     var a = s.artId ? call('mediaArt') : '';
@@ -251,7 +255,7 @@ car.on(function (s) {
 
   $('kNight').classList.toggle('on', s.night === false);
   $('kLoc').classList.toggle('on', call('mapFollowing') === false);
-  sendRects();
+  if (++_n % 5 === 0) sendRects();
 });
 window.__sleep = function () {};
 </script>
