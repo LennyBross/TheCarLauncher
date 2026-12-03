@@ -200,6 +200,11 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   <button class="wide" onclick="Car.doUpdate();this.textContent='İndiriliyor…'">Güncelle</button>
 </div>
 
+<div class="card" id="tripC" style="display:none">
+  <div style="font-weight:700;font-size:18px">Sürüş kaydı hazır</div>
+  <div id="tripT" style="opacity:.7;margin:6px 0 12px">İndirilenler › MyDS klasörüne kaydedildi.</div>
+  <div style="display:flex;gap:10px"><button class="wide" onclick="Car.tripShare()">Claude'a gönder</button><button class="chip" onclick="Car.send('surusgonder');tripT.textContent='Son kayıt isteniyor…'">Yeniden al</button></div>
+</div>
 <div class="card" id="diagC" style="display:none;border-color:#d33">
   <div class="lbl" style="color:#f55">Hata raporu</div>
   <p class="note">MyDS teypte takıldı ve nerede takıldığını kaydetti. Gönder'e basıp bana ilet (WhatsApp, mail ya da Claude).</p>
@@ -266,6 +271,8 @@ body.t4 nav button.on{box-shadow:var(--glow)}
       <button class="app" onclick="Car.open('radio')"><i style="background:var(--a);color:var(--aFg)">FM</i>Radyo</button>
       <button class="app" onclick="Car.open('library')"><i style="background:var(--card);color:var(--a);border:1px solid var(--line)">≡</i>Kitaplık</button>
     </div>
+    <button class="chip" style="margin-top:12px;width:100%" onclick="Car.send('surusgonder');this.textContent='Son sürüş kaydı isteniyor…'">Son sürüş kaydını al</button>
+    <button class="chip" style="margin-top:12px;width:100%" onclick="Car.send('sentinelrapor');this.textContent='SENTINEL raporu isteniyor… üstte çıkar'">SENTINEL raporu al</button>
     <button class="chip" style="margin-top:12px;width:100%" onclick="Car.send('sesraporu');this.textContent='Rapor isteniyor… birkaç saniye içinde üstte çıkar'">Ses gelmiyor mu? Ses raporu al</button>
     <p class="note" id="perm" style="margin:12px 0 0">Telefonda çalan şarkının arabada görünmesi için <a href="#" onclick="Car.allowMedia();return false">bildirim erişimini aç</a>.</p>
   </div>
@@ -383,7 +390,8 @@ window.car={update:function(s){
 setInterval(function(){try{var a=Car.phoneArt();$('cover').style.backgroundImage=a?'url(data:image/jpeg;base64,'+a+')':'';$('cover').firstElementChild.style.display=a?'none':''}catch(e){}},2000);
 window.linkStatus=function(o){$('lk').classList.toggle('up',o.up);$('lkT').textContent=o.up?'Bağlı':o.text;$('perm').style.display=o.media?'none':'block'};
 window.updateAvail=function(v){$('upd').style.display='block';$('updT').textContent='MYDS Telefon '+v+' yayımlandı. Dokun, indirsin; Android kurulumu onaylamanı isteyecek.'};
-setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}},2000);
+setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
+  try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
 setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=st}catch(e){}},1500);
 var bt;$('br').addEventListener('input',function(){clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v)},150)});
 try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}
