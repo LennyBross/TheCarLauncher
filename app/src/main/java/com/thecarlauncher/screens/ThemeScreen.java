@@ -1226,6 +1226,8 @@ public class ThemeScreen extends Screen {
         /** The artist's picture as a data URL ("" until it has been fetched once). */
         @JavascriptInterface
         public String mediaArtistPic() {
+            if (com.thecarlauncher.util.PhoneLink.mediaActive() && !com.thecarlauncher.util.PhoneLink.artist.isEmpty())
+                return com.thecarlauncher.util.ArtistPhoto.get(act, com.thecarlauncher.util.PhoneLink.artist);   // the phone plays (e.g. Spotify over Android Auto)
             MediaHub mh = MediaHub.get(act);
             return mh.hasTrackInfo() ? com.thecarlauncher.util.ArtistPhoto.get(act, mh.artist()) : "";
         }
@@ -1234,9 +1236,17 @@ public class ThemeScreen extends Screen {
         @JavascriptInterface
         public String mediaArt() {
             try {
-                MediaHub mh = MediaHub.get(act);
-                android.graphics.Bitmap b = mh.art();
-                if (b == null && mh.hasTrackInfo()) b = com.thecarlauncher.util.CoverLookup.get(act, mh.artist(), mh.title());
+                android.graphics.Bitmap b;
+                if (com.thecarlauncher.util.PhoneLink.mediaActive()) {
+                    // the phone plays: its cover (sent over the link), else look it up by the phone's song
+                    b = com.thecarlauncher.util.PhoneLink.art;
+                    if (b == null && !com.thecarlauncher.util.PhoneLink.title.isEmpty())
+                        b = com.thecarlauncher.util.CoverLookup.get(act, com.thecarlauncher.util.PhoneLink.artist, com.thecarlauncher.util.PhoneLink.title);
+                } else {
+                    MediaHub mh = MediaHub.get(act);
+                    b = mh.art();
+                    if (b == null && mh.hasTrackInfo()) b = com.thecarlauncher.util.CoverLookup.get(act, mh.artist(), mh.title());
+                }
                 if (b == null) return "";
                 android.graphics.Bitmap sc = android.graphics.Bitmap.createScaledBitmap(b, 200, 200 * b.getHeight() / Math.max(1, b.getWidth()), true);
                 java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
