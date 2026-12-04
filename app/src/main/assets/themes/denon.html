@@ -306,7 +306,8 @@ function drawSound() {
   [].forEach.call($('svc').children, function (b) { b.classList.toggle('on', +b.dataset.v === (H.svc || 0)); });
   var pn = (MOODS.filter(function (m) { return m[0] === H.preset; })[0] || ['', 'Kendi ayarın'])[1];
   $('cSesS').textContent = H.preset === 'flat' || H.preset === 'denon' ? 'Denon Hi-Fi · 9 hoparlör' : 'Denon Hi-Fi · ' + pn;
-  $('ampS').textContent = H.amp ? ('Amfi bağlı · ' + (H.ampSt || 'CAN üzerinden')) : 'Amfi için CataraPatara CAN gerekli';
+  $('ampS').textContent = (H.ok === false ? 'Ses ayarı bu teypte açılamadı · ' : H.lost ? 'Ses ayarını başka bir uygulama tutuyor, geri alınıyor · ' : 'Ses ayarı etkin · ')
+    + (H.amp ? ('Amfi bağlı · ' + (H.ampSt || 'CAN üzerinden')) : 'Denon amfisinin kendisi için CataraPatara CAN gerekli');
   $('helloSub').textContent = H.focus === 'driver' ? 'Ses sahnesi sürücüye göre ayarlı' : 'Ses tüm yolculara eşit dağılıyor';
 }
 [].forEach.call(document.querySelectorAll('.pre2'), function (b) {

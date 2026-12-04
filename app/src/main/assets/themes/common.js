@@ -304,7 +304,9 @@ function icon(name, cls) {
 // Render scale for canvases: strong units draw the 3D car above screen resolution (sharper edges).
 function sharpRatio() {
   var d = window.devicePixelRatio || 1;
-  return (navigator.hardwareConcurrency || 0) >= 6 ? Math.min(2.25, Math.max(1.5, d * 1.5)) : Math.min(d, 1.25);
+  // The TS10's 8 small cores made this pick 1.5-2.25x: a 1280x720 page drew the 3D car at up to
+  // 2880x1620, and its Mali GPU stalled the screen ~3 s (freeze reports on stock.html, 05.12).
+  return Math.min(1.25, Math.max(1, d));
 }
 function use3D() { return true; }   // every theme shows the live 3D DS4; a photo only where WebGL fails
 // ---- Home-screen picture of the car ----------------------------------------------------------------

@@ -247,7 +247,7 @@ public final class Tone {
                     .put("boost", boost).put("width", width).put("loud", loud)
                     .put("bass", bass).put("mid", mid).put("treble", treble)
                     .put("hasBoost", !bbs.isEmpty()).put("hasWidth", !vzs.isEmpty()).put("hasLoud", !lds.isEmpty())
-                    .put("sessions", sessions.size()).put("focus", focus).put("hasFocus", hasFocus()).put("svc", svc).put("amp", bridge()).put("ampSt", ampSt);
+                    .put("sessions", sessions.size()).put("focus", focus).put("hasFocus", hasFocus()).put("svc", svc).put("amp", bridge()).put("ampSt", ampSt).put("lost", lostControl);
         } catch (Exception ignored) { }
         return o;
     }
@@ -351,7 +351,8 @@ public final class Tone {
 
     private void create(int sessionId) {
         try {
-            Equalizer e = new Equalizer(0, sessionId);
+            Equalizer e = new Equalizer(PRIO, sessionId);
+            watch(e);
             eqs.add(e);
             sessions.add(sessionId);
             apply(e);   // bass boost / width / loudness live on the global mix only (no per-session leftovers)
@@ -373,13 +374,47 @@ public final class Tone {
         }
     }
 
+    /**
+     * Priority above the unit's own sound apps (its factory EQ, Carmate…): with priority 0 another app
+     * held the global equalizer and the Denon Hi-Fi curves changed nothing.
+     */
+    private static final int PRIO = 1000;
+    private volatile boolean lostControl;
+    private int retakes;
+
+    /** Another app took the equalizer: note it (shown on the page) and take it back a moment later. */
+    private void watch(Equalizer e) {
+        try {
+            lostControl = !e.hasControl();
+            e.setControlStatusListener(new android.media.audiofx.AudioEffect.OnControlStatusChangeListener() {
+                @Override public void onControlStatusChange(android.media.audiofx.AudioEffect fx, boolean has) {
+                    lostControl = !has;
+                    if (!has) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                        public void run() { synchronized (Tone.this) { if (retakes++ < 3) { globalTried = false; reattachGlobal(); } } }
+                    }, 3000);
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
+
+    /** Drops the global equalizer we hold and makes a new one (it then gets control again). */
+    private void reattachGlobal() {
+        for (int i = eqs.size() - 1; i >= 0; i--) {
+            if (sessions.get(i) != 0) continue;
+            try { eqs.get(i).release(); } catch (Throwable ignored) { }
+            eqs.remove(i); sessions.remove(i);
+        }
+        attachGlobal();
+    }
+
     /** The global output mix: deprecated by Android but still honoured by most head-unit ROMs. */
     @SuppressWarnings("deprecation")
     public void attachGlobal() {
         if (globalTried) return;
         globalTried = true;
         try {
-            Equalizer e = new Equalizer(0, 0);
+            Equalizer e = new Equalizer(PRIO, 0);
+            watch(e);
             eqs.add(e);
             sessions.add(0);
             apply(e);
@@ -393,8 +428,8 @@ public final class Tone {
 
     /** Bass boost, virtualizer (stage width) and loudness enhancer on one session, where the unit has them. */
     private void extras(int sessionId) {
-        try { BassBoost b = new BassBoost(0, sessionId); bbs.add(b); } catch (Throwable ignored) { }
-        try { Virtualizer v = new Virtualizer(0, sessionId); vzs.add(v); } catch (Throwable ignored) { }
+        try { BassBoost b = new BassBoost(PRIO, sessionId); bbs.add(b); } catch (Throwable ignored) { }
+        try { Virtualizer v = new Virtualizer(PRIO, sessionId); vzs.add(v); } catch (Throwable ignored) { }
         try { LoudnessEnhancer l = new LoudnessEnhancer(sessionId); lds.add(l); } catch (Throwable ignored) { }
         applyFx();
     }
