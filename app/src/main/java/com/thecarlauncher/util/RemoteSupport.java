@@ -499,6 +499,7 @@ public final class RemoteSupport {
                 case "sentinel": return Sentinel.get() == null ? "başlamadı" : Sentinel.get().report();
                 case "sor": return Sentinel.get() == null ? "başlamadı" : Sentinel.get().ask(a);
                 case "surus": return TripLog.get() == null ? "başlamadı" : TripLog.get().command(a);
+                case "suphe": { String l = SuspectTest.last(c); return a.trim().equals("son") && !l.isEmpty() ? l : SuspectTest.start(c, null) + (l.isEmpty() ? "" : "\n\nÖnceki sonuç:\n" + l); }
                 case "olaylar": return EventLog.tail(a.trim().isEmpty() ? 150 : Integer.parseInt(a.trim()));
                 case "donma": { String r = StallWatch.report(); if ("sil".equals(a)) { StallWatch.clear(); return "silindi"; } return r.isEmpty() ? "donma kaydı yok" : r; }
                 case "obd": { ObdHub h = ObdHub.get(); return h == null ? "ObdHub yok" : h.json().toString(2); }

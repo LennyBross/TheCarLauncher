@@ -32,7 +32,20 @@ public final class Sentinel {
     private static Sentinel I;
 
     public static synchronized void start(Context c) {
-        if (I == null) I = new Sentinel(c.getApplicationContext());
+        if (I == null) {
+            I = new Sentinel(c.getApplicationContext());
+            // Carmate suspicion test: once per start, as soon as the engine runs (read-only, ~30 s)
+            final Context app = c.getApplicationContext();
+            final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(new Runnable() {
+                int tries;
+                public void run() {
+                    ObdHub ob = ObdHub.get();
+                    if (ob != null && ob.rpm() > 0) SuspectTest.start(app, null);
+                    else if (++tries < 60) h.postDelayed(this, 10000);
+                }
+            }, 60000);
+        }
     }
 
     public static Sentinel get() { return I; }
@@ -361,6 +374,8 @@ public final class Sentinel {
         String st = StallWatch.report();
         if (!st.isEmpty()) b.append("\n== Donmalar\n").append(st.length() > 4000 ? st.substring(0, 4000) : st);
         try { String cr = CrashLog.read(app); if (cr != null && !cr.isEmpty()) b.append("\n== Çökmeler\n").append(cr.length() > 4000 ? cr.substring(0, 4000) : cr); } catch (Throwable ignored) { }
+        String sp = SuspectTest.last(app);
+        b.append("\n\n").append(sp.isEmpty() ? "== ŞÜPHE TESTİ (Carmate): henüz çalışmadı; motor çalışınca 1 dk sonra kendiliğinden başlar, 30 sn sürer." : sp);
         return b.toString();
     }
 }
