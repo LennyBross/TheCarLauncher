@@ -54,7 +54,7 @@ public final class SuspectTest {
         new Thread(new Runnable() {
             public void run() {
                 String r;
-                try { r = run(c.getApplicationContext()); } catch (Throwable t) { r = "Şüphe testi hata verdi: " + t; }
+                try { r = test(c.getApplicationContext()); } catch (Throwable t) { r = "Şüphe testi hata verdi: " + t; }
                 running = false;
                 try (FileOutputStream o = new FileOutputStream(file(c))) { o.write(r.getBytes(StandardCharsets.UTF_8)); } catch (Throwable ignored) { }
                 EventLog.add("SENTINEL", "info", "şüphe testi bitti");
@@ -64,7 +64,7 @@ public final class SuspectTest {
         return "Şüphe testi başladı, yaklaşık 30 sn sürer.";
     }
 
-    private static String run(Context c) throws Exception {
+    private static String test(Context c) throws Exception {
         StringBuilder b = new StringBuilder();
         b.append("== ŞÜPHE TESTİ · Carmate · ").append(new SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date())).append('\n');
         b.append("Şüphe: araç bilgileri (farlar, sinyaller, dörtlü…) yalnızca Carmate'e geliyordu.\n\n");
