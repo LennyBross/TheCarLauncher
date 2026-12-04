@@ -166,6 +166,7 @@ public class ThemeScreen extends Screen {
         ready = false;
         modernHome(pg.startsWith("modern.html"));
         showSplit(pg.startsWith("split"));
+        com.thecarlauncher.util.StallWatch.where = pg;
         web.loadUrl("file:///android_asset/themes/" + pg);
     }
 
@@ -259,6 +260,7 @@ public class ThemeScreen extends Screen {
             sIntroShown = true;
             url += "#intro";
         }
+        com.thecarlauncher.util.StallWatch.where = page();
         web.loadUrl(url);
         root = new android.widget.FrameLayout(act) {
             private View target;
@@ -742,6 +744,7 @@ public class ThemeScreen extends Screen {
             mapTouchAt = System.currentTimeMillis();
             modernHome(true);
             if (web != null) web.evaluateJavascript("document.body.classList.remove('nomap')", null);
+            com.thecarlauncher.util.StallWatch.where = "modern.html + canlı harita";
             main.removeCallbacks(mapIdle);
             main.postDelayed(mapIdle, 5000);
         } catch (Throwable e) { liveMap = null; }
@@ -764,6 +767,7 @@ public class ThemeScreen extends Screen {
         liveMap = null;
         modernHome = false;
         if (web != null) { web.setBackgroundColor(Color.BLACK); web.evaluateJavascript("document.body.classList.add('nomap')", null); }
+        com.thecarlauncher.util.StallWatch.where = "modern.html";
     }
 
     private void modernHome(boolean on) {

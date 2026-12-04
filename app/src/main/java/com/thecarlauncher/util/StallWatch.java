@@ -54,10 +54,13 @@ public final class StallWatch {
         th.start();
     }
 
+    /** What MyDS shows right now (theme page, live map), set by the theme screen: says where a freeze happened. */
+    public static volatile String where = "";
+
     private static void record(long stuck) {
         StringBuilder b = new StringBuilder();
         b.append("== ").append(new SimpleDateFormat("dd.MM HH:mm:ss", Locale.US).format(new Date()))
-                .append("  ana iş parçacığı ").append(stuck).append(" ms takıldı\n");
+                .append("  ana iş parçacığı ").append(stuck).append(" ms takıldı · ").append(where.isEmpty() ? "?" : where).append('\n');
         for (StackTraceElement e : Looper.getMainLooper().getThread().getStackTrace()) b.append("  at ").append(e).append('\n');
         String rep = b.toString();
         String all = rep + "\n" + last;
@@ -65,7 +68,7 @@ public final class StallWatch {
         last = all;
         try (FileOutputStream o = new FileOutputStream(file)) { o.write(all.getBytes("UTF-8")); } catch (Throwable ignored) { }
         try { PhoneLink.send(new JSONObject().put("t", "diag").put("text", rep)); } catch (Throwable ignored) { }
-        EventLog.add("UI", "error", "ekran " + stuck + " ms dondu");
+        EventLog.add("UI", "error", "ekran " + stuck + " ms dondu · " + (where.isEmpty() ? "?" : where));
         Runnable r = onStall;
         if (r != null) try { r.run(); } catch (Throwable ignored) { }
     }
