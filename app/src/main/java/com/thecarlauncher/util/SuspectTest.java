@@ -37,6 +37,9 @@ import java.util.zip.ZipFile;
  */
 public final class SuspectTest {
     private static final String[] BASELINE = {"050B", "050C", "0501/56", "0501/58", "0501/125"};
+    /** The channels MyDS has always opened (TwSniff.DEFAULT). */
+    private static final int[] MYDS_IDS = {0x501, 0x10B, 0x20B, 0x9F1C, 0x202, 0x50B, 0x50C};
+    private static final int LISTEN_S = 60;
     private static volatile boolean running;
 
     public static String last(Context c) {
@@ -49,7 +52,7 @@ public final class SuspectTest {
     public interface Done { void accept(String report); }
 
     public static String start(final Context c, final Done done) {
-        if (running) return "Şüphe testi zaten çalışıyor (yaklaşık 30 sn).";
+        if (running) return "Şüphe testi zaten çalışıyor.";
         running = true;
         new Thread(new Runnable() {
             public void run() {
@@ -61,7 +64,7 @@ public final class SuspectTest {
                 if (done != null) try { done.accept(r); } catch (Throwable ignored) { }
             }
         }, "suphe").start();
-        return "Şüphe testi başladı, yaklaşık 30 sn sürer.";
+        return "Şüphe testi başladı, yaklaşık 1 dakika sürer: hemen farı, sinyalleri ve dörtlüyü aç-kapa.";
     }
 
     private static String test(Context c) throws Exception {
@@ -80,6 +83,7 @@ public final class SuspectTest {
         b.append("1) Carmate uygulaması\n");
         if (found.isEmpty()) b.append("   bulunamadı (kaldırılmış ya da adı farklı)\n");
         Set<String> marks = new TreeSet<>();
+        Set<Integer> carmateIds = new TreeSet<>();
         for (PackageInfo p : found) {
             ApplicationInfo ai = p.applicationInfo;
             int es = pm.getApplicationEnabledSetting(p.packageName);
@@ -91,6 +95,7 @@ public final class SuspectTest {
             b.append("   durum: ").append(disabled ? "DEVRE DIŞI" : "etkin").append(stopped ? ", durdurulmuş" : ", durdurulmamış").append('\n');
             if (p.services != null) b.append("   servisleri: ").append(p.services.length).append(" · alıcıları: ").append(p.receivers == null ? 0 : p.receivers.length).append('\n');
             marks.addAll(scanApk(ai));
+            carmateIds.addAll(twIds(ai));
         }
 
         // 2. how it reaches the car
@@ -115,10 +120,24 @@ public final class SuspectTest {
         }
         if (ports == 0) b.append("   görünmüyor\n");
 
-        // 4. what reaches MyDS now
-        b.append("\n4) Şu an MyDS'e gelen araç mesajları (25 sn dinlendi, yalnızca dinleme)\n");
-        TwSniffService.launch(c, "");
-        Thread.sleep(25000);
+        // 4. what reaches MyDS now, on MyDS's channels plus the ones Carmate opens
+        Set<Integer> mine = new TreeSet<>();
+        for (int x : MYDS_IDS) mine.add(x);
+        Set<Integer> extra = new TreeSet<>(carmateIds);
+        extra.removeAll(mine);
+        b.append("\n4) Teybin araç kanalları\n");
+        b.append("   MyDS'in dinlediği: ").append(hexList(mine)).append('\n');
+        b.append("   Carmate'in açtığı (kodundan): ").append(carmateIds.isEmpty() ? "bulunamadı" : hexList(carmateIds)).append('\n');
+        b.append("   yalnızca Carmate'in açtığı: ").append(extra.isEmpty() ? "yok" : hexList(extra)).append('\n');
+        StringBuilder spec = new StringBuilder();
+        int n = 0;
+        for (int x : mine) { spec.append(n++ > 0 ? "," : "").append("0x").append(Integer.toHexString(x)); }
+        for (int x : extra) { if (n >= 64) break; spec.append(",0x").append(Integer.toHexString(x)); n++; }
+        b.append("\n5) ").append(LISTEN_S).append(" sn dinlendi (yalnızca dinleme). Bu sırada far, sinyal, dörtlü açılıp kapandıysa burada görünür.\n");
+        TwSniffService.kill(c);
+        Thread.sleep(800);
+        TwSniffService.launch(c, spec.toString());
+        Thread.sleep(LISTEN_S * 1000L);
         String kinds = TwSniffService.read(c, "tw_kinds.txt");
         TwSniffService.kill(c);
         Set<String> now = new LinkedHashSet<>();
@@ -127,12 +146,14 @@ public final class SuspectTest {
         Set<String> base = new TreeSet<>(java.util.Arrays.asList(BASELINE));
         List<String> fresh = new ArrayList<>();
         for (String k : now) if (!base.contains(k)) fresh.add(k);
+        List<String> fromExtra = new ArrayList<>();
+        for (String k : now) { int id = Integer.parseInt(k.substring(0, 4), 16); if (!mine.contains(id)) fromExtra.add(k); }
         b.append("   gelen türler: ").append(now.isEmpty() ? "hiç (dinleyici açılamadı ya da kontak kapalı)" : now.toString()).append('\n');
         b.append("   önceden görülenler: ").append(base).append('\n');
-        b.append("   YENİ: ").append(fresh.isEmpty() ? "yok" : fresh.toString()).append('\n');
+        b.append("   MyDS'in hiç açmadığı kanallardan gelen: ").append(fromExtra.isEmpty() ? "yok" : fromExtra.toString()).append('\n');
         if (!now.isEmpty()) {
             b.append("   ayrıntı:\n");
-            for (String ln : kinds.split("\n")) for (String k : fresh) if (ln.startsWith(k + " ")) b.append("     ").append(ln).append('\n');
+            for (String ln : kinds.split("\n")) if (ln.matches("^[0-9A-F]{4}.*")) b.append("     ").append(ln.length() > 160 ? ln.substring(0, 160) : ln).append('\n');
         }
 
         // verdict
@@ -143,19 +164,15 @@ public final class SuspectTest {
                     || (p.applicationInfo.flags & ApplicationInfo.FLAG_STOPPED) != 0) carmateOff = true;
         }
         b.append("\n== SONUÇ\n");
-        if (!fresh.isEmpty() && carmateOff)
-            b.append("DOĞRULANDI: Carmate kapalıyken MyDS'e daha önce hiç gelmeyen ").append(fresh.size()).append(" tür araç mesajı geliyor. Carmate bu verilerin yolunu tutuyordu. Bu mesajları çözüp MyDS'te gösterebiliriz.\n");
-        else if (!fresh.isEmpty())
-            b.append("KISMEN: MyDS'e yeni araç mesajları geliyor ama Carmate kapalı görünmüyor; Carmate'le ilgisi kesin değil. Carmate'i kapatıp testi tekrarla.\n");
+        if (!fromExtra.isEmpty())
+            b.append("ŞÜPHE YARI DOĞRU: Araç bu bilgileri yalnızca Carmate'e vermiyor, teybe veriyor; ama MyDS'in hiç açmadığı kanallardan geliyor (")
+             .append(fromExtra).append("). Carmate bu kanalları açıp Raise/PSA kanbox protokolüyle çözüyordu. MyDS de bu kanalları dinleyebilir: far, sinyal, dörtlü buradan çıkarılabilir.\n");
         else if (now.isEmpty())
             b.append("SONUÇ YOK: araç kanalı dinlenemedi (kontak kapalı olabilir). Motor çalışırken tekrar dene.\n");
-        else if (ownPort)
-            b.append("ŞÜPHE YARI DOĞRU: Araç bilgileri kanbox'tan seri port üzerinden geliyor ve Carmate o portu kendisi okuyordu. Teybin kendi servisi (MyDS'in dinlediği yol) bu bilgileri dağıtmıyor; Carmate kapalıyken de MyDS'e yeni bir şey gelmedi. "
-                    + "Yani bilgiler 'yalnızca Carmate'e' değil, kanbox'ı doğrudan okuyan uygulamaya geliyor. MyDS'in aynı portu okuması gerekir (3. bölümde okunabilir port var mı ona bakılmalı).\n");
-        else if (viaTw)
-            b.append("ŞÜPHE DOĞRULANMADI: Carmate de teybin kendi servisini kullanıyor ve Carmate kapalıyken MyDS'e yeni mesaj gelmedi. Fark büyük ihtimalle Carmate'in kanbox'a veri isteği göndermesinden geliyor (MyDS hiçbir şey göndermiyor).\n");
+        else if (extra.isEmpty())
+            b.append("DOĞRULANAMADI: Carmate'in kodunda açtığı kanal listesi bulunamadı; yalnızca MyDS'in kanalları dinlendi ve far/sinyal mesajı gelmedi.\n");
         else
-            b.append("ŞÜPHE DOĞRULANMADI: Carmate kapalıyken MyDS'e yeni bir araç mesajı gelmedi ve Carmate'in araca nasıl ulaştığı kodundan anlaşılamadı.\n");
+            b.append("HENÜZ DOĞRULANMADI: Carmate'in açtığı kanallar da dinlendi ama bu ").append(LISTEN_S).append(" sn içinde onlardan mesaj gelmedi. Kanbox bu bilgileri yalnızca değişince gönderir: testi başlatıp hemen farı, sinyalleri ve dörtlüyü aç-kapa.\n");
         return b.toString();
     }
 
@@ -198,6 +215,51 @@ public final class SuspectTest {
             File[] fs = new File(ai.nativeLibraryDir).listFiles();
             if (fs != null) for (File f : fs) { out.add("kütüphane: " + f.getName()); if (f.getName().contains("serial")) out.add("seri port kütüphanesi (" + f.getName() + ")"); }
         }
+        return out;
+    }
+
+    private static String hexList(Set<Integer> ids) {
+        StringBuilder b = new StringBuilder();
+        for (int x : ids) b.append(b.length() > 0 ? " " : "").append(String.format(Locale.ROOT, "%04X", x));
+        return b.toString();
+    }
+
+    /**
+     * The Topway channels an app opens: TWUtil.open(short[]) gets a constant array, which dex keeps as a
+     * fill-array-data block of 2-byte values. Arrays that hold one of the known car channels (0x501,
+     * 0x50B, 0x50C) are taken as channel lists.
+     */
+    private static Set<Integer> twIds(ApplicationInfo ai) {
+        Set<Integer> out = new TreeSet<>();
+        List<String> files = new ArrayList<>();
+        files.add(ai.sourceDir);
+        if (ai.splitSourceDirs != null) java.util.Collections.addAll(files, ai.splitSourceDirs);
+        for (String path : files) {
+            if (path == null) continue;
+            try (ZipFile z = new ZipFile(path)) {
+                Enumeration<? extends ZipEntry> en = z.entries();
+                while (en.hasMoreElements()) {
+                    ZipEntry e = en.nextElement();
+                    if (!e.getName().endsWith(".dex")) continue;
+                    byte[] d;
+                    try (InputStream in = z.getInputStream(e)) { d = readAll(in); }
+                    for (int p = 0; p + 8 < d.length; p += 2) {
+                        if (d[p] != 0x00 || d[p + 1] != 0x03 || d[p + 2] != 0x02 || d[p + 3] != 0x00) continue;
+                        int size = (d[p + 4] & 0xFF) | (d[p + 5] & 0xFF) << 8 | (d[p + 6] & 0xFF) << 16 | (d[p + 7] & 0xFF) << 24;
+                        if (size < 2 || size > 128 || p + 8 + size * 2 > d.length) continue;
+                        Set<Integer> arr = new TreeSet<>();
+                        boolean known = false;
+                        for (int k = 0; k < size; k++) {
+                            int v = (d[p + 8 + 2 * k] & 0xFF) | (d[p + 9 + 2 * k] & 0xFF) << 8;
+                            arr.add(v);
+                            if (v == 0x501 || v == 0x50B || v == 0x50C) known = true;
+                        }
+                        if (known) out.addAll(arr);
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
+        out.remove(0);
         return out;
     }
 
