@@ -39,7 +39,7 @@ public final class TripLog {
     private final File dir;
     private Writer out;
     private File cur;
-    private long startAt, lastEngineAt, lastEvAt, rows, engineSince;
+    private long startAt, startEl, lastEngineAt, lastEvAt, rows, engineSince;   // *El, lastEngineAt, engineSince: monotonic clock (the unit boots with its clock at 16.07.2025)
     private volatile String pending = "";   // a finished trip not yet delivered to the phone
 
     private TripLog(Context c) {
@@ -61,24 +61,24 @@ public final class TripLog {
     };
 
     private void step() throws Exception {
-        long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis(), el = android.os.SystemClock.elapsedRealtime();
         ObdHub ob = ObdHub.get();
         boolean engine = ob != null && ob.rpm() > 0;
-        if (engine) { lastEngineAt = now; if (engineSince == 0) engineSince = now; } else if (out == null) engineSince = 0;
-        if (out == null && engine && now - engineSince >= 5000) open(now);
+        if (engine) { lastEngineAt = el; if (engineSince == 0) engineSince = el; } else if (out == null) engineSince = 0;
+        if (out == null && engine && el - engineSince >= 5000) open(now, el);
         if (out != null) {
-            write(now, ob);
-            if (now - lastEngineAt > 90000) close();
+            write(now, el, ob);
+            if (el - lastEngineAt > 90000) close();
         }
         if (!pending.isEmpty() && PhoneLink.connected() && out == null) deliver(new File(dir, pending));
     }
 
-    private void open(long now) {
+    private void open(long now, long el) {
         try {
             String name = "surus-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date(now)) + ".jsonl";
             cur = new File(dir, name);
             out = new OutputStreamWriter(new FileOutputStream(cur), StandardCharsets.UTF_8);
-            startAt = now; rows = 0; lastEvAt = now - 60000;
+            startAt = now; startEl = el; rows = 0; lastEvAt = now - 60000;
             JSONObject head = new JSONObject().put("kind", "MyDS sürüş kaydı").put("v", 1).put("start", now)
                     .put("app", appVersion()).put("adapter", ObdHub.get() == null ? "" : ObdHub.get().adapter())
                     .put("unit", android.os.Build.MODEL).put("android", android.os.Build.VERSION.SDK_INT);
@@ -88,9 +88,9 @@ public final class TripLog {
         } catch (Exception e) { out = null; }
     }
 
-    private void write(long now, ObdHub ob) throws Exception {
+    private void write(long now, long el, ObdHub ob) throws Exception {
         JSONObject o = new JSONObject();
-        o.put("t", (now - startAt) / 1000);
+        o.put("t", (el - startEl) / 1000);
         if (ob != null) {
             JSONObject j = ob.json();
             o.put("obd", j.optBoolean("ok")).put("gap", j.optInt("gapMs")).put("drops", j.optInt("drops"));
@@ -129,7 +129,13 @@ public final class TripLog {
     private void close() {
         try { out.close(); } catch (Exception ignored) { }
         out = null;
-        long min = (System.currentTimeMillis() - startAt - 90000) / 60000;
+        long durMs = android.os.SystemClock.elapsedRealtime() - startEl;
+        long min = (durMs - 90000) / 60000;
+        // the clock may have been set (network time) during the drive: name the file by the real start
+        try {
+            String real = "surus-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date(System.currentTimeMillis() - durMs)) + ".jsonl";
+            if (!real.equals(cur.getName())) { File f = new File(dir, real); if (!f.exists() && cur.renameTo(f)) cur = f; }
+        } catch (Throwable ignored) { }
         EventLog.add("SYS", "info", "sürüş kaydı bitti: " + cur.getName() + " · " + Math.max(0, min) + " dk");
         if (rows < 30) { cur.delete(); return; }   // a start and stop in the car park
         pending = cur.getName();

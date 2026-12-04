@@ -32,15 +32,15 @@ public final class StallWatch {
         file = new File(c.getFilesDir(), "stalls.txt");
         try { if (file.exists()) last = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8"); } catch (Throwable ignored) { }
         final Handler main = new Handler(Looper.getMainLooper());
-        final Runnable tick = new Runnable() { public void run() { beat = System.currentTimeMillis(); } };
-        beat = System.currentTimeMillis();
+        final Runnable tick = new Runnable() { public void run() { beat = android.os.SystemClock.uptimeMillis(); } };
+        beat = android.os.SystemClock.uptimeMillis();
         th = new Thread(new Runnable() {
             public void run() {
                 boolean reported = false;
                 while (true) {
                     main.post(tick);
                     try { Thread.sleep(1000); } catch (InterruptedException e) { return; }
-                    long stuck = System.currentTimeMillis() - beat;
+                    long stuck = android.os.SystemClock.uptimeMillis() - beat;
                     if (stuck > LIMIT && !reported) {
                         reported = true;
                         record(stuck);
