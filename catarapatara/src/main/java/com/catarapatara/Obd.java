@@ -303,6 +303,10 @@ public final class Obd {
                 forceLe = want.endsWith("|le");
                 dev = a.getRemoteDevice(want.substring(0, 17).toUpperCase(Locale.ROOT));
                 want = null;
+                // Vgate "Android-Vlink" is dual-mode: its classic serial side is the steady one (the BLE
+                // side, meant for iPhones, kept dropping on 04.12), so ignore a BLE pick for it.
+                String dn = name(dev).toLowerCase(Locale.ROOT);
+                if (forceLe && dn.contains("vlink") && !AdapterProfile.iphoneOnly(name(dev))) forceLe = false;
             }
             if (dev == null) for (BluetoothDevice d : a.getBondedDevices()) {
                 String n = d.getName() == null ? "" : d.getName().toLowerCase(Locale.ROOT);
