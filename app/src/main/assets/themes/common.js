@@ -125,6 +125,17 @@ var MYDS_FONTS = { 'Roboto': 'Roboto.ttf', 'Montserrat': null, 'Open Sans': 'Ope
   } catch (e) {}
 })();
 
+// Lite drawing: once the unit has frozen twice (StallWatch), every page goes without shadows, filters and
+// transitions — they make this GPU redraw large areas each frame.
+(function () {
+  try {
+    var st = document.createElement('style');
+    st.textContent = 'html.lite *,html.lite *::before,html.lite *::after{box-shadow:none!important;filter:none!important;text-shadow:none!important;transition:none!important;animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+    if (window.Car && Car.liteMode && Car.liteMode() === '1') document.documentElement.classList.add('lite');
+  } catch (e) {}
+})();
+
 // DS4+: every page takes the noir look (grained black, frosted glass, white light).
 (function () {
   try {

@@ -129,8 +129,18 @@ public final class DisplayControl {
     }
 
     /** Colours the launcher's whole picture with the chosen profile (nothing when neutral). */
+    private static java.lang.ref.WeakReference<View> colored;
+
+    /** After freezes: the colour profile is drawn through an extra full-screen layer, which this GPU struggles with. */
+    public static void dropColorLayer() {
+        View v = colored == null ? null : colored.get();
+        if (v != null && v.getLayerType() != View.LAYER_TYPE_NONE) v.setLayerType(View.LAYER_TYPE_NONE, null);
+    }
+
     public static void applyColors(View root) {
         Context c = root.getContext();
+        colored = new java.lang.ref.WeakReference<>(root);
+        if (Prefs.bool(c, "ui_lite", false)) { root.setLayerType(View.LAYER_TYPE_NONE, null); return; }
         int sat = saturation(c), con = contrast(c), warm = warmth(c);
         if (sat == 100 && con == 100 && warm == 0) {
             root.setLayerType(View.LAYER_TYPE_NONE, null);

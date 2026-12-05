@@ -284,14 +284,27 @@ public class ThemeScreen extends Screen {
         root.setBackgroundColor(Color.BLACK);
         // the live map makes this unit's GPU stall now and then: after two freezes within 15 minutes the
         // Modern page carries on without it (the user can switch it back on from the page)
-        if (theme == MODERNMAP) com.thecarlauncher.util.StallWatch.onStall = new Runnable() {
+        // This unit's GPU stalls ~3 s now and then. After two freezes within 15 minutes: Modern drops the live
+        // map, the colour profile layer over the whole screen goes, and every page switches to its "lite" look
+        // (no shadows, filters or transitions) from then on.
+        com.thecarlauncher.util.StallWatch.onStall = new Runnable() {
             private long first;
             public void run() {
-                if (!modernHome || liveMap == null) return;
                 long now = System.currentTimeMillis();
                 if (first == 0 || now - first > 15 * 60000) { first = now; return; }
-                Prefs.put(act, "modern_map_off", true);
-                ui(new Runnable() { public void run() { dropLiveMap(); } });
+                if (theme == MODERNMAP && modernHome && liveMap != null) {
+                    Prefs.put(act, "modern_map_off", true);
+                    ui(new Runnable() { public void run() { dropLiveMap(); } });
+                }
+                if (!Prefs.bool(act, "ui_lite", false)) {
+                    Prefs.put(act, "ui_lite", true);
+                    com.thecarlauncher.util.EventLog.add("UI", "info", "iki donma: sade çizim (lite) açıldı, renk profili katmanı kapatıldı");
+                }
+                ui(new Runnable() { public void run() {
+                    com.thecarlauncher.util.DisplayControl.dropColorLayer();
+                    String js = "document.documentElement.classList.add('lite')";
+                    try { if (web != null) web.evaluateJavascript(js, null); if (panel != null) panel.evaluateJavascript(js, null); } catch (Throwable ignored) { }
+                } });
             }
         };
         // Modern: the live map is not made until the background is tapped; until then the page shows the theme's own background
@@ -964,6 +977,10 @@ public class ThemeScreen extends Screen {
                 return "{}";
             }
         }
+
+        /** "1" once this unit has frozen twice: pages draw without shadows, filters and transitions. */
+        @JavascriptInterface
+        public String liteMode() { return Prefs.bool(act, "ui_lite", false) ? "1" : ""; }
 
         @JavascriptInterface
         public String motorSettings() { return com.thecarlauncher.util.MotorSesi.get(act).settings(); }

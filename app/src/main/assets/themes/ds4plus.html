@@ -23,7 +23,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:5vh;height
 #start{position:relative;width:min(30vh,26vw);height:min(30vh,26vw);border:none;border-radius:50%;padding:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #start svg.rg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;transform:rotate(135deg)}
 #start .trk{fill:none;stroke:var(--track);stroke-width:2.2;stroke-linecap:round}
-#start .arc{fill:none;stroke:var(--a);stroke-width:2.6;stroke-linecap:round;transition:stroke-dasharray .12s linear;filter:drop-shadow(0 0 .8vh var(--a))}
+#start .arc{fill:none;stroke:var(--a);stroke-width:2.6;stroke-linecap:round;}  /* no glow filter or transition: the ring changes with the rpm, a filter there is redrawn every update */
 #start .cap{position:absolute;top:16%;right:16%;bottom:16%;left:16%;border-radius:50%;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.14),rgba(255,255,255,.02) 60%),var(--card);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 1.4vh 3vh rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;color:var(--muted);transition:transform .08s,color .3s,box-shadow .3s}
 #start .cap svg{width:38%;height:38%}
@@ -58,7 +58,6 @@ body.day .c,body.day .dock,body.day #carBox{background:#FFFFFF !important;box-sh
 body.day::after{opacity:.05}
 #carBox::before{content:'';position:absolute;left:10%;right:10%;bottom:8%;height:18%;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);pointer-events:none}
 .seg button.on{background:var(--fg) !important;color:var(--bg) !important}
-#start .arc{filter:drop-shadow(0 0 1vh rgba(255,255,255,.55))}
 #start.on .cap{box-shadow:inset 0 0 0 1px var(--a),0 0 4vh rgba(255,255,255,.18),0 1.4vh 3vh rgba(0,0,0,.45) !important}
 #start .cap{background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.22),rgba(255,255,255,.03) 62%),rgba(10,10,10,.6) !important;}
 body.day #start .cap{background:radial-gradient(circle at 50% 22%,#fff,rgba(255,255,255,.6) 62%) !important}
