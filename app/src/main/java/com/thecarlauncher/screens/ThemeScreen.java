@@ -885,7 +885,8 @@ public class ThemeScreen extends Screen {
                         case "carplay": if (!com.thecarlauncher.screens.AppConnectScreen.openZlink(act, true)) act.openProjection(); break;
                         case "appconnect": act.openProjection(); break;
                         case "apps": act.show(LauncherActivity.APPS, true); break;
-                        case "vehicle": load("car3d.html"); break;
+                        case "vehicle": load("arac.html"); break;
+                        case "vehicle3d": load("car3d.html"); break;
                         case "vehicleNative": act.show(LauncherActivity.VEHICLE, true); break;
                         case "themehome": load(page()); break;
                         // the Sürüş pages are replaced by the minimal screen (one tap, deep dimming)
@@ -1147,6 +1148,49 @@ public class ThemeScreen extends Screen {
             act.runOnUiThread(new Runnable() { public void run() { try { MediaHub.get(act).onRadioStarting(); } catch (Throwable ignored) { } } });
             com.thecarlauncher.radio.HcnRadio.start(act);
         }
+
+        // ---- Araç page: fuel log and service (what the native Vehicle screen kept) ----
+        @JavascriptInterface
+        public String vehData() {
+            try {
+                CarData cd = CarData.get(act);
+                JSONObject o = new JSONObject();
+                o.put("tank", cd.tank()).put("avg", cd.averageConsumption()).put("avgPrice", cd.averagePrice()).put("kmSince", cd.kmSinceRefuel());
+                if (cd.hasOdometer()) o.put("odo", cd.odometer());
+                o.put("oilKm", cd.oilDueKm()).put("oilDate", cd.oilDueDate()).put("regDate", cd.registrationDate()).put("winter", cd.winterTyres());
+                JSONArray r = new JSONArray();
+                java.util.List<CarData.Refuel> l = cd.refuels();
+                for (int i = l.size() - 1; i >= 0 && r.length() < 12; i--) {
+                    CarData.Refuel f = l.get(i);
+                    r.put(new JSONObject().put("t", f.time).put("odo", f.odoKm).put("l", f.litres).put("p", f.price).put("full", f.full));
+                }
+                o.put("refuels", r);
+                return o.toString();
+            } catch (Exception e) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void vehRefuel(double litres, double price, boolean full) { if (litres > 0 && litres < 200) CarData.get(act).addRefuel(litres, Math.max(0, price), full); }
+
+        @JavascriptInterface
+        public void vehRefuelUndo() { CarData.get(act).removeLastRefuel(); }
+
+        @JavascriptInterface
+        public void vehOilKm(double km) { if (km > 0 && km < 3000000) CarData.get(act).setOilDueKm(km); }
+
+        @JavascriptInterface
+        public void vehOilDone() { CarData.get(act).oilServiceDone(); }
+
+        @JavascriptInterface
+        public void vehRegDate(String ymd) {
+            try { CarData.get(act).setRegistrationDate(new SimpleDateFormat("yyyy-MM-dd", TR).parse(ymd).getTime()); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public void vehWinter(boolean on) { CarData.get(act).setWinterTyres(on); }
+
+        @JavascriptInterface
+        public void vehTank(double l) { if (l > 20 && l < 150) CarData.get(act).setTank(l); }
 
         @JavascriptInterface
         public void setRange(final double km) {
