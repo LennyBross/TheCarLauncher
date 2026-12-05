@@ -351,10 +351,20 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   </div>
 </section>
 
+<section class="page" id="p-set">
+  <div class="card">
+    <div class="lbl" style="margin-bottom:8px">Teybin ekran ışığı</div>
+    <div class="slider"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg><input type="range" id="br2" min="10" max="100" step="5" value="100"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
+    <button class="wide" style="margin-top:10px" onclick="Car.setBrightness(100);$('br2').value=100">Ekranı tam aç</button>
+  </div>
+  <div id="setList"><div class="card"><span class="lbl">Teybe bağlanınca ayarlar burada görünür</span></div></div>
+</section>
+
 <nav>
   <button class="on" data-p="drive" aria-label="Sürüş"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Sürüş</button>
   <button data-p="music" aria-label="Müzik"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Müzik</button>
   <button data-p="theme" aria-label="Tema"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="16" cy="10" r="1.3"/><path d="M12 21c-1.5 0-2-1-2-2s1-2 2-2h3a4 4 0 0 0 4-4"/></svg>Tema</button>
+  <button data-p="set" aria-label="Ayarlar"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
   <button data-p="more" aria-label="Kısayol"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Kısayol</button>
 </nav>
 
@@ -443,7 +453,23 @@ window.car={update:function(s){
   [].forEach.call(document.querySelectorAll('#dn button'),function(b){b.classList.toggle('on',+b.dataset.m===dm)});
   $('mot').classList.toggle('on',!!s.cpOn);
   motDraw(s.motor||{});
+  setDraw(s.prefs);
+  if(s.bright>0&&document.activeElement!==$('br2')){$('br2').value=s.bright;if(document.activeElement!==$('br'))$('br').value=s.bright}
 }};
+// ---- Ayarlar: the unit sends its list (key, kind, label, group, value); changes go back as pref:key=value
+var setT=0,setSig='';
+function setDraw(list){if(!list||Date.now()-setT<2500)return;var sig=JSON.stringify(list);if(sig===setSig)return;setSig=sig;
+  var groups={},order=[];list.forEach(function(it){if(!groups[it.g]){groups[it.g]=[];order.push(it.g)}groups[it.g].push(it)});
+  $('setList').innerHTML=order.map(function(g){return '<div class="card"><div class="lbl" style="margin-bottom:6px">'+g+'</div>'+groups[g].map(function(it){
+    if(it.t==='b')return '<div class="tg">'+it.l+'<button class="sw'+(it.v?' on':'')+'" data-k="'+it.k+'" data-t="b"></button></div>';
+    if(it.t==='i'){var mm=(it.x||'0,100').split(',');return '<div class="tg" style="display:block">'+it.l+' <b class="num" id="sv_'+it.k+'">'+it.v+'</b><input type="range" style="width:100%;margin-top:8px" min="'+mm[0]+'" max="'+mm[1]+'" step="5" value="'+it.v+'" data-k="'+it.k+'" data-t="i"></div>'}
+    return '<div class="tg" style="display:block">'+it.l+'<div class="seg" style="margin-top:8px">'+it.x.split(';').map(function(o){var p=o.split('|');return '<button class="'+(p[0]===it.v?'on':'')+'" data-k="'+it.k+'" data-t="s" data-v="'+p[0]+'">'+p[1]+'</button>'}).join('')+'</div></div>'}).join('')+'</div>'}).join('')+
+    '<div class="card"><span class="lbl">Tema, ses (Hi-Fi), motor sesi ve ışık diğer sekmelerde. Tam ekran ayarı teybin arayüzünü yeniden başlatır.</span></div>';
+  [].forEach.call($('setList').querySelectorAll('[data-k]'),function(el){
+    if(el.dataset.t==='b')el.onclick=function(){var on=!el.classList.contains('on');el.classList.toggle('on',on);setT=Date.now();Car.send('pref:'+el.dataset.k+'='+(on?1:0))};
+    else if(el.dataset.t==='i'){el.oninput=function(){$('sv_'+el.dataset.k).textContent=el.value};el.onchange=function(){setT=Date.now();Car.send('pref:'+el.dataset.k+'='+el.value)}}
+    else el.onclick=function(){[].forEach.call(el.parentNode.children,function(b){b.classList.toggle('on',b===el)});setT=Date.now();Car.send('pref:'+el.dataset.k+'='+el.dataset.v)}})}
+var bt2;$('br2').addEventListener('input',function(){clearTimeout(bt2);var v=this.value;bt2=setTimeout(function(){Car.setBrightness(+v)},150)});
 // ---- Motor sesi from the phone: on/off, volume, bass, colour, type (the unit keeps the settings)
 var MOT={},MB=[[0.35,'Az'],[0.6,'Normal'],[1,'Güçlü']],MR=[[0.2,'Yumuşak'],[0.6,'Doğal'],[1,'Parlak']],ME=[['i6diesel','Dizel'],['i4','4 sil.'],['v6','V6'],['v8flat','V8']];
 function motSet(o){for(var x in o)MOT[x]=o[x];Car.send('motorset:'+JSON.stringify(o));motDraw(MOT,true)}

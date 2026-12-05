@@ -218,6 +218,9 @@ public class ThemeScreen extends Screen {
             public void open(String what) {
                 if (what.startsWith("theme:")) { try { set(act, Integer.parseInt(what.substring(6))); act.restartUi(); } catch (Exception ignored) { } }
                 else if (what.startsWith("media:")) br.media(what.substring(6));
+                else if (what.startsWith("pref:")) {   // MYDS Telefon > Ayarlar
+                    if (com.thecarlauncher.util.RemotePrefs.set(act, what.substring(5))) act.restartUi();
+                }
                 else if (what.startsWith("bright:")) { try { br.setBrightness(Integer.parseInt(what.substring(7))); } catch (Exception ignored) { } }
                 else if (what.equals("night:auto")) br.setAutoNight();
                 else if (what.startsWith("night:")) br.setNight("1".equals(what.substring(6)));
@@ -469,6 +472,8 @@ public class ThemeScreen extends Screen {
         if (left >= 0) o.put("fuelLeft", left);
         o.put("tank", CarData.get(act).tank());
         o.put("carPhotoV", com.thecarlauncher.util.OwnCarPhoto.version(act));
+        if (com.thecarlauncher.util.PhoneLink.connected()) o.put("prefs", com.thecarlauncher.util.RemotePrefs.json(act));
+        o.put("bright", NightDim.on(act) ? Math.max(10, 100 - Math.round(NightDim.level(act) / 0.8f)) : 100);
         double range = CarData.get(act).range();
         if (range > 0) o.put("range", range);
         o.put("tripKm", com.thecarlauncher.nav.TripComputer.get(act).movingKm());
