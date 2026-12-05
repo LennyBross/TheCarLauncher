@@ -138,7 +138,7 @@ function tile(ic, name, val, unit, desc, cls) {
 var s = {}, veh = {}, tab = store('myds.aracTab') || 'live';
 var info = {};
 try { info = JSON.parse(store('myds.car') || '{}') || {}; } catch (e) { info = {}; }
-var FIELDS = [['model', 'Model', 'Citroën DS4'], ['year', 'Model yılı', '2013'], ['plate', 'Plaka', 'PLAKA'], ['engine', 'Motor', '1.6 e-HDi'],
+var FIELDS = [['model', 'Model', 'Citroën DS4'], ['year', 'Model yılı', '2013'], ['plate', 'Plaka', ''], ['engine', 'Motor', '1.6 e-HDi'],
   ['fuel', 'Yakıt tipi', 'Dizel'], ['gear', 'Şanzıman', ''], ['color', 'Renk', ''], ['vin', 'Şasi no', ''], ['insurance', 'Sigorta bitişi', '']];
 function val(k) { for (var i = 0; i < FIELDS.length; i++) if (FIELDS[i][0] === k) return info[k] ? info[k] : FIELDS[i][2]; return ''; }
 function V() { return (s.obd && s.obd.v) || {}; }

@@ -208,49 +208,20 @@ public final class CarData {
 
     public void setWinterTyres(boolean on) { Prefs.put(c, P_WINTER, on); }
 
-    /**
-     * The owner's figures, fixed once (28.11.2026): odometer 100 000 km, last service at 153 737 km on
-     * 22.10.2026 (engine oil, oil filter, pollen filter…), next service at 173 737 km or 22.10.2027,
-     * range 300 km on the cluster. Later edits on the vehicle page win; this runs only once.
-     */
     public static void seedOwnerFigures(Context c) {
-        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
-        if (p.getBoolean("ds4_20261128", false)) return;
-        CarData d = get(c);
-        d.setOdometer(100000);
-        d.setOilDueKm(115000);
-        Calendar cal = Calendar.getInstance(); cal.clear(); cal.set(2027, Calendar.OCTOBER, 22, 9, 0);
-        d.setOilDueDate(cal.getTimeInMillis());
-        Prefs.put(c, "svc_last", "100000|22.10.2026|Motor yağı, yağ filtresi, polen filtresi");
-        try { com.thecarlauncher.util.ObdFuel.get(c).syncRange(300); } catch (Throwable ignored) { }
-        p.edit().putBoolean("ds4_20261128", true).apply();
+        // ran once on the owner's unit (figures read off the cluster); kept empty so nothing personal is in the code
     }
 
-    /** 01.12.2026 21:49, read off the cluster by the driver: 100 000 km, service in 11 700 km. Runs once. */
     public static void seedOwnerFigures4(Context c) {
-        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
-        if (p.getBoolean("ds4_20261201b", false)) return;
-        CarData d = get(c);
-        d.setOdometer(100000);
-        d.setOilDueKm(100000 + 11700);
-        p.edit().putBoolean("ds4_20261201b", true).apply();
+        // ran once on the owner's unit (figures read off the cluster); kept empty so nothing personal is in the code
     }
 
-    /** 01.12.2026 21:17: the unit's own car app (CAN, C4L protocol) shows 410 km and the driver confirmed it. Runs once. */
     public static void seedOwnerFigures3(Context c) {
-        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
-        if (p.getBoolean("ds4_20261201", false)) return;
-        try { com.thecarlauncher.util.ObdFuel.get(c).syncRange(410); } catch (Throwable ignored) { }
-        p.edit().putBoolean("ds4_20261201", true).apply();
+        // ran once on the owner's unit (figures read off the cluster); kept empty so nothing personal is in the code
     }
 
-    /** Cluster on 29.11.2026 11:22 after a fill-up: 100 000 km, range 680 km. Runs once. */
     public static void seedOwnerFigures2(Context c) {
-        android.content.SharedPreferences p = c.getSharedPreferences("seed", 0);
-        if (p.getBoolean("ds4_20261129", false)) return;
-        get(c).setOdometer(100000);
-        try { com.thecarlauncher.util.ObdFuel.get(c).resetAverages(); com.thecarlauncher.util.ObdFuel.get(c).syncRange(680); } catch (Throwable ignored) { }
-        p.edit().putBoolean("ds4_20261129", true).apply();
+        // ran once on the owner's unit (figures read off the cluster); kept empty so nothing personal is in the code
     }
 
     /** Oil service: logs it as done now and sets the next one 15 000 km / one year away. */
