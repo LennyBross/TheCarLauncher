@@ -204,7 +204,10 @@ function carPhoto(holder, o) {
   var front = a, cur = null, api = { az: 45 };
   // ¾ front and ¾ rear are real photographs (Wikimedia Commons, Vauxford, CC BY-SA 4.0); the rest are renders
   var REAL = { 45: 'real_front', 135: 'real_rear' };
-  function src(k) { return '3d/foto/' + (REAL[k] ? REAL[k] : 'c' + col + '_' + k) + '.webp'; }
+  var OWN = ownAngles();
+  // with the owner's photos: front ¾ for the front half, rear ¾ for the back, side for 90° / 270°
+  function ownFor(k) { if (!OWN.on || k === 'top') return ''; if ((k === 90 || k === 270) && OWN.yan) return OWN.yan; return (k > 90 && k < 270) ? (OWN.arka || OWN.on) : OWN.on; }
+  function src(k) { return ownFor(k) || '3d/foto/' + (REAL[k] ? REAL[k] : 'c' + col + '_' + k) + '.webp'; }
   // warm the cache with the neighbours so a swipe never waits
   function warm(k) { if (k === 'top' || o.realOnly) { if (o.realOnly) [45, 135].forEach(function (d) { var im = new Image(); im.src = src(d); }); return; } [45, -45].forEach(function (d) { var im = new Image(); im.src = src((k + d + 360) % 360); }); }
   api.show = function (az, instant) {
@@ -226,7 +229,10 @@ function carPhoto(holder, o) {
   };
   api.color = function (c) { if (c >= 0 && c < CAR_PHOTO_COLORS && c !== col) { col = c; var k = cur; cur = null; api.show(k === 'top' ? 'top' : api.az, true); } };
   // where the nose points on screen for the current angle: +1 right … −1 left
-  api.nose = function () { return REAL[cur] ? -0.75 : Math.sin(((Math.round(api.az / 45) * 45)) * Math.PI / 180); };
+  api.nose = function () {
+    if (OWN.on && cur !== 'top') { var u = ownFor(cur); return u === OWN.yan ? 1 : u === OWN.arka && OWN.arka ? 0.75 : -0.75; }
+    return REAL[cur] ? -0.75 : Math.sin(((Math.round(api.az / 45) * 45)) * Math.PI / 180);
+  };
   return api;
 }
 
@@ -308,11 +314,22 @@ function sharpRatio() {
   // 2880x1620, and its Mali GPU stalled the screen ~3 s (freeze reports on stock.html, 05.12).
   return Math.min(1.25, Math.max(1, d));
 }
-function use3D() { return true; }   // every theme shows the live 3D DS4; a photo only where WebGL fails
+// The owner's own photos (USB stick: MYDS/arac_on.png, arac_arka.png, arac_yan.png, already cut out):
+// when there is a front one, the themes show the photos and no 3D model.
+var _ownA = null;
+function ownAngles() {
+  if (_ownA) return _ownA;
+  _ownA = {};
+  ['on', 'arka', 'yan'].forEach(function (k) { var d = ''; try { d = call('carAngle', k) || ''; } catch (e) {} if (d) _ownA[k] = d; });
+  return _ownA;
+}
+function use3D() { return !ownAngles().on; }   // the live 3D DS4, unless the owner gave photos
 // ---- Home-screen picture of the car ----------------------------------------------------------------
 // 'front' = the real ¾ front photo; 'own' = the owner's own photo (from the USB stick: arac.jpg, or picked
 // in the gallery; kept only in the app's files). myds.carbg: 'cut' = background removed, 'keep' = as taken.
 function homeCarSrc() {
+  var oa = ownAngles();
+  if (oa.on && store('myds.carimg') !== 'front') return { src: oa.on, mode: 'own' };
   if (store('myds.carimg') === 'own') {
     var keep = store('myds.carbg') === 'keep', d = '';
     try { d = (keep ? call('carPhotoRaw') : call('carPhotoData')) || call('carPhotoData') || call('carPhotoRaw') || ''; } catch (e) {}

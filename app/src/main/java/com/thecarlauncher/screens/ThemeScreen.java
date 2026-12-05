@@ -1010,6 +1010,10 @@ public class ThemeScreen extends Screen {
         public String carPhotoRaw() { return com.thecarlauncher.util.OwnCarPhoto.rawData(act); }
         @JavascriptInterface
         public String carPhotoData() { return com.thecarlauncher.util.OwnCarPhoto.cutData(act); }
+
+        /** The owner's ready cut-out for one angle ("on", "arka", "yan"); "" when there is none. */
+        @JavascriptInterface
+        public String carAngle(String side) { return com.thecarlauncher.util.OwnCarPhoto.angleData(act, side); }
         @JavascriptInterface
         public boolean carPhotoSave(String dataUrl) { return com.thecarlauncher.util.OwnCarPhoto.save(act, dataUrl); }
         // ---- Müzik page: the play queue and the library as lists
