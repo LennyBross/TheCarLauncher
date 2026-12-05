@@ -53,6 +53,7 @@ public class ThemeScreen extends Screen {
 
     private final int theme;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private static boolean sCruiseEngaged;
     private WebView web;
     private boolean ready;
 
@@ -669,7 +670,10 @@ public class ThemeScreen extends Screen {
                 if (!Float.isNaN(arm)) {
                     boolean armed = arm > 0;
                     boolean set = !Float.isNaN(es) && es >= 30 && es < 254;
-                    boolean engaged = armed && set && v >= 40 && Math.abs(v - es) <= 3;
+                    // near the set speed only by chance in town: also needs the speed held (or already engaged)
+                    boolean engaged = armed && set && v >= 40 && Math.abs(v - es) <= 3
+                            && (com.thecarlauncher.util.CruiseGuess.on() || sCruiseEngaged);
+                    sCruiseEngaged = engaged;
                     o.put("cruiseArmed", armed);
                     o.put("cruiseOn", engaged);
                     o.remove("cruiseGuess");
