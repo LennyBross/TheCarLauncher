@@ -258,6 +258,8 @@ public class LinkService extends Service {
                     p.edit().putString("diag", all).putLong("diagAt", System.currentTimeMillis()).apply();
                 } else if ("trip".equals(t)) {
                     TripSave.piece(this, o.optString("name"), o.optInt("i"), o.optInt("n"), o.optString("d"));
+                } else if ("car".equals(t)) {
+                    CarPhoto.fromUnit(this, o.optString("png"));
                 } else if ("ctl".equals(t)) {
                     MediaWatch.control(o.optString("a"));
                 } else if ("hello".equals(t) && o.optString("code").length() == 4) {
