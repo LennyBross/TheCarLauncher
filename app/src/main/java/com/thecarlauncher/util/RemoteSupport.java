@@ -492,7 +492,7 @@ public final class RemoteSupport {
             String a = w.length > 1 ? w[1] : "";
             switch (w[0].toLowerCase(Locale.ROOT)) {
                 case "yardim": case "help":
-                    return "durum · donma [sil] · obd · obdiz · sinif <sınıf> · fmtest · elm <komut> · motor [ac|kapat|{json}] · ara · bagla <MAC> [le] · pin <PIN> · log [satır] [süzgeç] · sh <komut> · guncelle · yeniden";
+                    return "durum · donma [sil] · obd · obdiz · psa [son] · sinif <sınıf> · fmtest · elm <komut> · motor [ac|kapat|{json}] · ara · bagla <MAC> [le] · pin <PIN> · log [satır] [süzgeç] · sh <komut> · guncelle · yeniden";
                 case "durum": return state(c);
                 case "rapor": return report(c);
                 case "ses": return AudioReport.build(c);
@@ -502,6 +502,7 @@ public final class RemoteSupport {
                 case "suphe": { String l = SuspectTest.last(c); return a.trim().equals("son") && !l.isEmpty() ? l : SuspectTest.start(c, null) + (l.isEmpty() ? "" : "\n\nÖnceki sonuç:\n" + l); }
                 case "olaylar": return EventLog.tail(a.trim().isEmpty() ? 150 : Integer.parseInt(a.trim()));
                 case "donma": { String r = StallWatch.report(); if ("sil".equals(a)) { StallWatch.clear(); return "silindi"; } return r.isEmpty() ? "donma kaydı yok" : r; }
+                case "psa": return a.trim().equals("son") && !PsaDiag.last().isEmpty() ? PsaDiag.last() : PsaDiag.probe(c);
                 case "obd": { ObdHub h = ObdHub.get(); return h == null ? "ObdHub yok" : h.json().toString(2); }
                 case "ara": {
                     ObdHub h = ObdHub.get();

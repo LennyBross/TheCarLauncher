@@ -372,6 +372,7 @@ public final class PhoneLink {
             case "sesraporu": job = new Runnable() { public void run() { sendDiag(AudioReport.build(c)); } }; break;
             case "sentinelrapor": job = new Runnable() { public void run() { Sentinel s = Sentinel.get(); sendDiag(s == null ? "SENTINEL henüz başlamadı." : s.report()); } }; break;
             case "eqtest": job = new Runnable() { public void run() { final com.thecarlauncher.media.Tone t = com.thecarlauncher.media.Tone.get(c); t.probe(new Runnable() { public void run() { sendDiag("MYDS Hi-Fi · EQ testi\n\n" + t.diag()); } }); } }; break;
+            case "psatest": job = new Runnable() { public void run() { sendDiag(PsaDiag.probe(c)); } }; break;
             case "suphetesti": job = new Runnable() { public void run() { SuspectTest.start(c, new SuspectTest.Done() { public void accept(String r) { sendDiag(r); } }); } }; break;
             case "surusgonder": job = new Runnable() { public void run() { TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
             default: return false;

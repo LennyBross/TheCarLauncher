@@ -833,10 +833,15 @@ public final class Obd {
     public static String trace() { synchronized (TRACE) { StringBuilder b = new StringBuilder(); for (String t : TRACE) b.append(t).append('\n'); return b.toString(); } }
     /** Sends one command to the adapter between polls; the answer, or null after 8 s. */
     public static String raw(String c) throws InterruptedException {
+        // up to 4 s per command (an unanswered one waits its full time), plus the wait for the loop's turn
+        int n = c.split(";").length;
         rawResp = null; rawReq = c;
-        for (int i = 0; i < 80 && rawResp == null; i++) Thread.sleep(100);
+        for (int i = 0; i < 30 + n * 42 && rawResp == null; i++) Thread.sleep(100);
         return rawResp;
     }
+
+    /** The commands that put the adapter back on the engine's OBD address after a raw session. */
+    public static String restoreCmds() { return "ATFCSM0;" + obdHeader + ";ATAR;ATH0;ATCAF1"; }
     private static void rawTurn(InputStream in, OutputStream out) throws Exception {
         String q = rawReq;
         if (q == null) return;
