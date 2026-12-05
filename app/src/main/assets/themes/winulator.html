@@ -12,6 +12,8 @@
 *{margin:0;-webkit-tap-highlight-color:transparent}
 body{display:flex;flex-direction:column;height:100vh;padding:calc(var(--u)*12);gap:calc(var(--u)*10)}
 body.rm *{transition:none!important;animation:none!important}
+body.hc{--card:#000;--chip:#1a1a1a;--line:rgba(255,255,255,.55);--mut:#E0E0E0;--fg:#fff}
+body.hc.day{--card:#fff;--chip:#eee;--line:rgba(0,0,0,.6);--mut:#222;--fg:#000}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button{border:0;background:var(--chip);color:var(--fg);border-radius:calc(var(--r)*.6);min-height:calc(var(--u)*54);padding:0 calc(var(--u)*16);font-size:calc(var(--u)*17);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);text-transform:var(--case);letter-spacing:var(--ls)}
 button svg{width:calc(var(--u)*22);height:calc(var(--u)*22)}
@@ -76,6 +78,7 @@ body.edit .ed{display:flex}
 <script>
 (function () { document.body.classList.add('th' + (+(call('theme') || 14))); })();
 if (store('myds.rm') === '1') document.body.classList.add('rm');
+if (store('myds.hc') === '1') document.body.classList.add('hc');
 function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function has(v) { return typeof v === 'number' && isFinite(v); }
 function fx(v, d) { return has(v) ? Number(v).toFixed(d).replace('.', ',') : '—'; }
@@ -202,7 +205,7 @@ function tickSim(dt) {
   put('torque', sim.tq, 'sim'); put('power', hp(kW(sim.tq, sim.rpm)), 'sim'); put('throttle', sim.thr * 100, 'sim'); put('pedal', sim.thr * 100, 'sim');
   put('gear', sim.gear, 'sim');
   ['cool', 'iat', 'volt', 'maf', 'map', 'rail', 'inst', 'avg', 'trip', 'fuel', 'range', 'dtc', 'mil', 'link'].forEach(function (k) { put(k, undefined, 'yok'); });
-  if (sound.on && sound.harm && HS) { HS.rpm = sim.rpm; HS.load = sim.thr * 0.7 + sim.load * 0.3; }
+  if (sound.on && sound.harm && HS) { HS.rpm = sim.rpm; HS.load = sim.thr * 0.7 + sim.load * 0.3; HS.thr = sim.thr; HS.boost = engSel.boost ? sim.boost / engSel.boost : 0; HS.lab = SL.cur(); }
   else if (sound.on) { var now = Date.now(); if (!sound.at || now - sound.at > 50) { sound.at = now; call('motorPedal', sim.thr, sim.brake); } }
 }
 
@@ -315,7 +318,9 @@ var KIND = {
   labinfo: { name: 'Model bilgisi', sub: 'LAB · kaynaklar ve varsayımlar', size: 2, draw: drawLabInfo, envs: ['lab'] },
   diag: { name: 'Teşhis', sub: 'arıza kodları, hazırlık monitörleri', size: 3, draw: drawDiag, envs: ['drive'] },
   doctor: { name: 'Motor Doktoru', sub: 'canlı veride anormallik kuralları', size: 3, draw: drawDoctor, envs: ['drive'] },
-  replay: { name: 'Kayıt oynatıcı', sub: 'sürüş kayıtları · oynat, CSV', size: 2, draw: drawReplay, envs: ['lab'] }
+  replay: { name: 'Kayıt oynatıcı', sub: 'sürüş kayıtları · oynat, CSV', size: 2, draw: drawReplay, envs: ['lab'] },
+  soundlab: { name: 'Ses Laboratuvarı', sub: 'egzoz, turbo, efektler, profiller', size: 3, draw: drawSoundLab, envs: ['play'] },
+  prefs: { name: 'Birimler ve görünüm', sub: '°C/°F, km/s / mph, bar/psi, kontrast, hareket', size: 2, draw: drawPrefs }
 };
 var PRESETS = {
   drive: [
@@ -329,6 +334,7 @@ var PRESETS = {
   ],
   play: [
     ['Garaj', [['tacho', 3], ['pedal', 2], ['engines', 2], ['gearbox', 1], ['soundw', 1], ['boost', 2], ['power', 2]]],
+    ['Ses Laboratuvarı', [['soundlab', 3], ['tacho', 3], ['pedal', 2], ['engines', 2], ['soundw', 1], ['gearbox', 1]]],
     ['Sokak modifiye', [['tacho', 3], ['boost', 2], ['pedal', 2], ['soundw', 1], ['gearbox', 1], ['engines', 2]]],
     ['Dizel kamyon', [['tacho', 3], ['boost', 2], ['pedal', 2], ['power', 2], ['engines', 2], ['soundw', 1]]]
   ],
@@ -432,7 +438,7 @@ function drawTacho(c) {
   var gr = H0('gear'); if (has(gr.v)) { g.fillStyle = a; g.font = '800 ' + Math.round(R * 0.2) + 'px ' + css('--num'); g.fillText(gr.v === 0 ? 'N' : String(gr.v), cx, cy + R * 0.62); }
 }
 function drawDigital(p) { return function (c) {
-  var d = H0(p), m = META[p]; head(c, m[0], d.src);
+  var d0 = H0(p), cv = conv(p, d0.v), d = { v: cv[0], src: d0.src }, m = [META[p][0], cv[1], META[p][2]]; head(c, m[0], d.src);
   var b = c.el.querySelector('.body');
   if (!c.st.dig) { b.innerHTML = '<div style="text-align:center"><div class="big n"></div><div class="cap"></div></div>'; c.st.dig = b.querySelector('.big'); c.st.cap = b.querySelector('.cap'); }
   var txt = has(d.v) ? fx(d.v, m[2]) : '—';
@@ -443,7 +449,7 @@ function drawBar(p, lo, hi, warn) { return function (c) {
   var d = H0(p), m = META[p]; head(c, m[0], d.src);
   var C = canvasOf(c), g = C.g, y = C.h * 0.68, x0 = 6, x1 = C.w - 6;
   g.fillStyle = css('--fg'); g.font = css('--numStyle') + ' ' + css('--numW') + ' ' + Math.round(C.h * 0.42) + 'px ' + css('--num'); g.textBaseline = 'alphabetic';
-  g.fillText(has(d.v) ? fx(d.v, 0) + '°' : '—', x0, C.h * 0.48);
+  g.fillText(has(d.v) ? fx(conv(p, d.v)[0], 0) + (UNITS.temp === 'F' ? '°F' : '°') : '—', x0, C.h * 0.48);
   g.fillStyle = css('--chip'); g.fillRect(x0, y, x1 - x0, C.h * 0.12);
   if (has(d.v)) { var f = clamp((d.v - lo) / (hi - lo), 0, 1); g.fillStyle = d.v >= warn ? css('--bad') : d.v < (lo + (hi - lo) * 0.45) ? '#5B9BFF' : css('--ok'); g.fillRect(x0, y, (x1 - x0) * f, C.h * 0.12); }
   g.fillStyle = css('--mut'); g.font = '500 ' + Math.round(C.h * 0.1) + 'px ' + css('--font'); g.fillText(lo + '°', x0, C.h * 0.98); g.textAlign = 'right'; g.fillText(hi + '°', x1, C.h * 0.98); g.textAlign = 'left';
@@ -458,7 +464,7 @@ function drawVolt(c) {
   g.font = '600 ' + Math.round(C.h * 0.13) + 'px ' + css('--font'); g.fillText(st, 6, C.h * 0.8);
 }
 function drawValue(c) {
-  var p = c.w.p || 'load', d = H0(p), m = META[p] || [p, '', 0]; head(c, m[0], d.src);
+  var p = c.w.p || 'load', d0 = H0(p), m0 = META[p] || [p, '', 0], cv = conv(p, d0.v), d = { v: cv[0], src: d0.src }, m = [m0[0], cv[1], m0[2]]; head(c, m[0], d.src);
   var b = c.el.querySelector('.body');
   if (!c.st.v) { b.style.justifyContent = 'flex-start'; b.innerHTML = '<div class="big n" style="font-size:calc(var(--u)*48)"></div>'; c.st.v = b.firstChild; }
   var txt = has(d.v) ? fx(d.v, m[2]) + '<span class="unit">' + m[1] + '</span>' : (d.src === 'yok' ? '<span class="cap">bu araçta yok / gelmiyor</span>' : '—');
@@ -488,8 +494,8 @@ function drawBoost(c) {
   for (var k = 0; k < 7; k++) { g.rotate(Math.PI * 2 / 7); g.beginPath(); g.moveTo(R * 0.08, 0); g.quadraticCurveTo(R * 0.2, R * 0.08, R * 0.28, 0); g.stroke(); }
   g.restore();
   g.fillStyle = css('--fg'); g.textAlign = 'center'; g.font = css('--numStyle') + ' ' + css('--numW') + ' ' + Math.round(R * 0.36) + 'px ' + css('--num');
-  g.fillText(has(d.v) ? fx(d.v, 2) : '—', cx, cy + R * 0.42);
-  g.fillStyle = css('--mut'); g.font = '500 ' + Math.round(R * 0.13) + 'px ' + css('--font'); g.fillText('bar · 0–' + max + (env === 'drive' ? ' · ECU MAP − barometre' : ''), cx, cy + R * 0.62); g.textAlign = 'left';
+  var bc = conv('boost', d.v); g.fillText(has(d.v) ? fx(bc[0], UNITS.press === 'bar' ? 2 : 0) : '—', cx, cy + R * 0.42);
+  g.fillStyle = css('--mut'); g.font = '500 ' + Math.round(R * 0.13) + 'px ' + css('--font'); g.fillText(bc[1] + ' · 0–' + max + ' bar' + (env === 'drive' ? ' · ECU MAP − barometre' : ''), cx, cy + R * 0.62); g.textAlign = 'left';
 }
 function drawPower(c) {
   var t = H0('torque'), p = H0('power'); head(c, 'Güç ve tork', p.src);
@@ -583,6 +589,20 @@ function drawSound(c) {
   var t = on ? 'Sesi kapat' : 'Sesi aç'; if (c.st.s.textContent !== t) { c.st.s.textContent = t; c.st.s.classList.toggle('a', on); }
   c.st.cap.textContent = drive ? 'Aracın gerçek devrini takip eder (OBD). Sadece hoparlörden ses; araca bir şey gönderilmez.' : 'Sanal pedalla çalışır. Araçta değişen bir şey yok.';
 }
+// Sound Lab: exhaust / turbo / effects settings applied to the harmonic synth (virtual effects only)
+var SL = { live: null,
+  PRE: { 'OEM sessiz': { level: -6, bass: -2, mid: -2, treble: -6, turbo: 0, bov: 0, pops: 0, rasp: 0 },
+    'Spor egzoz': { level: 0, bass: 3, mid: 1, treble: 0, turbo: 0.5, bov: 0, pops: 0, rasp: 0.2 },
+    'Performans egzoz': { level: 2, bass: 4, mid: 3, treble: 2, turbo: 1, bov: 1, pops: 0, rasp: 0.4 },
+    'Düz boru esinli': { level: 3, bass: 2, mid: 4, treble: 6, turbo: 1, bov: 1, pops: 1, rasp: 1 },
+    'Derin bas': { level: 1, bass: 8, mid: 0, treble: -3, turbo: 0, bov: 0, pops: 0, rasp: 0 },
+    'Agresif modifiye': { level: 3, bass: 5, mid: 4, treble: 4, turbo: 1.5, bov: 1, pops: 1, rasp: 0.8 } },
+  all: function () { var u = {}; try { u = JSON.parse(store('wnl.sl') || '{}'); } catch (e) {} var o = {}; for (var k in SL.PRE) o[k] = SL.PRE[k]; for (var k2 in u) o[k2] = u[k2]; return o; },
+  name: function () { return store('wnl.slName') || 'Spor egzoz'; },
+  cur: function () { if (SL.live) return SL.live; var a = SL.all(); return a[SL.name()] || SL.PRE['Spor egzoz']; },
+  saveAs: function (n, p) { var u = {}; try { u = JSON.parse(store('wnl.sl') || '{}'); } catch (e) {} u[n] = p; store('wnl.sl', JSON.stringify(u)); store('wnl.slName', n); },
+  del: function (n) { var u = {}; try { u = JSON.parse(store('wnl.sl') || '{}'); } catch (e) {} delete u[n]; store('wnl.sl', JSON.stringify(u)); store('wnl.slName', 'Spor egzoz'); }
+};
 var HS = null;   // harmonic synth
 function harmTables() { if (!harmTables.t) { try { var x = new XMLHttpRequest(); x.open('GET', 'winulator-orders.json', false); x.send(); harmTables.t = JSON.parse(x.responseText); } catch (e) { harmTables.t = null; } } return harmTables.t; }
 function HarmSynth(tab) {
@@ -592,20 +612,31 @@ function HarmSynth(tab) {
   var bands = T.bands.map(function (b) { var f0 = Math.sqrt(b[0] * Math.min(b[1], sr / 2.3)), q = f0 / (Math.min(b[1], sr / 2.3) - b[0]), w = 2 * Math.PI * f0 / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al;
     return { b0: al / a0, b2: -al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0, lvl: 0, cur: 0 }; });
   function lerp(row, r) { if (r <= R[0]) return row[0]; for (var i = 1; i < R.length; i++) if (r <= R[i]) { var t = (r - R[i - 1]) / (R[i] - R[i - 1]); return row[i - 1] + (row[i] - row[i - 1]) * t; } return row[row.length - 1]; }
-  var gain = 0, norm = 1;
+  var gain = 0, norm = 1, tw = 0, twPh = 0, bov = 0, pop = 0, lastThr = 0;
+  this.lab = SL.cur();
   (function () { var m = 0; ['load', 'coast'].forEach(function (k) { E[k].orders.forEach(function (row) { row.forEach(function (v) { if (v > m) m = v; }); }); }); norm = 0.22 / (m || 1); })();
   var node = ctx.createScriptProcessor(2048, 0, 1);
   this.rpm = 800; this.load = 0; this.on = true; var self = this;
   node.onaudioprocess = function (ev) {
     var out = ev.outputBuffer.getChannelData(0), n = out.length, r = Math.max(300, self.rpm), l = clamp(self.load, 0, 1), f1 = r / 60;
-    for (var k = 0; k < nO; k++) amp[k] = (lerp(E.coast.orders[k], r) * (1 - l) + lerp(E.load.orders[k], r) * l) * norm * (O[k] * f1 < sr / 2.3 ? 1 : 0);
-    bands.forEach(function (b, k) { b.lvl = (lerp(E.coast.noise[k], r) * (1 - l) + lerp(E.load.noise[k], r) * l) * norm * 2.2; });
+    var L = self.lab, vol = Math.pow(10, (L.level || 0) / 20);
+    for (var k = 0; k < nO; k++) { var o = O[k], db = o <= 1.5 ? L.bass : o <= 4 ? L.mid : L.treble;
+      amp[k] = (lerp(E.coast.orders[k], r) * (1 - l) + lerp(E.load.orders[k], r) * l) * norm * vol * Math.pow(10, db / 20) * (O[k] * f1 < sr / 2.3 ? 1 : 0); }
+    var thr = self.thr || 0, boostN = self.boost || 0;
+    if (L.bov && lastThr > 0.6 && thr < 0.2 && boostN > 0.4) bov = 1;
+    if (L.pops && lastThr > 0.5 && thr < 0.1 && r > 3000) pop = 1;
+    lastThr = thr;
+    bands.forEach(function (b, k) { b.lvl = (lerp(E.coast.noise[k], r) * (1 - l) + lerp(E.load.noise[k], r) * l) * norm * 2.2 * vol * Math.pow(10, (k < 2 ? L.bass * 0.5 : L.treble) / 20) * (1 + (L.rasp || 0) * (k >= 2 ? 1.5 : 0)); });
+    var twTarget = L.turbo ? boostN * 0.05 * L.turbo : 0, twF = 2500 + boostN * 5000;
     var target = self.on ? 1 : 0;
     for (var i = 0; i < n; i++) {
       gain += (target - gain) * 0.0005;
       var s = 0;
       for (var k = 0; k < nO; k++) { cur[k] += (amp[k] - cur[k]) * 0.002; ph[k] += 2 * Math.PI * O[k] * f1 / sr; if (ph[k] > 6.283185307) ph[k] -= 6.283185307; s += cur[k] * Math.sin(ph[k]); }
       for (var j = 0; j < bands.length; j++) { var b = bands[j], x = Math.random() * 2 - 1, y = b.b0 * x + b.b2 * b.x2 - b.a1 * b.y1 - b.a2 * b.y2; b.x2 = b.x1; b.x1 = x; b.y2 = b.y1; b.y1 = y; b.cur += (b.lvl - b.cur) * 0.002; s += y * b.cur; }
+      tw += (twTarget - tw) * 0.0008; twPh += 2 * Math.PI * twF / sr; if (twPh > 6.283185307) twPh -= 6.283185307; s += tw * Math.sin(twPh);
+      if (bov > 0.001) { s += (Math.random() * 2 - 1) * bov * 0.12; bov *= 0.99985; }
+      if (pop > 0.001) { if (Math.random() < 0.0009) s += (Math.random() < 0.5 ? -1 : 1) * 0.6 * pop; pop *= 0.99996; }
       out[i] = Math.max(-1, Math.min(1, s * gain));
     }
   };
@@ -718,12 +749,57 @@ function drawReplay(c) {
   var st = b.querySelector('.st'); if (REP.rows && !/telefon|hazır|seç|bulunamadı/.test(st.textContent)) st.textContent = 'KAYIT · ' + REP.name + ' · ' + Math.floor(REP.i / 60) + ':' + ('0' + REP.i % 60).slice(-2) + ' / ' + Math.floor(REP.rows.length / 60) + ' dk' + (REP.play ? ' · oynatılıyor' : ' · durdu');
 }
 
+function drawSoundLab(c) {
+  head(c, 'Ses Laboratuvarı · ' + SL.name(), 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.b) {
+    c.st.b = 1; b.style.alignItems = 'flex-start';
+    var P = SL.cur(), names = Object.keys(SL.all());
+    b.innerHTML = '<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*10)"><div class="list" style="max-height:calc(var(--u)*230)">' +
+      names.map(function (n) { return '<button data-p="' + esc(n) + '" class="' + (n === SL.name() ? 'on' : '') + '"><span>' + esc(n) + '</span></button>'; }).join('') + '</div><div>' +
+      [['level', 'Ses şiddeti (dB)', -12, 6, 1], ['bass', 'Bas (dB)', -10, 10, 1], ['mid', 'Orta (dB)', -10, 10, 1], ['treble', 'Tiz (dB)', -10, 10, 1], ['rasp', 'Hırıltı', 0, 1, 0.1], ['turbo', 'Turbo ıslığı', 0, 2, 0.1]]
+        .map(function (x) { return '<label class="sl"><span>' + x[1] + ': <b data-o="' + x[0] + '">' + P[x[0]] + '</b></span><input type="range" min="' + x[2] + '" max="' + x[3] + '" step="' + x[4] + '" value="' + P[x[0]] + '" data-k="' + x[0] + '"></label>'; }).join('') +
+      '<div class="row"><button data-t="bov" class="' + (P.bov ? 'a' : '') + '">Turbo tahliye (BOV)</button><button data-t="pops" class="' + (P.pops ? 'a' : '') + '">Patlamalar</button></div>' +
+      '<div class="row" style="margin-top:calc(var(--u)*6)"><button data-x="save">Profil olarak kaydet</button><button data-x="del">Sil</button></div><div class="cap">Sanal efektlerdir, araçta karşılığı yoktur. Veri motorlarında çalışır.</div></div></div>';
+    var cur = JSON.parse(JSON.stringify(P));
+    function apply() { if (HS) HS.lab = cur; }
+    b.querySelectorAll('[data-p]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); store('wnl.slName', x.dataset.p); c.st.b = 0; }; });
+    b.querySelectorAll('input').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); }; x.oninput = function () { cur[x.dataset.k] = +x.value; b.querySelector('[data-o=' + x.dataset.k + ']').textContent = x.value; apply(); SL.live = cur; }; });
+    b.querySelectorAll('[data-t]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); cur[x.dataset.t] = cur[x.dataset.t] ? 0 : 1; x.classList.toggle('a', !!cur[x.dataset.t]); apply(); SL.live = cur; }; });
+    b.querySelector('[data-x=save]').onclick = function (ev) { ev.stopPropagation(); var u = {}; try { u = JSON.parse(store('wnl.sl') || '{}'); } catch (e2) {} var n = 'Profilim ' + (Object.keys(u).length + 1); SL.saveAs(n, cur); c.st.b = 0; };
+    b.querySelector('[data-x=del]').onclick = function (ev) { ev.stopPropagation(); if (SL.PRE[SL.name()]) return; SL.del(SL.name()); c.st.b = 0; };
+    SL.live = null;
+  }
+  if (!c.st.b) { b.innerHTML = ''; }
+}
+// units and look (stored on the unit)
+var UNITS = { temp: store('wnl.uT') || 'C', speed: store('wnl.uS') || 'kmh', press: store('wnl.uP') || 'bar' };
+function conv(p, v) {
+  if (!has(v)) return [v, (META[p] || [])[1]];
+  if ((p === 'cool' || p === 'iat') && UNITS.temp === 'F') return [v * 9 / 5 + 32, '°F'];
+  if (p === 'speed' && UNITS.speed === 'mph') return [v / 1.609344, 'mph'];
+  if (p === 'boost' && UNITS.press === 'psi') return [v * 14.5038, 'psi'];
+  if (p === 'boost' && UNITS.press === 'kPa') return [v * 100, 'kPa'];
+  if (p === 'rail' && UNITS.press === 'psi') return [v * 14.5038, 'psi'];
+  return [v, (META[p] || [])[1]];
+}
+function drawPrefs(c) {
+  head(c, 'Birimler ve görünüm', 'hesap');
+  var b = c.el.querySelector('.body');
+  if (c.st.b) return; c.st.b = 1; b.style.alignItems = 'flex-start';
+  function grp(key, label, opts) { return '<div class="cap">' + label + '</div><div class="row">' + opts.map(function (o) { return '<button data-u="' + key + '" data-v="' + o[0] + '" class="' + (UNITS[key] === o[0] ? 'a' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+  b.innerHTML = '<div style="width:100%;display:flex;flex-direction:column;gap:calc(var(--u)*6)">' + grp('temp', 'Sıcaklık', [['C', '°C'], ['F', '°F']]) + grp('speed', 'Hız', [['kmh', 'km/s'], ['mph', 'mph']]) + grp('press', 'Basınç', [['bar', 'bar'], ['psi', 'psi'], ['kPa', 'kPa']]) +
+    '<div class="row"><button data-o="hc" class="' + (document.body.classList.contains('hc') ? 'a' : '') + '">Yüksek kontrast</button><button data-o="rm" class="' + (document.body.classList.contains('rm') ? 'a' : '') + '">Az hareket</button></div></div>';
+  b.querySelectorAll('[data-u]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); UNITS[x.dataset.u] = x.dataset.v; store({ temp: 'wnl.uT', speed: 'wnl.uS', press: 'wnl.uP' }[x.dataset.u], x.dataset.v); c.st.b = 0; build(); }; });
+  b.querySelectorAll('[data-o]').forEach(function (x) { x.onclick = function (ev) { ev.stopPropagation(); var on = !document.body.classList.contains(x.dataset.o); document.body.classList.toggle(x.dataset.o, on); store(x.dataset.o === 'hc' ? 'myds.hc' : 'myds.rm', on ? '1' : '0'); c.st.b = 0; build(); }; });
+}
+
 // ============ LOOP ============
 var lastT = performance.now(), frame = 0;
 function loop(now) {
   var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; frame++;
   if (env === 'drive') { if (frame % 6 === 0) tickDrive(); } else if (!(env === 'lab' && REP.rows && tickReplay(dt))) tickSim(dt);
-  cards.forEach(function (c) { try { if ((env === 'drive' && frame % 6 !== 0 && c.w.k !== 'boost') || ((c.w.k === 'diag' || c.w.k === 'doctor' || c.w.k === 'replay') && frame % 30 !== 0)) return; c.K.draw(c); } catch (e) {} });
+  cards.forEach(function (c) { try { if ((env === 'drive' && frame % 6 !== 0 && c.w.k !== 'boost') || ((c.w.k === 'diag' || c.w.k === 'doctor' || c.w.k === 'replay' || c.w.k === 'soundlab' || c.w.k === 'prefs') && frame % 30 !== 0)) return; c.K.draw(c); } catch (e) {} });
   requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange', function () { if (document.hidden) soundOff(); });
