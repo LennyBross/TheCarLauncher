@@ -261,6 +261,18 @@ body.t4 nav button.on{box-shadow:var(--glow)}
       <div><b class="num" id="svc">—</b><span class="lbl">Servise kalan km</span></div>
     </div>
   </div>
+  <!-- the engine ECU's own records (PSA KWP via the unit's OBD): shown only when they come -->
+  <div class="card" id="ecuC" style="display:none">
+    <div class="lbl" style="margin-bottom:10px">Motor beyninden</div>
+    <div class="grid2">
+      <div class="kv"><div><b class="num" id="eTb">—</b><span class="lbl" id="eTbL">Turbo bar</span></div></div>
+      <div class="kv"><div><b class="num" id="eCr">—</b><span class="lbl" id="eCrL">Hız sabitleyici</span></div></div>
+      <div class="kv"><div><b class="num" id="eSoot">—</b><span class="lbl" id="eSootL">DPF is g/l</span></div></div>
+      <div class="kv"><div><b class="num" id="eAsh">—</b><span class="lbl" id="eAshL">DPF kül %</span></div></div>
+      <div class="kv"><div><b class="num" id="eAdd">—</b><span class="lbl">Eolys katkı mL</span></div></div>
+      <div class="kv"><div><b class="num" id="eAc">—</b><span class="lbl">Klima gazı bar</span></div></div>
+    </div>
+  </div>
 </section>
 
 <!-- ===================== MÜZİK ===================== -->
@@ -430,6 +442,12 @@ function tachBase(){
 function carShow(){var d='';try{d=Car.carPhoto()||''}catch(e){}$('carImg').style.display=d?'':'none';$('carPick').style.display=d?'none':'';if(d&&$('carImg').src!==d)$('carImg').src=d}
 carShow();setInterval(carShow,5000);
 $('carImg').onclick=function(){Car.pickCar()};
+function ecuShow(s){var f=s.dpf||{},any=s.boostReal!==undefined||s.dpf||s.cruiseSrc==='engine'||s.acBar!==undefined;$('ecuC').style.display=any?'':'none';if(!any)return;
+  $('eTb').textContent=s.boostReal!==undefined?n(s.boostReal,2):'—';$('eTbL').textContent='Turbo bar'+(s.boostSet!==undefined?' · istenen '+n(s.boostSet,2):'');
+  var c=s.cruiseOn?'Sabitleyici':s.limitOn?'Limitör':'Kapalı';$('eCr').textContent=(s.cruiseOn||s.limitOn)&&s.cruiseSet?s.cruiseSet:'—';$('eCrL').textContent=c+((s.cruiseOn||s.limitOn)&&s.cruiseSet?' km/s':'');
+  $('eSoot').textContent=f.soot!==undefined?n(f.soot,2):'—';$('eSootL').textContent='DPF is g/l'+(f.regen?' · temizleniyor':f.sinceKm!==undefined?' · '+k(f.sinceKm)+' km önce temizlendi':'');
+  $('eAsh').textContent=f.ash!==undefined?f.ash:'—';$('eAshL').textContent='DPF kül %'+(f.leftKm!==undefined?' · değişime '+k(f.leftKm)+' km':'');
+  $('eAdd').textContent=f.addMl!==undefined?f.addMl:'—';$('eAc').textContent=s.acBar!==undefined?n(s.acBar,1):'—'}
 window.car={update:function(s){
   if(s.theme!==undefined&&s.theme!==cur){cur=s.theme;document.body.className=(document.body.className.replace(/\bt\d+\b/g,'')+' t'+cur).trim();
     if(cur===4&&s.panelHue)document.documentElement.style.setProperty('--vfd',s.panelHue);
@@ -443,6 +461,7 @@ window.car={update:function(s){
 
   $('range').textContent=k(s.range);$('avg').textContent=n(s.avg100>0?s.avg100:s.avgL100,1);$('inst').textContent=n(s.inst,1);
   var tank=s.tank>0?s.tank:60;$('fuel').textContent=s.fuelLeft>=0?n(s.fuelLeft,1)+' L':'—';$('fuelI').style.width=(s.fuelLeft>=0?Math.min(100,s.fuelLeft/tank*100):0)+'%';
+  ecuShow(s);
   $('cool').textContent=k(s.coolant);$('volt').textContent=n(s.batV>0?s.batV:s.batt,1);
   $('out').textContent=n(s.outdoor!==undefined?s.outdoor:s.temp,0);$('odo').textContent=k(s.odo);
   var left=s.oilKm!==undefined&&s.odo>0?s.oilKm-s.odo:-1;$('svc').textContent=k(left);
