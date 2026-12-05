@@ -71,7 +71,7 @@ body.playing .ctl #play{animation:pulse 2.4s ease-out infinite}
 body.day .ctl #play{background:#1565C0;color:#fff}
 .ctl #play svg{width:8vh;height:8vh}
 /* six destinations, icon + word, each ≥ 76 dp */
-.dock{display:grid;grid-template-columns:repeat(7,1fr);gap:2.4vh}
+.dock{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1.8vh}
 .dock button{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border-radius:var(--r);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 .3vh 0 rgba(255,255,255,.14),0 1vh 2.4vh rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh;min-width:0}
 .dock svg{width:7.2vh;height:7.2vh}
 .dock span{font-size:var(--t2);font-weight:600;white-space:nowrap}
@@ -110,7 +110,7 @@ body.day .dock button{background:linear-gradient(180deg,#FFFFFF,#F1F1F1);box-sha
 <script>
 var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
     PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>';
-var DOCK = [['nav', 'Harita', 'split'], ['music', 'Müzik', 'music'], ['radio', 'Radyo', 'radio'], ['phone', 'Telefon', 'phone'], ['aa', 'Android Auto', 'aa'], ['eq', 'Hi-Fi', 'eq'], ['settings', 'Ayarlar', 'settings']];
+var DOCK = [['nav', 'Harita', 'split'], ['music', 'Müzik', 'music'], ['radio', 'Radyo', 'radio'], ['phone', 'Telefon', 'phone'], ['aa', 'Android Auto', 'aa'], ['eq', 'Hi-Fi', 'eq'], ['gauge', 'Sade', 'minimal'], ['settings', 'Ayarlar', 'settings']];
 DOCK.forEach(function (d) {
   var b = document.createElement('button'); b.className = 'key go'; b.setAttribute('aria-label', d[1]);
   b.innerHTML = icon(d[0], 'li') + '<span>' + d[1] + '</span><i class="live"></i>'; b.dataset.k = d[0]; b.classList.add('glass');

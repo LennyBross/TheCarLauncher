@@ -113,11 +113,11 @@ var MYDS_FONTS = { 'Roboto': 'Roboto.ttf', 'Montserrat': null, 'Open Sans': 'Ope
   } catch (e) {}
 })();
 
-// DS Live and Panel 80: every page takes the home theme's look too (colours, day / night, font)
+// 80'digi (Panel): every page takes the home theme's look too (colours, day / night, font)
 (function () {
   try {
     if (!(window.Car && Car.theme)) return;
-    var t = Car.theme(), k = t === 9 ? ['lv', 'live.css', /live\.html/] : t === 4 ? ['p80', 'p80.css', /panel\.html/] : null;
+    var t = Car.theme(), k = t === 4 ? ['p80', 'p80.css', /panel\.html/] : null;
     if (!k || k[2].test(location.pathname) || document.getElementById(k[0] + 'css')) return;
     document.documentElement.classList.add(k[0]);
     var l = document.createElement('link'); l.id = k[0] + 'css'; l.rel = 'stylesheet'; l.href = k[1];
@@ -128,7 +128,7 @@ var MYDS_FONTS = { 'Roboto': 'Roboto.ttf', 'Montserrat': null, 'Open Sans': 'Ope
 // DS4+: every page takes the noir look (grained black, frosted glass, white light).
 (function () {
   try {
-    if (window.Car && Car.theme && (Car.theme() === 7 || Car.theme() === 10) && !document.getElementById('noircss') && !/denon\.html/.test(location.pathname)) {
+    if (window.Car && Car.theme && Car.theme() === 7 && !document.getElementById('noircss')) {
       document.documentElement.classList.add('noir');
       var l = document.createElement('link'); l.id = 'noircss'; l.rel = 'stylesheet'; l.href = 'noir.css';
       (document.head || document.documentElement).appendChild(l);
