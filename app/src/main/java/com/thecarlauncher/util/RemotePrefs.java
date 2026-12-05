@@ -16,7 +16,7 @@ public final class RemotePrefs {
     // {key, kind (b = on/off, i = number, s = choice), default, label, group, extra (min,max or a|A;b|B)}
     static final String[][] ITEMS = {
         {NightDim.P_ON, "b", "false", "Gece karartma", "Ekran", ""},
-        {NightDim.P_LEVEL, "i", "40", "Karartma oranı (%)", "Ekran", "10,80"},
+        {NightDim.P_LEVEL, "i", "40", "Karartma oranı (%)", "Ekran", "10,55"},
         {Prefs.IMMERSIVE, "b", "false", "Tam ekran (Android çubuklarını gizle)", "Ekran", "restart"},
         {EdgePanel.P_ON, "b", "true", "Kenar paneli", "Ekran", ""},
         {Prefs.UNITS, "s", "kmh", "Hız birimi", "Sürüş", "kmh|km/s;mph|mph"},

@@ -473,7 +473,7 @@ public class ThemeScreen extends Screen {
         o.put("tank", CarData.get(act).tank());
         o.put("carPhotoV", com.thecarlauncher.util.OwnCarPhoto.version(act));
         if (com.thecarlauncher.util.PhoneLink.connected()) o.put("prefs", com.thecarlauncher.util.RemotePrefs.json(act));
-        o.put("bright", NightDim.on(act) ? Math.max(10, 100 - Math.round(NightDim.level(act) / 0.8f)) : 100);
+        o.put("bright", NightDim.on(act) ? Math.max(10, 100 - Math.round(NightDim.level(act) / 0.6f)) : 100);
         double range = CarData.get(act).range();
         if (range > 0) o.put("range", range);
         o.put("tripKm", com.thecarlauncher.nav.TripComputer.get(act).movingKm());
@@ -1466,7 +1466,7 @@ public class ThemeScreen extends Screen {
                     if (pct >= 95) {
                         NightDim.setOn(act, false);
                     } else {
-                        NightDim.setLevel(act, Math.round((100 - pct) * 0.8f));
+                        NightDim.setLevel(act, Math.round((100 - pct) * 0.6f));
                         if (!NightDim.on(act)) NightDim.setOn(act, true);
                     }
                 }
@@ -1475,7 +1475,7 @@ public class ThemeScreen extends Screen {
 
         @JavascriptInterface
         public int brightness() {
-            return NightDim.on(act) ? Math.max(10, 100 - Math.round(NightDim.level(act) / 0.8f)) : 100;
+            return NightDim.on(act) ? Math.max(10, 100 - Math.round(NightDim.level(act) / 0.6f)) : 100;
         }
 
         @JavascriptInterface
