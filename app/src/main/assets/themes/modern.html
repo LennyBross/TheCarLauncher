@@ -29,8 +29,15 @@ body.nomap{background:#16181C}
 body.nomap.day{background:#ECEBE7}
 #bg{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;color:var(--a)}
 body.nomap #bg{display:block}
-#bg path{fill:none;stroke:currentColor;stroke-width:1.4;opacity:.10}
-body.day #bg path{opacity:.16}
+#bg .sd path{fill:none;stroke:var(--fg);stroke-width:1;opacity:.05}
+#bg .av{fill:none;stroke:var(--fg);stroke-width:7;opacity:.07;stroke-linecap:round}
+#bg .bl rect{fill:var(--fg);opacity:.025}
+#bg .rv{fill:none;stroke:#3C6E9E;stroke-width:34;opacity:.12;stroke-linecap:round}
+#bg .rt{fill:none;stroke:currentColor;stroke-width:6;stroke-linecap:round;opacity:.55}
+#bg .rtg{stroke-width:22;opacity:.10}
+#bg .pk{fill:currentColor}#bg .pk2{fill:currentColor;opacity:.15}
+#bg .dst{fill:none;stroke:currentColor;stroke-width:4;opacity:.6}
+body.day #bg .sd path{opacity:.08}body.day #bg .av{opacity:.10}body.day #bg .bl rect{opacity:.05}
 #hint.tap{font-size:calc(var(--u)*16);opacity:.55;transition:opacity 1.2s}
 #hint.tap.gone{opacity:0}
 svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
@@ -38,9 +45,11 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
   text-shadow:var(--sh)}
 
 /* top bar */
-#top{left:var(--g);right:var(--g);top:var(--g);height:calc(var(--u)*83);display:flex;align-items:center;padding:0 calc(var(--u)*30)}
-.c{display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*22);border-left:2px solid var(--line);height:calc(var(--u)*46);white-space:nowrap}
-.c:first-child{border:0;padding-left:0}
+#top{left:var(--g);right:var(--g);top:var(--g);height:calc(var(--u)*94);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:calc(var(--u)*10);gap:calc(var(--u)*10)}
+.c{display:flex;align-items:baseline;justify-content:center;gap:calc(var(--u)*7);height:100%;padding-top:calc(var(--u)*14);white-space:nowrap;position:relative;overflow:hidden}
+.c+.c::before{content:'';position:absolute;left:calc(var(--u)*-5);top:22%;bottom:22%;width:2px;background:var(--line)}
+.c .v{font-size:calc(var(--u)*40)}
+.c .un{align-self:auto;padding:0}
 .v{font-size:calc(var(--u)*42);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .un{font-size:calc(var(--u)*16);color:var(--mut);font-weight:400;align-self:flex-end;padding-bottom:calc(var(--u)*7)}
 #clk,#dt{color:var(--clk)}
@@ -103,28 +112,15 @@ body.mapoff #mapOnB{display:inline-block}
 </style>
 </head>
 <body data-acc="beyaz">
-<svg id="bg" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-  <path d="M-50 640C180 560 330 700 560 620S930 470 1150 540 1480 650 1660 560"/>
-  <path d="M-50 690C190 610 340 760 580 670S950 520 1170 590 1490 710 1660 620"/>
-  <path d="M-50 740C200 660 360 810 600 720S970 570 1190 640 1500 760 1660 680"/>
-  <path d="M-50 590C170 510 320 640 540 570S910 420 1130 490 1470 590 1660 500"/>
-  <path d="M-50 260C160 200 300 330 520 270S880 120 1100 190 1450 300 1660 220"/>
-  <path d="M-50 210C150 150 290 270 500 220S860 70 1080 140 1440 240 1660 160"/>
-  <path d="M-50 310C170 250 310 390 540 320S900 170 1120 240 1460 360 1660 280"/>
-  <path d="M640 450c0-60 70-100 150-100s150 40 150 100-70 95-150 95-150-35-150-95z"/>
-  <path d="M590 450c0-90 95-150 200-150s200 60 200 150-95 140-200 140-200-50-200-140z"/>
-  <path d="M540 450c0-120 120-200 250-200s250 80 250 200-120 185-250 185-250-65-250-185z"/>
-</svg>
+<svg id="bg" aria-hidden="true" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><g class="bl"><rect x="483" y="310" width="53" height="55" rx="6"/><rect x="980" y="158" width="51" height="34" rx="6"/><rect x="40" y="411" width="110" height="48" rx="6"/><rect x="120" y="227" width="106" height="64" rx="6"/><rect x="737" y="283" width="62" height="36" rx="6"/><rect x="536" y="219" width="43" height="46" rx="6"/><rect x="556" y="198" width="61" height="49" rx="6"/><rect x="593" y="642" width="87" height="35" rx="6"/><rect x="1240" y="345" width="89" height="62" rx="6"/><rect x="509" y="182" width="71" height="60" rx="6"/><rect x="573" y="91" width="110" height="49" rx="6"/><rect x="14" y="298" width="79" height="62" rx="6"/><rect x="399" y="423" width="94" height="68" rx="6"/><rect x="590" y="441" width="97" height="40" rx="6"/><rect x="477" y="312" width="73" height="32" rx="6"/><rect x="166" y="47" width="99" height="70" rx="6"/><rect x="574" y="531" width="108" height="60" rx="6"/><rect x="1435" y="351" width="58" height="42" rx="6"/><rect x="136" y="422" width="65" height="70" rx="6"/><rect x="1295" y="451" width="75" height="41" rx="6"/><rect x="728" y="446" width="81" height="70" rx="6"/><rect x="1143" y="203" width="81" height="36" rx="6"/><rect x="126" y="725" width="69" height="47" rx="6"/><rect x="1192" y="630" width="70" height="37" rx="6"/><rect x="678" y="181" width="77" height="59" rx="6"/><rect x="52" y="43" width="85" height="35" rx="6"/></g><path class="rv" d="M-40 820 C260 760 420 840 640 780 S1000 640 1240 700 1520 820 1660 780"/><g class="sd"><path d="M-160 -40 L-20 960 M-80 -40 L60 960 M0 -40 L140 960 M80 -40 L220 960 M160 -40 L300 960 M240 -40 L380 960 M320 -40 L460 960 M400 -40 L540 960 M480 -40 L620 960 M560 -40 L700 960 M640 -40 L780 960 M720 -40 L860 960 M800 -40 L940 960 M880 -40 L1020 960 M960 -40 L1100 960 M1040 -40 L1180 960 M1120 -40 L1260 960 M1200 -40 L1340 960 M1280 -40 L1420 960 M1360 -40 L1500 960 M1440 -40 L1580 960 M1520 -40 L1660 960 M1600 -40 L1740 960 M1680 -40 L1820 960 M-40 -80 L1660 -200 M-40 0 L1660 -120 M-40 80 L1660 -40 M-40 160 L1660 40 M-40 240 L1660 120 M-40 320 L1660 200 M-40 400 L1660 280 M-40 480 L1660 360 M-40 560 L1660 440 M-40 640 L1660 520 M-40 720 L1660 600 M-40 800 L1660 680 M-40 880 L1660 760 M-40 960 L1660 840"/></g><g><path class="av" d="M-40 700 C300 640 520 560 820 520 S1300 430 1660 380"/><path class="av" d="M200 -40 C260 200 300 420 380 640 S470 900 500 960"/><path class="av" d="M1080 -40 C1040 220 1010 470 1060 700 S1140 900 1160 960"/><path class="av" d="M-40 260 C400 300 800 280 1200 220 S1500 200 1660 190"/></g><path class="rt rtg" d="M330 560 C360 520 470 545 560 538 S760 500 900 470 1040 440 1050 380 1060 290 1120 240"/><path class="rt" d="M330 560 C360 520 470 545 560 538 S760 500 900 470 1040 440 1050 380 1060 290 1120 240"/><circle class="pk2" cx="330" cy="560" r="26"/><circle class="pk" cx="330" cy="560" r="10"/><circle class="dst" cx="1120" cy="240" r="9"/></svg>
 <div id="hint"><span id="hintT">Canlı harita için Google anahtarı ve Google Play Hizmetleri gerekli</span>
   <div id="mapOnB" style="display:none;margin-top:calc(var(--u)*18);padding:calc(var(--u)*16) calc(var(--u)*28);border-radius:calc(var(--u)*18);background:var(--a);color:var(--aFg);font-weight:700;pointer-events:auto">Canlı haritayı tekrar aç</div></div>
 
 <div class="card" id="top">
-  <div class="c" id="clkC"><span class="v" id="clk">--:--</span><span class="un" id="dt"></span></div>
-  <div class="c"><span class="v" id="spd">—</span><span class="un">km/s</span></div>
-  <div class="c" id="crC" style="display:none"><span class="cr" id="crI"></span><span class="v" id="crV"></span><span class="un">km/s</span></div>
-  <div class="c"><span class="v" id="rng">—</span><span class="un">km menzil</span></div>
+  <div class="c" id="clkC"><span class="v" id="clk">--:--</span></div>
+  <div class="c"><span class="v" id="spd">—</span><span class="un" id="spdU">km/s</span><span class="cr" id="crI" style="display:none"></span></div>
+  <div class="c"><span class="v" id="rng">—</span><span class="un">km</span></div>
   <div class="c"><span class="v" id="avg">—</span><span class="un">L/100</span></div>
-  <div class="sp"></div>
   <div class="c"><span class="v" id="out">—</span><span class="un">dış</span></div>
   <div class="c"><span class="v" id="mot">—</span><span class="un">motor</span></div>
 </div>
@@ -150,9 +146,10 @@ body.mapoff #mapOnB{display:inline-block}
 </div>
 
 <div class="card" id="dock">
-  <div class="t on" data-o="map"><svg viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></svg>Harita</div>
+  <div class="t" data-o="map" id="mapB"><svg viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></svg>Harita</div>
   <div class="t" data-o="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Müzik</div>
   <div class="t" data-o="phone"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Telefon</div>
+  <div class="t" data-o="apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Uygulamalar</div>
   <div class="t" data-o="vehicle"><svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6v3H3zM7 18v2M17 18v2"/></svg>Araç</div>
   <div class="t" data-o="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ayarlar</div>
 </div>
@@ -169,10 +166,7 @@ $('sw').onclick = function (e) { var k = e.target.dataset && e.target.dataset.k;
 $('clkC').onclick = function () { $('pal').classList.toggle('on'); sendRects(); };
 
 if (call('hasLiveMap') === false) document.body.classList.add('nomap');
-if (call('mapAvail') === true) {
-  $('hint').classList.add('tap'); $('hintT').textContent = 'Harita için boş alana dokun';
-  setTimeout(function () { $('hint').classList.add('gone'); }, 6000);
-}
+if (call('mapAvail') === true) $('hintT').textContent = '';
 if (call('mapIsOff') === true) document.body.classList.add('mapoff');
 function mapOffText() { if (document.body.classList.contains('mapoff')) $('hintT').textContent = 'Canlı harita ekranı dondurduğu için kapatıldı'; }
 new MutationObserver(mapOffText).observe(document.body, {attributes: true, attributeFilter: ['class']});
@@ -186,7 +180,12 @@ $('bNext').onclick = function () { call('media', 'next'); };
 $('kLoc').onclick = function () { call('mapRecenter'); $('kLoc').classList.remove('on'); };
 $('kNight').onclick = function () { call('setNight', !document.body.classList.contains('day') ? false : true); };
 [].forEach.call(document.querySelectorAll('.t'), function (t) {
-  t.onclick = function () { var o = t.dataset.o; if (o === 'map') call('mapRecenter'); else call('open', o); };
+  t.onclick = function () {
+    var o = t.dataset.o;
+    if (o !== 'map') { call('open', o); return; }
+    if (call('mapAvail') === true) call('mapToggle');   // on / off, only from this key
+    else call('open', 'nav');                          // no live map on this unit: the maps app
+  };
 });
 
 // tell the app where our bars are (touches elsewhere move the map) and keep the car between them
@@ -229,7 +228,6 @@ var navId = null, artId = null, _n = 0;
 
 car.on(function (s) {
   T('clk', s.time || '--:--');
-  T('dt', shortDate(s.date));
   var ov = s.obd && s.obd.ok && s.obd.v ? s.obd.v.speed : null;
   T('spd', n0(ov != null ? ov : s.speed));
   T('rng', n0(s.range));
@@ -242,11 +240,11 @@ car.on(function (s) {
 
   // cruise control / limiter (from the body computer)
   var cOn = s.cruiseOn || s.limitOn;
-  S($('crC'), 'display', cOn ? '' : 'none');
+  S($('crI'), 'display', cOn ? '' : 'none');
+  S($('spdU'), 'display', cOn ? 'none' : '');
   if (cOn) {
-    T('crI', s.limitOn ? 'LİMİT' : s.cruiseGuess ? 'SABİT ~' : 'SABİT');
+    T('crI', (s.limitOn ? 'LİMİT ' : 'SABİT ') + (s.cruiseSet ? s.cruiseSet : ''));
     $('crI').classList.toggle('lim', !!s.limitOn);
-    T('crV', s.cruiseSet ? s.cruiseSet : '—');
   }
   // open doors
   var dr = s.doors || {}, names = {fl: 'Sol ön', fr: 'Sağ ön', rl: 'Sol arka', rr: 'Sağ arka'}, open = [];
@@ -283,6 +281,9 @@ car.on(function (s) {
   }
 
   $('kNight').classList.toggle('on', s.night === false);
+  var mapOpen = !document.body.classList.contains('nomap');
+  $('mapB').classList.toggle('on', mapOpen);
+  S($('kLoc'), 'display', mapOpen ? '' : 'none');
   $('kLoc').classList.toggle('on', call('mapFollowing') === false);
   if (++_n % 5 === 0) sendRects();
 });
