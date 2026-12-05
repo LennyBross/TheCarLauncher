@@ -1313,6 +1313,14 @@ public class ThemeScreen extends Screen {
         }
 
         /** Adapter search on the unit (classic + BLE, unpaired too). */
+        /** The newest rpm reading, fast (for a smooth tachometer): "rpm,ageMs"; "-1,-1" when none. */
+        @JavascriptInterface
+        public String rpmNow() {
+            com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get();
+            if (h == null || h.rpm() < 0) return "-1,-1";
+            return Math.round(h.rpm()) + "," + h.rpmAge();
+        }
+
         @JavascriptInterface
         public void obdReconnect() { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.reconnect(); }
 

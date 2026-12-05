@@ -10,22 +10,19 @@
 /* MyDS "Araç": no 3D model; every value has a name, a unit and one line on what it means.
    Colours, type and corners come from tema.css, so it looks like the theme in use. */
 *{margin:0;-webkit-tap-highlight-color:transparent}
-body{display:flex;gap:calc(var(--u)*14);padding:calc(var(--u)*16);height:100vh}
+body{display:flex;flex-direction:column;gap:calc(var(--u)*12);padding:calc(var(--u)*14) calc(var(--u)*16);height:100vh}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 button{border:0;background:var(--chip);border-radius:calc(var(--r)*.7);min-height:calc(var(--u)*60);padding:0 calc(var(--u)*20);font-size:calc(var(--u)*19);font-weight:600;text-transform:var(--case);letter-spacing:var(--ls);display:inline-flex;align-items:center;gap:calc(var(--u)*10)}
 button svg{width:calc(var(--u)*26);height:calc(var(--u)*26);flex:none}
 button.a{background:var(--a);color:var(--aFg)}
-#side{width:calc(var(--u)*330);flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*12)}
-#id{background:var(--card);border-radius:var(--r);padding:calc(var(--u)*20);border:1px solid var(--line)}
-#id b{display:block;font-size:calc(var(--u)*30);font-weight:700;text-transform:var(--case);letter-spacing:var(--ls)}
-#id small{display:block;font-size:calc(var(--u)*17);color:var(--mut);margin-top:calc(var(--u)*4)}
-#odo{font-size:calc(var(--u)*50);line-height:1;margin-top:calc(var(--u)*14)}
-#odo span{font-size:calc(var(--u)*18);color:var(--mut);margin-left:calc(var(--u)*6);font-family:var(--font);font-style:normal;font-weight:500}
-#tabs{display:flex;flex-direction:column;gap:calc(var(--u)*8);flex:1}
-#tabs button{justify-content:flex-start;min-height:calc(var(--u)*64);background:transparent;color:var(--mut);font-size:calc(var(--u)*21)}
-#tabs button.on{background:var(--a);color:var(--aFg)}
-#main{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*12)}
+#tabs{display:flex;gap:calc(var(--u)*10);height:calc(var(--u)*84);flex:none}
+#tabs button{flex:1;justify-content:center;min-height:0;height:100%;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*20);font-weight:700}
+#tabs button svg{width:calc(var(--u)*28);height:calc(var(--u)*28)}
+#tabs button.on{background:var(--a);color:var(--aFg);border-color:var(--a)}
+#tabs #back{flex:.55}
+#main{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(var(--u)*12)}
 #head{display:flex;align-items:center;gap:calc(var(--u)*12);min-height:calc(var(--u)*60)}
+#head .car{font-size:calc(var(--u)*16);color:var(--mut);font-weight:600;margin-right:calc(var(--u)*8)}
 #head h1{flex:1;font-size:calc(var(--u)*28);font-weight:700;text-transform:var(--case);letter-spacing:var(--ls)}
 #head p{font-size:calc(var(--u)*16);color:var(--mut);font-weight:400;margin-top:calc(var(--u)*2);text-transform:none;letter-spacing:0}
 #grid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;gap:calc(var(--u)*12);align-content:start}
@@ -51,18 +48,61 @@ button.a{background:var(--a);color:var(--aFg)}
 #form input{background:var(--chip);border:1px solid var(--line);border-radius:calc(var(--r)*.6);color:var(--fg);font:inherit;font-size:calc(var(--u)*21);padding:calc(var(--u)*12)}
 #form label.chk{flex-direction:row;align-items:center;font-size:calc(var(--u)*19);color:var(--fg)}
 #form label.chk input{width:calc(var(--u)*30);height:calc(var(--u)*30)}
+/* ---- Canlı: car + summary · tachometer (0–7000, needle) · values that say what they are */
+#live{flex:1;min-height:0;display:grid;grid-template-columns:.95fr 1.25fr 1.05fr;gap:calc(var(--u)*12)}
+body.tLive #head,body.tLive #grid{display:none}
+body:not(.tLive) #live{display:none}
+.lc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.lh{font-size:calc(var(--u)*15);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+#carC{display:flex;flex-direction:column;padding:calc(var(--u)*18)}
+#carC .ttl{font-size:calc(var(--u)*26);font-weight:700;text-transform:var(--case);letter-spacing:var(--ls)}
+#carC .sb{font-size:calc(var(--u)*15);color:var(--mut);margin-top:calc(var(--u)*2)}
+#carC img{width:100%;margin:auto 0;filter:drop-shadow(0 calc(var(--u)*14) calc(var(--u)*14) rgba(0,0,0,.45))}
+#carC::before{content:'';position:absolute;left:-20%;top:20%;width:140%;height:60%;background:radial-gradient(ellipse at center,var(--a),transparent 65%);opacity:.12}
+.sum{display:flex;flex-direction:column;gap:calc(var(--u)*8)}
+.sum div{display:flex;align-items:center;gap:calc(var(--u)*10);font-size:calc(var(--u)*17);font-weight:600}
+.sum b{width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:var(--ok);box-shadow:0 0 calc(var(--u)*10) var(--ok);flex:none}
+.sum .w b{background:var(--warn);box-shadow:0 0 calc(var(--u)*10) var(--warn)}
+.sum .x b{background:var(--bad);box-shadow:0 0 calc(var(--u)*10) var(--bad)}
+.sum span{color:var(--mut);font-weight:400;margin-left:auto}
+#dialC{display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*12)}
+.dial{position:relative;width:100%;flex:1;min-height:0}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:none}
+.dial .ctr{position:absolute;left:0;right:0;top:63%;text-align:center}
+.dial .spd{font-size:calc(var(--u)*56);line-height:.95}
+.dial .un{font-size:calc(var(--u)*16);color:var(--mut);letter-spacing:.2em}
+.dial .gr{display:flex;justify-content:center;gap:calc(var(--u)*8);margin-top:calc(var(--u)*4);font:700 calc(var(--u)*18) var(--font);color:var(--mut)}
+.dial .gr i{font-style:normal}.dial .gr i.on{color:var(--a)}
+.dial .rpm{position:absolute;left:0;right:0;bottom:2%;text-align:center;font-size:calc(var(--u)*17);color:var(--mut)}
+.dial .rpm b{font-size:calc(var(--u)*30);color:var(--fg);font-weight:600;margin-right:calc(var(--u)*6)}
+.side{position:absolute;top:70%;font-size:calc(var(--u)*14);color:var(--mut);text-align:center;line-height:1.2}
+.side b{display:block;font-size:calc(var(--u)*24);color:var(--fg)}
+.side.l{left:2%}.side.r{right:2%}
+#vals{display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0}
+.lv{flex:1;padding:calc(var(--u)*12) calc(var(--u)*16);display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;column-gap:calc(var(--u)*10);min-height:0}
+.lv .lh{grid-column:1}
+.lv .num{grid-column:2;grid-row:1/3;font-size:calc(var(--u)*40);line-height:1;align-self:center;text-align:right}
+.lv .num small{font-size:calc(var(--u)*16);color:var(--mut);margin-left:calc(var(--u)*3);font-family:var(--font);font-style:normal;font-weight:500}
+.lv .what{grid-column:1;font-size:calc(var(--u)*14);color:var(--mut);line-height:1.3;margin-top:calc(var(--u)*2)}
+.lv .st{grid-column:1/3;align-self:end;display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*15);font-weight:700}
+.lv .st i{flex:1;height:calc(var(--u)*6);border-radius:3px;background:var(--chip);position:relative;overflow:hidden}
+.lv .st i em{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
 </style>
 </head>
 <body>
-<div id="side">
-  <div id="id"><b id="model">Citroën DS4</b><small id="sub">2013 · PLAKA</small><div id="odo" class="n">—<span>km</span></div></div>
-  <div id="tabs"></div>
-  <button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Ana ekran</button>
-</div>
 <div id="main">
-  <div id="head"><h1><span id="title"></span><p id="sub2"></p></h1><div class="row" id="acts"></div></div>
+  <div id="head"><h1><span id="title"></span><p id="sub2"></p></h1><span class="car" id="carLine"></span><div class="row" id="acts"></div></div>
   <div id="grid"></div>
+  <div id="live">
+    <div class="lc" id="carC"><div class="ttl" id="model">Citroën DS4</div><div class="sb" id="sub">—</div><img id="carImg" alt=""><div class="sum" id="sum"></div></div>
+    <div class="lc" id="dialC"><div class="dial"><svg id="dS" viewBox="0 0 300 260"></svg>
+      <div class="side l"><b class="n" id="ldV">—</b>yük %</div><div class="side r"><b class="n" id="tbV">—</b>turbo bar</div>
+      <div class="ctr"><div class="spd n" id="spd">—</div><div class="un">KM/S</div><div class="gr" id="gr"></div></div>
+      <div class="rpm"><b class="n" id="rpmT">—</b>d/d devir</div></div></div>
+    <div id="vals"></div>
+  </div>
 </div>
+<div id="tabs"></div>
 <div id="sheet"><div class="box"><h2 id="sTitle"></h2><div id="form"></div><div class="row" style="justify-content:flex-end"><button id="sNo">Vazgeç</button><button class="a" id="sOk">Kaydet</button></div></div></div>
 <script src="common.js"></script>
 <script>
@@ -156,12 +196,19 @@ var ORDER = ['live', 'fuel', 'care', 'health', 'info'];
 if (!TABS[tab]) tab = 'live';
 
 function paint() {
-  $('model').textContent = val('model');
-  $('sub').textContent = [val('year'), val('plate'), val('engine')].filter(Boolean).join(' · ');
   var odo = has(s.odo) ? s.odo : veh.odo;
-  $('odo').innerHTML = (has(odo) ? km(odo) : '—') + '<span>km</span>';
-  $('tabs').innerHTML = ORDER.map(function (k) { return '<button data-k="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + svg(TABS[k].ic) + TABS[k].name + '</button>'; }).join('');
-  [].forEach.call($('tabs').children, function (b) { b.onclick = function () { tab = b.dataset.k; store('myds.aracTab', tab); veh = JSON.parse(call('vehData') || '{}'); paint(); }; });
+  $('model').textContent = val('model');
+  $('sub').textContent = [val('engine'), has(odo) ? km(odo) + ' km' : ''].filter(Boolean).join(' · ');
+  $('carLine').textContent = [val('model'), has(odo) ? km(odo) + ' km' : ''].filter(Boolean).join(' · ');
+  var tb = ORDER.map(function (k) { return '<button data-k="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + svg(TABS[k].ic) + TABS[k].name + '</button>'; }).join('') +
+    '<button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Geri</button>';
+  if ($('tabs')._h !== tb) {
+    $('tabs')._h = tb; $('tabs').innerHTML = tb;
+    [].forEach.call($('tabs').querySelectorAll('[data-k]'), function (b) { b.onclick = function () { tab = b.dataset.k; store('myds.aracTab', tab); try { veh = JSON.parse(call('vehData') || '{}'); } catch (e) {} paint(); }; });
+    $('back').onclick = function () { call('open', 'themehome'); };
+  }
+  document.body.classList.toggle('tLive', tab === 'live');
+  if (tab === 'live') { liveUpdate(); return; }
   var T = TABS[tab];
   $('title').textContent = T.name; $('sub2').textContent = T.sub;
   $('acts').innerHTML = (T.acts || []).map(function (a) { return '<button data-a="' + a[2] + '" class="' + (a[3] ? 'a' : '') + '">' + svg(a[0]) + a[1] + '</button>'; }).join('');
@@ -202,14 +249,104 @@ function act(a) {
   else if (a === 'sentinel') call('open', 'sentinel');
   else if (a === 'engine') call('open', 'engine');
 }
-$('back').onclick = function () { call('open', 'themehome'); };
+
+// ================= Canlı: tachometer, values, summary =================
+try { var oa = ownAngles(); $('carImg').src = oa.yan || oa.on || '3d/foto/real_front.webp'; } catch (e) { $('carImg').src = '3d/foto/real_front.webp'; }
+function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+function fmtN(x, d) { return (d ? x.toFixed(d) : String(Math.round(x))).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function P(cx, cy, r, a) { a = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+function arc(cx, cy, r, a0, a1) { var p0 = P(cx, cy, r, a0), p1 = P(cx, cy, r, a1); return 'M' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 ' + (Math.abs(a1 - a0) > 180 ? 1 : 0) + ' ' + (a1 > a0 ? 1 : 0) + ' ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1); }
+var CX = 150, CY = 128, R = 100, MAXR = 7000, RED = 4500, A0 = -135, SW = 270, baseKey = '';
+function ang(r) { return A0 + SW * Math.max(0, Math.min(1, r / MAXR)); }
+// drawn once per theme and again when day / night switches (colours come from the theme)
+function tachBase() {
+  var a = css('--a'), chip = css('--chip'), bad = css('--bad'), mut = css('--mut'), fg = css('--fg'), card = css('--card'), h = '';
+  h += '<defs><linearGradient id="gR" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="' + a + '" stop-opacity=".25"/><stop offset="1" stop-color="' + a + '"/></linearGradient>' +
+    '<filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  h += '<path d="' + arc(CX, CY, R, A0, A0 + SW) + '" stroke="' + chip + '" stroke-width="12" stroke-linecap="round"/>';
+  h += '<path d="' + arc(CX, CY, R, ang(RED), A0 + SW) + '" stroke="' + bad + '" stroke-width="12" stroke-linecap="round" opacity=".55"/>';
+  for (var r = 0; r <= MAXR; r += 250) {
+    var big = r % 1000 === 0, a0 = ang(r), p1 = P(CX, CY, R - 12 - (big ? 9 : 4), a0), p2 = P(CX, CY, R - 12, a0);
+    h += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + (r >= RED ? bad : big ? fg : mut) + '" stroke-width="' + (big ? 2.4 : 1.2) + '" opacity="' + (big ? 1 : .7) + '"/>';
+    if (big) { var t = P(CX, CY, R + 15, a0); h += '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" fill="' + (r >= RED ? bad : mut) + '" font-size="12" font-weight="600" text-anchor="middle">' + r / 1000 + '</text>'; }
+  }
+  h += '<path id="tFill" stroke="url(#gR)" stroke-width="12" stroke-linecap="round" filter="url(#gl)"/>';
+  var nb = CY + 16, nt = CY - R + 4;
+  h += '<g id="tNeedle"><path d="M' + (CX - 5) + ' ' + nb + 'L' + (CX - 1.6) + ' ' + nt + 'L' + (CX + 1.6) + ' ' + nt + 'L' + (CX + 5) + ' ' + nb + 'Z" fill="' + bad + '" filter="url(#gl)"/>' +
+    '<path d="M' + (CX - 2) + ' ' + (CY - 30) + 'L' + (CX - .8) + ' ' + nt + 'L' + (CX + .8) + ' ' + nt + 'L' + (CX + 2) + ' ' + (CY - 30) + 'Z" fill="#fff" opacity=".85"/></g>';
+  h += '<circle cx="' + CX + '" cy="' + CY + '" r="13" fill="' + card + '" stroke="' + chip + '" stroke-width="3"/><circle cx="' + CX + '" cy="' + CY + '" r="4.5" fill="' + bad + '"/>';
+  h += '<path d="' + arc(CX, CY, 128, -150, -40) + '" stroke="' + chip + '" stroke-width="6" stroke-linecap="round"/><path id="sL" stroke="' + a + '" stroke-width="6" stroke-linecap="round"/>';
+  h += '<path d="' + arc(CX, CY, 128, 150, 40) + '" stroke="' + chip + '" stroke-width="6" stroke-linecap="round"/><path id="sT" stroke="' + a + '" stroke-width="6" stroke-linecap="round"/>';
+  $('dS').innerHTML = h;
+}
+var shown = 0, target = 0, lastT = 0, tLoad = 0, tTb = 0, sLoad = 0, sTb = 0, fast = false;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (tab !== 'live' || !$('tFill')) { lastT = 0; return; }
+  var dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0.016; lastT = t;
+  var k = 1 - Math.exp(-dt / 0.09);           // ~90 ms smoothing: follows quickly, never jumps
+  shown += (target - shown) * k; sLoad += (tLoad - sLoad) * k; sTb += (tTb - sTb) * k;
+  var a1 = ang(shown);
+  $('tFill').setAttribute('d', shown > 15 ? arc(CX, CY, R, A0, a1) : '');
+  $('tFill').setAttribute('stroke', shown >= RED ? css('--bad') : 'url(#gR)');
+  $('tNeedle').setAttribute('transform', 'rotate(' + a1.toFixed(2) + ' ' + CX + ' ' + CY + ')');
+  var lf = Math.max(0, Math.min(1, sLoad / 100)), tf = Math.max(0, Math.min(1, sTb / 1.6));
+  $('sL').setAttribute('d', lf > .01 ? arc(CX, CY, 128, -150, -150 + 110 * lf) : '');
+  $('sT').setAttribute('d', tf > .01 ? arc(CX, CY, 128, 150, 150 - 110 * tf) : '');
+  $('rpmT').textContent = shown > 1 ? fmtN(Math.round(shown / 10) * 10) : '0';
+}
+requestAnimationFrame(frame);
+// fast rpm from the unit (each OBD reading); the once-a-second state only when that is missing
+setInterval(function () { if (tab !== 'live') return; var r = String(call('rpmNow') || '').split(','); fast = +r[0] >= 0 && r.length > 1; if (fast) target = +r[0]; }, 80);
+// one card per value: name, what it is, the value, and whether it is fine (colour + words + bar)
+var LV = [
+  { k: 'cool', n: 'Motor suyu', u: '°C', what: 'Motorun sıcaklığı. Isınmadan yüksek devir zorlamamak için.', min: 40, max: 120,
+    st: function (x) { return x < 70 ? ['Isınıyor', '#3E7BFA'] : x > 105 ? ['Çok sıcak, dur', css('--bad')] : ['Normal', css('--ok')]; } },
+  { k: 'iat', n: 'Emme havası', u: '°C', what: 'Motora giren havanın sıcaklığı. Serin hava = daha çok güç.', min: -10, max: 70,
+    st: function (x) { return x > 55 ? ['Sıcak', css('--warn')] : ['Normal', css('--ok')]; } },
+  { k: 'rail', n: 'Yakıt basıncı', u: 'bar', what: 'Enjektörlere giden dizelin basıncı. Gaza basınca yükselir.', min: 0, max: 1600,
+    st: function (x) { return x < 200 ? ['Düşük', css('--warn')] : ['Normal', css('--ok')]; } },
+  { k: 'batt', n: 'Akü', u: 'V', d: 1, what: 'Şarj gerilimi. Motor çalışırken 13,5–14,8 V olmalı.', min: 11, max: 15.5,
+    st: function (x) { return x < 12.4 ? ['Zayıf', css('--warn')] : x > 15.2 ? ['Yüksek', css('--warn')] : x >= 13.3 ? ['Şarj oluyor', css('--ok')] : ['Normal', css('--ok')]; } },
+  { k: 'out', n: 'Dış hava', u: '°C', what: 'Aracın dış sıcaklık sensörü. 3 °C altında yol buzlanabilir.', min: -15, max: 45,
+    st: function (x) { return x <= 3 ? ['Buzlanma riski', '#3E7BFA'] : ['Normal', css('--ok')]; } }
+];
+function liveUpdate() {
+  var key = document.body.className;
+  if (baseKey !== key || !$('tFill')) { baseKey = key; tachBase(); }
+  var v = V(), rpm = has(v.rpm) ? v.rpm : s.rpm, tb = has(v.map) && has(v.baro) ? Math.max(0, (v.map - v.baro) / 100) : s.boost;
+  if (!fast && has(rpm)) target = rpm;
+  if (has(v.load)) tLoad = v.load; if (has(tb)) tTb = tb;
+  $('spd').textContent = has(s.speed) ? Math.round(s.speed) : '—';
+  $('ldV').textContent = has(v.load) ? Math.round(v.load) : '—';
+  $('tbV').textContent = has(tb) ? fmtN(tb, 2) : '—';
+  // the DS4's selector: P N A M (R shows only while reversing); a gear number from OBD = A + gear
+  var g = s.gearObd || '', cur = /\d/.test(g) || g === 'D' ? 'A' : g;
+  $('gr').innerHTML = (cur === 'R' ? ['P', 'R', 'N', 'A', 'M'] : ['P', 'N', 'A', 'M']).map(function (x) { return '<i class="' + (x === cur ? 'on' : '') + '">' + x + '</i>'; }).join('') + (/\d/.test(g) ? '<i class="on">' + g + '</i>' : '');
+  var vals = { cool: has(v.cool) ? v.cool : s.coolant, iat: v.iat, rail: has(v.rail) ? v.rail * 10 : undefined, batt: has(v.volt) ? v.volt : has(s.batt) ? s.batt : s.batV, out: has(s.outdoor) ? s.outdoor : v.amb };
+  var shownV = LV.filter(function (o) { return has(vals[o.k]); }).slice(0, 4);
+  var hv = shownV.map(function (o) {
+    var x = vals[o.k], st = o.st(x), f = Math.max(0, Math.min(1, (x - o.min) / (o.max - o.min)));
+    return '<div class="lc lv"><div class="lh">' + o.n + '</div><div class="num n">' + fmtN(x, o.d) + '<small>' + o.u + '</small></div><div class="what">' + o.what + '</div>' +
+      '<div class="st" style="color:' + st[1] + '">' + st[0] + '<i><em style="width:' + (f * 100).toFixed(0) + '%;background:' + st[1] + '"></em></i></div></div>';
+  }).join('') || '<div class="lc lv"><div class="lh">Veri bekleniyor</div><div class="what" style="grid-column:1/3">OBD adaptörü bağlanınca motor suyu, emme havası, yakıt basıncı ve akü burada görünür.</div></div>';
+  if ($('vals')._h !== hv) { $('vals')._h = hv; $('vals').innerHTML = hv; }
+  var o = s.obd || {}, sum = [], cl = vals.cool;
+  if (has(cl)) sum.push([cl >= 70 && cl <= 105 ? '' : cl > 105 ? 'x' : 'w', 'Motor', cl < 70 ? 'ısınıyor' : cl > 105 ? 'çok sıcak' : 'hazır']);
+  sum.push([o.ok ? '' : 'w', 'Bağlantı', o.ok ? 'OBD bağlı' : o.on ? 'veri yok' : 'kapalı']);
+  if (has(v.dtcN)) sum.push([v.dtcN > 0 ? 'w' : '', 'Arıza kodu', v.dtcN > 0 ? v.dtcN + ' adet' : 'yok']);
+  if (has(v.mil) && v.mil) sum.push(['x', 'Arıza lambası', 'yanıyor']);
+  if (has(s.range)) sum.push([s.range > 80 ? '' : 'w', 'Menzil', km(s.range) + ' km']);
+  var hs = sum.map(function (r) { return '<div class="' + r[0] + '"><b></b>' + r[1] + '<span>' + r[2] + '</span></div>'; }).join('');
+  if ($('sum')._h !== hs) { $('sum')._h = hs; $('sum').innerHTML = hs; }
+}
 
 var last = 0;
 car.on(function (st) {
   s = st || {};
   document.body.classList.toggle('day', s.night === false);
   var now = Date.now();
-  if (now - last > 900 && $('sheet').style.display !== 'flex') { last = now; paint(); }
+  if ((tab === 'live' || now - last > 900) && $('sheet').style.display !== 'flex') { last = now; paint(); }
 });
 refresh();
 </script>
