@@ -896,7 +896,8 @@ public class ThemeScreen extends Screen {
                         case "pavyon": load("pavyon.html"); break;
                         case "obdDtc": { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.readDtc(); break; }
                         case "obdSetup": load("obd.html"); break;
-                        case "engine": case "winulator": load("winulator.html"); break;
+                        case "engine": load("motorses.html"); break;
+                        case "winulator": load("winulator.html"); break;
                         case "cpInstall": load("winulator.html"); break;
                         case "canFix":
                             if (!com.thecarlauncher.util.CanLive.installed(act, com.thecarlauncher.util.CanLive.PKG_BRIDGE))
@@ -907,7 +908,7 @@ public class ThemeScreen extends Screen {
                         case "canbridge": openPkg(com.thecarlauncher.util.CanLive.PKG_BRIDGE); break;
                         case "settings": act.show(LauncherActivity.SETTINGS, true); break;
                         case "sound": act.show(LauncherActivity.SOUND, true); break;
-                        case "eq": load("denon.html#ses"); break;
+                        case "eq": load("hifi.html"); break;
                         case "eqDetail": load("ses.html"); break;
                         case "eqFactory": openEq(); break;
                         // tap = play in the background and stay in MYDS; the *App routes open the app itself
