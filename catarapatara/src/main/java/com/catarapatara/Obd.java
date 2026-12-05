@@ -491,7 +491,11 @@ public final class Obd {
                     miss[pid] = 0;
                     float f = value(pid, v, key);
                     if (!Float.isNaN(f)) l.onPid(key[0], f);
-                    if (pid == 0x01) l.onPid("mil", (v[0] & 0x80) != 0 ? 1 : 0);
+                    if (pid == 0x01) {
+                        l.onPid("mil", (v[0] & 0x80) != 0 ? 1 : 0);
+                        // readiness monitors (SAE J1979 PID 01 bytes B-D), kept raw for the diagnostics page
+                        if (v.length >= 4) { l.onPid("rdyB", v[1]); l.onPid("rdyC", v[2]); l.onPid("rdyD", v[3]); }
+                    }
                     break;
                 }
             }
@@ -516,6 +520,9 @@ public final class Obd {
                 wantDtc = false;
                 dtcAt = now;
                 l.onDtc(codes(cmd(in, out, "03", 2500)));
+                // pending (07) and permanent (0A) codes: read-only requests
+                l.onPid("__pending:" + codes(cmd(in, out, "07", 2500), "47"), 0);
+                l.onPid("__permanent:" + codes(cmd(in, out, "0A", 2500), "4A"), 0);
             }
             n++;
         }
@@ -578,7 +585,9 @@ public final class Obd {
     }
 
     /** Mode 03 answer → "P0401,P2463" (handles single and multi-frame CAN answers). */
-    static String codes(String r) {
+    static String codes(String r) { return codes(r, "43"); }
+
+    static String codes(String r, String head) {
         if (r == null) return "";
         StringBuilder hex = new StringBuilder();
         for (String line : r.split("[\\r\\n]+")) {
@@ -589,7 +598,7 @@ public final class Obd {
             hex.append(t.replaceAll("[^0-9A-F]", ""));
         }
         String h = hex.toString();
-        int i = h.indexOf("43");
+        int i = h.indexOf(head);
         if (i < 0) return "";
         h = h.substring(i + 2);
         // CAN (the DS4): the first byte is the number of codes, the rest may be padding.

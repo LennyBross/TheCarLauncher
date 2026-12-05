@@ -118,7 +118,7 @@ var TABS = {
       tile('out', 'Dış hava', has(s.outdoor) ? Math.round(s.outdoor) : has(v.amb) ? Math.round(v.amb) : undefined, '°C', ['Aracın dış sıcaklık sensörü']) +
       '<div class="t wide"><div class="note">Bu araçta OBD\'den gelmeyenler: gaz pedalı (değer sabit kalıyor), hız sabitleyici (hız sabit kalınca tahmin edilir), kapılar, farlar ve sinyaller (Carmate şüphe testi bunu araştırıyor).</div></div>';
   } },
-  fuel: { name: 'Yakıt', ic: 'fuel', sub: 'Depo, menzil, tüketim ve yakıt alımları', acts: [['plus', 'Yakıt aldım', 'refuel', 1], ['undo', 'Son kaydı sil', 'refuelUndo']], draw: function () {
+  fuel: { name: 'Yakıt', ic: 'fuel', sub: 'Depo, menzil, tüketim ve yakıt alımları', acts: [['plus', 'Yakıt aldım', 'refuel', 1], ['road', 'Menzili gir', 'range'], ['undo', 'Son kaydı sil', 'refuelUndo']], draw: function () {
     var src = { bsi: 'aracın yakıt göstergesinden', can: 'aracın menzilinden hesaplandı', sync: 'girdiğin menzilden, yakılan yakıtla düşülerek' }[s.fuelSrc] || 'yakıt alımlarından hesaplandı';
     var h = tile('fuel', 'Depoda', has(s.fuelLeft) ? Math.round(s.fuelLeft) : undefined, 'L', ['Tahmini; ' + src, 'Yakıt aldığında kaydet, hesap başlasın']) +
       tile('road', 'Menzil', has(s.range) ? km(s.range) : undefined, 'km', ['Bu yakıtla gidilebilecek yol']) +
@@ -140,7 +140,7 @@ var TABS = {
       '<div class="t"><div class="h"><i>' + svg('snow') + '</i>Kış lastiği</div><div class="v n">' + (veh.winter ? 'Takılı' : 'Takılı değil') + '</div><div class="row"><button id="wint">' + (veh.winter ? 'Yazlığa geçtim' : 'Kışlığa geçtim') + '</button></div></div>' +
       '<div class="t"><div class="h"><i>' + svg('cal') + '</i>Muayene tarihi</div><div class="d">Muayenenin biteceği günü gir; 30 gün kala uyarır.</div><div class="row"><button id="regB">Tarih gir</button></div></div>';
   } },
-  health: { name: 'Sağlık', ic: 'shield', sub: 'Arıza lambası, arıza kodları, bağlantılar', acts: [['gauge', 'Motor göstergeleri ve adaptör', 'obdPage'], ['shield', 'SENTINEL', 'sentinel']], draw: function () {
+  health: { name: 'Sağlık', ic: 'shield', sub: 'Arıza lambası, arıza kodları, bağlantılar', acts: [['gauge', 'Winulator teşhis', 'wnl'], ['link', 'OBD adaptörü', 'obdPage'], ['shield', 'SENTINEL', 'sentinel']], draw: function () {
     var v = V(), o = s.obd || {}, al = s.alerts || [];
     return tile('mil', 'Arıza lambası', has(v.mil) ? (v.mil ? 'YANIYOR' : 'Kapalı') : undefined, '', ['Motor arıza lambası (sarı motor ikonu)'], has(v.mil) ? (v.mil ? 'bad' : 'ok') : '') +
       tile('code', 'Arıza kodu', has(v.dtcN) ? v.dtcN : undefined, 'adet', ['Motor beynindeki kayıtlı arıza kodları'], has(v.dtcN) ? (v.dtcN > 0 ? 'warn' : 'ok') : '') +
@@ -197,6 +197,8 @@ function act(a) {
   else if (a === 'edit') sheet('Araç bilgileri', FIELDS.map(function (f) { return { k: f[0], l: f[1], v: info[f[0]] || '', ph: f[2] }; }),
     function () { FIELDS.forEach(function (f) { info[f[0]] = q(f[0]); }); store('myds.car', JSON.stringify(info)); });
   else if (a === 'obdPage') call('open', 'obd');
+  else if (a === 'wnl') { store('wnl.env', 'drive'); store('wnl.pre.drive', '6'); call('open', 'winulator'); }
+  else if (a === 'range') sheet('Göstergedeki menzil', [{ k: 'r', l: 'Aracın göstergesinde yazan menzil (km)', num: 1 }], function () { var r = n(q('r')); if (r >= 0) call('setRange', r); });
   else if (a === 'sentinel') call('open', 'sentinel');
   else if (a === 'engine') call('open', 'engine');
 }

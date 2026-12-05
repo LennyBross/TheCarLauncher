@@ -206,6 +206,85 @@ function tickSim(dt) {
   else if (sound.on) { var now = Date.now(); if (!sound.at || now - sound.at > 50) { sound.at = now; call('motorPedal', sim.thr, sim.brake); } }
 }
 
+// ============ DIAGNOSTICS ============
+// Generic SAE J2012 structure + a short list of codes common on the PSA 1.6 e-HDi (DV6C). Every code is a
+// starting point: "kesinleşmedi" until the listed checks are done. Clearing codes is not offered here.
+var DTC_KB = {
+  P0087: ['Yakıt rayı basıncı düşük', 'Yakıt sistemi', 'yüksek', 'tıkalı yakıt filtresi, zayıf yüksek basınç pompası, basınç sensörü, hava alan yakıt hattı', 'Yakıt filtresini ve hattı kontrol et; yük altında rail basıncını (Yakıt basıncı) izle.', ['rail', 'rpm', 'load']],
+  P0088: ['Yakıt rayı basıncı yüksek', 'Yakıt sistemi', 'yüksek', 'basınç ayar valfi, sensör, kablo', 'Rail basıncını rölantide ve yükte izle; sensör fişini kontrol et.', ['rail']],
+  P0101: ['Hava akış sensörü (MAF) aralık dışı', 'Hava emişi', 'orta', 'kirli MAF, emme kaçağı, hava filtresi, EGR açık kalması', 'Rölantide hava akışını izle (1.6 dizel ≈ 8–15 g/s); emme hortumlarını kontrol et.', ['maf', 'rpm', 'iat']],
+  P0102: ['MAF sinyali düşük', 'Hava emişi', 'orta', 'sensör/kablo, fiş', 'Fiş ve kabloyu kontrol et; hava akışı değerini izle.', ['maf']],
+  P0234: ['Turbo aşırı basınç', 'Turbo', 'yüksek', 'turbo ayar (VGT) mekanizması sıkışması, basınç sensörü', 'Yük altında turbo basıncını izle; VGT kolunun serbestliğini kontrol ettir.', ['map', 'boost', 'rpm']],
+  P0299: ['Turbo basıncı düşük', 'Turbo', 'yüksek', 'turbo hortumu kaçağı/patlak intercooler hortumu, VGT sıkışması, turbo arızası', 'Intercooler hortumlarını kontrol et; tam gazda turbo basıncını izle.', ['boost', 'map', 'rpm', 'load']],
+  P0380: ['Kızdırma bujisi devresi', 'Marş/ısıtma', 'orta', 'yanmış kızdırma bujisi, röle, kablo', 'Soğuk marşta zorlanma var mı; bujilerin direncini ölçtür.', ['cool']],
+  P0400: ['EGR akışı', 'Egzoz gazı geri dönüşü', 'orta', 'EGR valfi kurumlanması, valf/sensör', 'EGR valfini temizlet/kontrol ettir; rölantide hava akışını izle.', ['maf']],
+  P0401: ['EGR akışı yetersiz', 'Egzoz gazı geri dönüşü', 'orta', 'kurumlu EGR valfi veya soğutucusu', 'EGR valfini sökerek kurum kontrolü; hava akışı değişimini izle.', ['maf']],
+  P0403: ['EGR devresi', 'Egzoz gazı geri dönüşü', 'orta', 'EGR valf motoru, kablo, fiş', 'Fişi ve kabloyu kontrol et.', []],
+  P0420: ['Katalizör verimi düşük', 'Egzoz', 'düşük', 'katalizör, sensörler, egzoz kaçağı', 'Egzoz kaçağını kontrol et; dizelde nadir, kodun kaynağını teyit et.', []],
+  P0480: ['Fan rölesi devresi', 'Soğutma', 'orta', 'fan rölesi, sigorta, fan motoru', 'Motor ısındığında fanın dönüp dönmediğine bak; motor suyu sıcaklığını izle.', ['cool']],
+  P0500: ['Hız sensörü', 'Araç hızı', 'orta', 'ABS/hız sensörü, kablo', 'OBD hızıyla GPS hızını karşılaştır.', ['speed']],
+  P0560: ['Sistem gerilimi', 'Elektrik', 'orta', 'akü, şarj dinamosu, kablo, şase', 'Motor çalışırken akü gerilimini izle (13,8–15,3 V normal).', ['volt']],
+  P0562: ['Sistem gerilimi düşük', 'Elektrik', 'orta', 'zayıf akü, şarj dinamosu, kayış', 'Çalışırken ve kapalıyken gerilimi ölç.', ['volt']],
+  P0563: ['Sistem gerilimi yüksek', 'Elektrik', 'yüksek', 'şarj regülatörü', 'Çalışırken gerilimin 15,5 V üstüne çıkıp çıkmadığına bak.', ['volt']],
+  P2002: ['DPF verimi düşük', 'Partikül filtresi', 'yüksek', 'DPF hasarı, fark basınç sensörü, hortumları', 'Fark basınç sensörünü ve hortumlarını kontrol ettir; servis teşhisi gerekir.', []],
+  P2463: ['DPF kurum birikimi', 'Partikül filtresi', 'yüksek', 'kısa yollar, rejenerasyon tamamlanamaması, katkı sıvısı (Eolys) azalması', '20–30 dk otoyol sürüşüyle rejenerasyon; katkı sıvısı seviyesini kontrol ettir.', ['load', 'rpm']]
+};
+function dtcInfo(code) {
+  var k = DTC_KB[code];
+  if (k) return { name: k[0], sys: k[1], sev: k[2], causes: k[3], check: k[4], live: k[5] };
+  var t = { P: 'Motor/şanzıman', B: 'Kasa', C: 'Şasi', U: 'Ağ (iletişim)' }[code[0]] || '?';
+  var g = code[1] === '0' || code[1] === '2' ? 'standart (SAE)' : 'üreticiye özel (PSA)';
+  var sub = code[0] === 'P' ? ({ '1': 'yakıt/hava ölçümü', '2': 'yakıt/hava (enjektör)', '3': 'ateşleme/kızdırma', '4': 'emisyon (EGR, DPF, kat.)', '5': 'hız/rölanti', '6': 'motor beyni/çıkışlar', '7': 'şanzıman', '8': 'şanzıman' }[code[2]] || '') : '';
+  return { name: 'Tanımsız kod (' + g + ')', sys: t + (sub ? ' · ' + sub : ''), sev: '?', causes: 'kodun üretici açıklaması gerekir', check: 'Servis cihazıyla (Diagbox) ayrıntı ve donmuş kare okunmalı.', live: [] };
+}
+// readiness monitors (PID 01 byte C = supported, D = incomplete, for compression-ignition engines)
+var RDY = [['Katalizör (NMHC)', 0], ['NOx/SCR', 1], ['Turbo basınç sistemi', 3], ['Egzoz gaz sensörü', 5], ['Partikül filtresi (PM)', 6], ['EGR/VVT', 7]];
+
+// ---- Engine Doctor: transparent rules on live values (observed, reference + source, confidence)
+var DOC = { warmStart: 0, coolHist: [], idleHist: [] };
+function doctor() {
+  var v = (live.obd && live.obd.ok && live.obd.v) || {}, out = [], now = Date.now(), spd = live.speed || 0;
+  if (!(live.obd && live.obd.ok)) return [{ lvl: 'bilgi', t: 'ECU bağlı değil', o: 'OBD verisi yok', ref: '', conf: '', why: 'Kurallar canlı veri gelince çalışır.', next: '' }];
+  if (has(v.volt)) {
+    if (v.rpm > 600 && v.volt < 13.2) out.push({ lvl: 'gözlem', t: 'Şarj gerilimi düşük', o: fx(v.volt, 1) + ' V (motor çalışıyor)', ref: '13,8–15,3 V (12 V kurşun-asit akü şarjı, PSA akıllı şarj)', conf: 'orta', why: 'zayıf akü, şarj dinamosu, kayış', next: 'Motor kapalıyken akü gerilimi, yükte (far, fan) gerilim' });
+    if (v.volt > 15.6) out.push({ lvl: 'gözlem', t: 'Şarj gerilimi yüksek', o: fx(v.volt, 1) + ' V', ref: '≤ 15,3 V', conf: 'orta', why: 'şarj regülatörü', next: '1 dk boyunca izle; 15,5 V üstü sürüyorsa servis' });
+  }
+  if (has(v.cool)) {
+    if (!DOC.warmStart && v.rpm > 600) DOC.warmStart = now;
+    var mins = DOC.warmStart ? (now - DOC.warmStart) / 60000 : 0;
+    if (mins > 15 && v.cool < 70 && spd > 30) out.push({ lvl: 'olası arıza', t: 'Motor ısınmıyor', o: Math.round(v.cool) + ' °C · ' + Math.round(mins) + ' dk sürüş', ref: '04.12 kaydında 6 °C havada 12 dk\'da 80 °C', conf: 'düşük–orta', why: 'termostat açık kalmış olabilir', next: 'Dış sıcaklık, kalorifer sıcaklığı; birkaç sürüşte tekrar' });
+    if (v.cool > 105) out.push({ lvl: 'olası arıza', t: 'Motor suyu çok sıcak', o: Math.round(v.cool) + ' °C', ref: 'normal 85–95 °C', conf: 'yüksek', why: 'fan, su eksikliği, termostat, su pompası', next: 'Güvenli yerde dur; su seviyesi ve fan' });
+  }
+  if (has(v.rpm) && spd < 2 && v.rpm < 1100) { DOC.idleHist.push(v.rpm); if (DOC.idleHist.length > 40) DOC.idleHist.shift(); }
+  if (DOC.idleHist.length >= 30) { var m = DOC.idleHist.reduce(function (a, b) { return a + b; }, 0) / DOC.idleHist.length, sd = Math.sqrt(DOC.idleHist.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / DOC.idleHist.length);
+    if (sd > 60) out.push({ lvl: 'gözlem', t: 'Rölanti dalgalı', o: '±' + Math.round(sd) + ' d/d (ort. ' + Math.round(m) + ')', ref: 'kararlı rölantide ±20–30 d/d', conf: 'düşük', why: 'enjektör, hava kaçağı, EGR', next: 'Klima kapalıyken tekrar; hava akışı değerini izle' }); }
+  if (has(v.maf) && spd < 2 && has(v.rpm) && v.rpm < 1000 && (v.maf < 5 || v.maf > 22)) out.push({ lvl: 'gözlem', t: 'Rölantide hava akışı beklenenin dışında', o: fx(v.maf, 1) + ' g/s', ref: '1.6 dizel rölantide ≈ 8–15 g/s (EGR açıklığına bağlı)', conf: 'düşük', why: 'MAF kirliliği, emme kaçağı, EGR', next: 'Isınmış motorda tekrar ölç' });
+  var boost = has(v.map) && has(v.baro) ? (v.map - v.baro) / 100 : NaN;
+  if (has(boost) && has(v.load) && v.load > 85 && v.rpm > 2200 && boost < 0.6) out.push({ lvl: 'olası arıza', t: 'Tam yükte turbo basıncı düşük', o: fx(boost, 2) + ' bar · yük %' + Math.round(v.load) + ' · ' + Math.round(v.rpm) + ' d/d', ref: 'DS4 kaydında tam yükte ≥ 1,5 bar (ölçüm üst sınırı)', conf: 'orta', why: 'turbo hortumu/intercooler kaçağı, VGT sıkışması', next: 'Aynı devirde tekrar; hortumları kontrol et' });
+  if (has(v.rail) && has(v.load) && v.load > 80 && v.rail < 60) out.push({ lvl: 'olası arıza', t: 'Yükte yakıt basıncı düşük', o: Math.round(v.rail * 10) + ' bar', ref: '04.12 kaydında yükte 1000+ bar', conf: 'orta', why: 'yakıt filtresi, pompa', next: 'Yakıt filtresinin değişim zamanı; rail basıncını tekrar izle' });
+  if (has(v.dtcN) && v.dtcN > 0) out.unshift({ lvl: 'arıza kodu', t: v.dtcN + ' kayıtlı arıza kodu', o: 'ECU', ref: 'SAE J1979', conf: 'kod kesin; mekanik neden kesin değil', why: 'Teşhis widget\'ında açıklamalar', next: '' });
+  if (!out.length) out.push({ lvl: 'bilgi', t: 'Anormal bir değer görülmedi', o: 'devir, su, akü, hava, turbo, yakıt basıncı izleniyor', ref: '', conf: '', why: '', next: '' });
+  return out;
+}
+
+// ---- telemetry replay (drive recordings from the unit; always marked KAYIT)
+var REP = { rows: null, name: '', i: 0, play: false, speed: 1, acc: 0 };
+function replayLoad(name) {
+  var txt = call('tripRead', name) || ''; var rows = [];
+  txt.split('\n').forEach(function (l) { try { var o = JSON.parse(l); if (o.t !== undefined) rows.push(o); } catch (e) {} });
+  REP.rows = rows; REP.name = name; REP.i = 0; REP.play = rows.length > 0; REP.acc = 0;
+}
+function tickReplay(dt) {
+  if (!REP.rows || !REP.rows.length) return false;
+  if (REP.play) { REP.acc += dt * REP.speed; while (REP.acc >= 1 && REP.i < REP.rows.length - 1) { REP.acc -= 1; REP.i++; } if (REP.i >= REP.rows.length - 1) REP.play = false; }
+  var r = REP.rows[REP.i], v = r.v || {};
+  ['rpm', 'cool', 'iat', 'maf', 'map', 'load'].forEach(function (k) { put(k, v[k], 'kayit'); });
+  put('speed', v.speed, 'kayit'); put('volt', v.volt, 'kayit'); put('gear', undefined, 'yok'); put('rail', has(v.rail) ? v.rail * 10 : undefined, 'kayit');
+  put('boost', has(v.map) && has(v.baro) ? Math.max(0, (v.map - v.baro) / 100) : undefined, 'kayit');
+  var tq = has(v.load) && has(v.rpm) ? v.load / 100 * torqueWot(DS4, v.rpm, 1) : undefined; put('torque', tq, 'kayit'); put('power', has(tq) ? hp(kW(tq, v.rpm)) : undefined, 'kayit');
+  return true;
+}
+
 // ============ WIDGETS ============
 var META = {
   rpm: ['Devir', 'd/d', 0], speed: ['Hız', 'km/s', 0], cool: ['Motor suyu', '°C', 0], iat: ['Emme havası', '°C', 0], volt: ['Akü', 'V', 1],
@@ -233,7 +312,10 @@ var KIND = {
   soundw: { name: 'Motor sesi', sub: 'hoparlörden ses · açık/kapalı, seviye', size: 1, draw: drawSound },
   dyno: { name: 'Dyno', sub: 'LAB · tork / güç eğrisi', size: 4, draw: drawDyno, envs: ['lab'] },
   whatif: { name: 'Ne olurdu?', sub: 'LAB · kütle, turbo, devir', size: 2, draw: drawWhatIf, envs: ['lab'] },
-  labinfo: { name: 'Model bilgisi', sub: 'LAB · kaynaklar ve varsayımlar', size: 2, draw: drawLabInfo, envs: ['lab'] }
+  labinfo: { name: 'Model bilgisi', sub: 'LAB · kaynaklar ve varsayımlar', size: 2, draw: drawLabInfo, envs: ['lab'] },
+  diag: { name: 'Teşhis', sub: 'arıza kodları, hazırlık monitörleri', size: 3, draw: drawDiag, envs: ['drive'] },
+  doctor: { name: 'Motor Doktoru', sub: 'canlı veride anormallik kuralları', size: 3, draw: drawDoctor, envs: ['drive'] },
+  replay: { name: 'Kayıt oynatıcı', sub: 'sürüş kayıtları · oynat, CSV', size: 2, draw: drawReplay, envs: ['lab'] }
 };
 var PRESETS = {
   drive: [
@@ -242,7 +324,8 @@ var PRESETS = {
     ['Performans', [['tacho', 3], ['boost', 2], ['power', 2], ['graph', 3, 'boost'], ['temp', 1], ['iat', 1]]],
     ['Dizel', [['tacho', 3], ['boost', 2], ['value', 1, 'rail'], ['value', 1, 'maf'], ['temp', 1], ['volt', 1], ['graph', 3, 'rail'], ['fuelw', 2]]],
     ['Mühendislik', [['graph', 3, 'rpm'], ['graph', 3, 'boost'], ['value', 1, 'map'], ['value', 1, 'maf'], ['value', 1, 'rail'], ['value', 1, 'load'], ['value', 1, 'iat'], ['value', 1, 'cool'], ['value', 1, 'volt'], ['value', 1, 'link']]],
-    ['Minimal OLED', [['speedo', 3], ['temp', 1], ['volt', 1], ['fuelw', 2]]]
+    ['Minimal OLED', [['speedo', 3], ['temp', 1], ['volt', 1], ['fuelw', 2]]],
+    ['Teşhis', [['diag', 3], ['doctor', 3], ['health', 2], ['volt', 1], ['temp', 1]]]
   ],
   play: [
     ['Garaj', [['tacho', 3], ['pedal', 2], ['engines', 2], ['gearbox', 1], ['soundw', 1], ['boost', 2], ['power', 2]]],
@@ -251,7 +334,7 @@ var PRESETS = {
   ],
   lab: [
     ['Dyno', [['dyno', 4], ['engines', 2], ['whatif', 2], ['labinfo', 2]]],
-    ['Telemetri', [['graph', 3, 'rpm'], ['graph', 3, 'torque'], ['graph', 3, 'boost'], ['graph', 3, 'power']]]
+    ['Telemetri', [['replay', 2], ['tacho', 3], ['graph', 3, 'rpm'], ['graph', 3, 'boost'], ['graph', 3, 'cool'], ['boost', 2]]]
   ]
 };
 var SIZES = ['s1', 's2', 's3', 's4', 's5'], SIZE_NAMES = ['Küçük', 'Orta', 'Büyük', 'Çok büyük', 'Tam genişlik'];
@@ -588,12 +671,59 @@ function drawLabInfo(c) {
       '6. vites toplam oranı 2,27 · 04.12 sürüş kaydından ölçüldü. Diğer vites oranları, hava direnci (Cd 0,31, 2,22 m²) ve aktarma verimi (%88) tahmindir.<br>Güç: P[kW] = T[Nm] × n / 9549 · 1 hp = 0,7457 kW.</div>'; }
 }
 
+function rowHtml(a, b, col) { return '<div style="display:flex;justify-content:space-between;gap:calc(var(--u)*10);font-size:calc(var(--u)*16);padding:calc(var(--u)*5) 0;border-bottom:1px solid var(--line)"><span>' + a + '</span><b style="color:var(--' + (col || 'fg') + ');text-align:right">' + b + '</b></div>'; }
+function drawDiag(c) {
+  var o = live.obd || {}, v = o.v || {}; head(c, 'Teşhis', o.ok ? 'ecu' : 'yok');
+  var b = c.el.querySelector('.body'), h = '<div class="list" style="width:100%">';
+  if (!o.ok) h += '<div class="cap">ECU bağlı değil. Kodlar motor çalışırken iki dakikada bir okunur.</div>';
+  var groups = [['Kayıtlı', o.dtc || []], ['Bekleyen', o.dtcPending || []], ['Kalıcı', o.dtcPermanent || []]];
+  groups.forEach(function (g) {
+    h += rowHtml(g[0] + ' kodlar', g[1].length ? g[1].length + ' adet' : 'yok', g[1].length ? 'warn' : 'ok');
+    g[1].forEach(function (code) { var d = dtcInfo(code);
+      h += '<div style="padding:calc(var(--u)*6) 0 calc(var(--u)*10);border-bottom:1px solid var(--line)"><b style="font-size:calc(var(--u)*18)">' + esc(code) + ' · ' + esc(d.name) + '</b>' +
+        '<div class="cap">' + esc(d.sys) + ' · önem: ' + esc(d.sev) + ' · <b>kesinleşmedi</b></div><div class="cap">Olası nedenler: ' + esc(d.causes) + '</div><div class="cap">Kontrol: ' + esc(d.check) + '</div>' +
+        (d.live.length ? '<div class="cap">İzlenecek değerler: ' + d.live.map(function (k) { return (META[k] || [k])[0]; }).join(', ') + '</div>' : '') + '</div>'; });
+  });
+  h += rowHtml('Arıza lambası', has(v.mil) ? (v.mil ? 'YANIYOR' : 'kapalı') : '—', has(v.mil) ? (v.mil ? 'bad' : 'ok') : '');
+  if (has(v.rdyC) && has(v.rdyD)) RDY.forEach(function (r) { var sup = (v.rdyC >> r[1]) & 1, inc = (v.rdyD >> r[1]) & 1; if (sup) h += rowHtml('Hazırlık: ' + r[0], inc ? 'tamamlanmadı' : 'tamam', inc ? 'warn' : 'ok'); });
+  else h += '<div class="cap">Hazırlık monitörleri: veri bekleniyor (5.14.2 ve sonrası).</div>';
+  h += '<div class="cap" style="margin-top:calc(var(--u)*6)">Kodlar yalnızca okunur, buradan silinmez. Bir kod tek başına mekanik arızayı kanıtlamaz.</div></div>';
+  if (c.st.h !== h) { c.st.h = h; b.innerHTML = h; b.style.alignItems = 'flex-start'; }
+}
+function drawDoctor(c) {
+  head(c, 'Motor Doktoru', live.obd && live.obd.ok ? 'hesap' : 'yok');
+  var b = c.el.querySelector('.body'), f = doctor();
+  var col = { 'arıza kodu': 'bad', 'olası arıza': 'warn', 'gözlem': 'a', 'bilgi': 'mut' };
+  var h = '<div class="list" style="width:100%">' + f.map(function (x) {
+    return '<div style="padding:calc(var(--u)*6) 0;border-bottom:1px solid var(--line)"><b style="color:var(--' + (col[x.lvl] || 'fg') + ');font-size:calc(var(--u)*13);letter-spacing:.1em;text-transform:uppercase">' + esc(x.lvl) + '</b> <b style="font-size:calc(var(--u)*18)">' + esc(x.t) + '</b>' +
+      (x.o ? '<div class="cap">Görülen: ' + esc(x.o) + (x.ref ? ' · Referans: ' + esc(x.ref) : '') + (x.conf ? ' · Güven: ' + esc(x.conf) : '') + '</div>' : '') +
+      (x.why ? '<div class="cap">Olası açıklama: ' + esc(x.why) + '</div>' : '') + (x.next ? '<div class="cap">Ek ölçüm: ' + esc(x.next) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+  if (c.st.h !== h) { c.st.h = h; b.innerHTML = h; b.style.alignItems = 'flex-start'; }
+}
+function drawReplay(c) {
+  head(c, 'Kayıt oynatıcı', 'kayit');
+  var b = c.el.querySelector('.body');
+  if (!c.st.r) {
+    var list = []; try { list = JSON.parse(call('tripList') || '[]'); } catch (e) {}
+    c.st.r = 1; b.style.alignItems = 'flex-start';
+    b.innerHTML = '<div style="width:100%;display:flex;flex-direction:column;gap:calc(var(--u)*8)"><div class="list" style="max-height:calc(var(--u)*150)">' +
+      (list.length ? list.map(function (x) { var p = x.split('|'); return '<button data-n="' + esc(p[0]) + '"><span>' + esc(p[0].replace('surus-', '').replace('.jsonl', '')) + '</span><small class="cap">' + Math.round(p[1] / 1024) + ' KB</small></button>'; }).join('') : '<div class="cap">Teypte kayıt yok.</div>') +
+      '</div><div class="row"><button data-x="play">Oynat / durdur</button><button data-x="sp">Hız ×1</button><button data-x="csv">CSV telefona</button></div><div class="cap st"></div></div>';
+    b.querySelectorAll('[data-n]').forEach(function (btn) { btn.onclick = function (ev) { ev.stopPropagation(); replayLoad(btn.dataset.n); }; });
+    b.querySelector('[data-x=play]').onclick = function (ev) { ev.stopPropagation(); REP.play = !REP.play; };
+    b.querySelector('[data-x=sp]').onclick = function (ev) { ev.stopPropagation(); REP.speed = REP.speed >= 16 ? 1 : REP.speed * 4; ev.currentTarget.textContent = 'Hız ×' + REP.speed; };
+    b.querySelector('[data-x=csv]').onclick = function (ev) { ev.stopPropagation(); b.querySelector('.st').textContent = REP.name ? call('tripCsv', REP.name) : 'Önce bir kayıt seç.'; };
+  }
+  b.querySelectorAll('[data-n]').forEach(function (btn) { btn.classList.toggle('on', btn.dataset.n === REP.name); });
+  var st = b.querySelector('.st'); if (REP.rows && !/telefon|hazır|seç|bulunamadı/.test(st.textContent)) st.textContent = 'KAYIT · ' + REP.name + ' · ' + Math.floor(REP.i / 60) + ':' + ('0' + REP.i % 60).slice(-2) + ' / ' + Math.floor(REP.rows.length / 60) + ' dk' + (REP.play ? ' · oynatılıyor' : ' · durdu');
+}
+
 // ============ LOOP ============
 var lastT = performance.now(), frame = 0;
 function loop(now) {
   var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; frame++;
-  if (env === 'drive') { if (frame % 6 === 0) tickDrive(); } else tickSim(dt);
-  cards.forEach(function (c) { try { if (env === 'drive' && frame % 6 !== 0 && c.w.k !== 'boost') return; c.K.draw(c); } catch (e) {} });
+  if (env === 'drive') { if (frame % 6 === 0) tickDrive(); } else if (!(env === 'lab' && REP.rows && tickReplay(dt))) tickSim(dt);
+  cards.forEach(function (c) { try { if ((env === 'drive' && frame % 6 !== 0 && c.w.k !== 'boost') || ((c.w.k === 'diag' || c.w.k === 'doctor' || c.w.k === 'replay') && frame % 30 !== 0)) return; c.K.draw(c); } catch (e) {} });
   requestAnimationFrame(loop);
 }
 document.addEventListener('visibilitychange', function () { if (document.hidden) soundOff(); });
