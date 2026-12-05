@@ -41,9 +41,9 @@ public class ThemeScreen extends Screen {
     public static final String P_THEME = "home_theme", P_PREV = "home_theme_prev";
     public static final int CLASSIC = 0, MODERN = 1, RETRO = 2, PILOT = 3, PANEL = 4, KOKPIT = 5, DRIVE = 6, DS4PLUS = 7, STOCK = 8, LIVE = 9, DENON = 10, LITERATUR = 11, PANO = 12, SADE = 13, MODERNMAP = 14;
     /** The themes offered in Settings (ids into NAMES). */
-    public static final int[] OFFERED = {MODERNMAP, LITERATUR, LIVE, STOCK, DS4PLUS, PANEL, PANO, SADE};   // Denon is now the Hi-Fi page of every theme
+    public static final int[] OFFERED = {MODERNMAP, LITERATUR, STOCK, DS4PLUS, PANEL};   // five themes since 05.12: Drive, Denon, Pano, DS Live, Sade removed
     public static final String[][] NAMES = {
-            {"Klasična", "Classic"}, {"Moderna", "Modern"}, {"Retro", "Retro"}, {"Pilot", "Pilot"}, {"Panel", "Panel"},
+            {"Klasična", "Classic"}, {"Moderna", "Modern"}, {"Retro", "Retro"}, {"Pilot", "Pilot"}, {"80'digi", "80'digi"},
             {"Kokpit", "Cockpit"}, {"Vožnja", "Driving mode"}, {"DS4+", "DS4+"}, {"Stock", "Stock"}, {"DS Live", "DS Live"}, {"Denon", "Denon"}, {"Literatür (sürüş için)", "Literatür (for driving)"}, {"Pano", "Pano"}, {"Sade", "Sade"}, {"Modern (canlı harita)", "Modern (live map)"}};
     public static final String PKG_MAPS = "com.google.android.apps.maps", PKG_SPOTIFY = "com.spotify.music",
             PKG_YTMUSIC = "com.google.android.apps.youtube.music", PKG_YOUTUBE = "com.google.android.youtube";
@@ -112,9 +112,9 @@ public class ThemeScreen extends Screen {
     /** The chosen home page; the old "modern" switch still counts. */
     public static int current(Context c) {
         int t = Prefs.integer(c, P_THEME, -1);
-        // Only DS4+, Panel and Stock are offered now; anything else moves to Stock.
-        if (t != DS4PLUS && t != PANEL && t != STOCK && t != LIVE && t != LITERATUR && t != PANO && t != SADE && t != MODERNMAP) {
-            t = STOCK;
+        // Only the offered themes are left; a removed one (Drive, Denon, Pano, DS Live, Sade, older ones) moves to Modern.
+        if (t != DS4PLUS && t != PANEL && t != STOCK && t != LITERATUR && t != MODERNMAP) {
+            t = MODERNMAP;
             Prefs.put(c, P_THEME, t);
             Prefs.put(c, ModernScreen.P_MODERN, false);
         }
@@ -138,13 +138,8 @@ public class ThemeScreen extends Screen {
 
     private String page() {
         switch (theme) {
-            case DRIVE: return "drive.html";
             case DS4PLUS: return "ds4plus.html";
-            case LIVE: return "live.html";
-            case DENON: return "denon.html";
             case LITERATUR: return "literatur.html";
-            case PANO: return "pano.html";
-            case SADE: return "sade.html";
             case MODERNMAP: return "modern.html";
             case STOCK: return "stock.html";
             default: return "panel.html";
@@ -882,11 +877,11 @@ public class ThemeScreen extends Screen {
                         case "vehicleNative": act.show(LauncherActivity.VEHICLE, true); break;
                         case "themehome": load(page()); break;
                         // the Sürüş pages are replaced by the minimal screen (one tap, deep dimming)
-                        case "minimal": case "drive": load("minimal.html"); break;
+                        case "drive": load("minimal.html"); break;
+                        case "minimal": load("sademod.html"); break;   // the themes' "Sade" keys: Sade mod
                         case "sademod": load("sademod.html"); break;
                         case "obd": load("obd.html"); break;
                         case "remote": load("destek.html"); break;
-                        case "pavyon": load("pavyon.html"); break;
                         case "obdDtc": { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.readDtc(); break; }
                         case "obdSetup": load("obd.html"); break;
                         case "engine": load("motorses.html"); break;

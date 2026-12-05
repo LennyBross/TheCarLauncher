@@ -13,7 +13,7 @@
    opposite hue). Four layouts, swipe or use the bar that appears on a tap. */
 *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{height:100%;overflow:hidden}
-body{--c:#8C9BFF;--c2:#2B2F6B;--bgc:#141416;background:var(--bgc);color:var(--c);font-family:var(--font);transition:background-color 1.2s,color 1.2s}
+body{--c:#8C9BFF;--c2:#2B2F6B;--bgc:#141416;background:var(--bgc)!important;color:var(--c)!important;font-family:var(--font);}
 body .n{font-family:var(--num);font-weight:300}
 #glow{position:fixed;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 60%,var(--c2),transparent 70%);opacity:.55;transition:background 1.2s}
 #cover{position:fixed;inset:-10%;background:center/cover no-repeat;filter:blur(calc(var(--u)*40)) brightness(.45) saturate(1.2);opacity:0;transition:opacity 1s}
@@ -62,6 +62,46 @@ body.ui #bar{transform:translate(-50%,0)}
 #src{position:fixed;left:calc(var(--u)*24);top:calc(var(--u)*20);font-size:calc(var(--u)*15);color:rgba(255,255,255,.55);opacity:0;transition:opacity .35s;display:flex;align-items:center;gap:calc(var(--u)*8)}
 #src i{width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;background:var(--c)}
 body.ui #src{opacity:1}
+
+/* ===== each theme's own Sade mod (the cover colour drives --c in all of them) ===== */
+/* Literatür: black, heavy type, a square cover with a thick frame in the cover colour */
+body.th11{--bgc:#000}
+body.th11 #glow{opacity:.25}
+body.th11 .n{font-weight:800!important;letter-spacing:-.04em}
+body.th11 .xdt,body.th11 .xrg{text-transform:uppercase;letter-spacing:.14em;font-weight:800}
+body.th11 .xrg b{font-weight:900}
+body.th11 .rp .wsp{border:calc(var(--u)*6) solid var(--c);border-radius:calc(var(--u)*14)}
+body.th11 .rp .wsp .edge .prg{stroke:var(--c)}
+body.th11 .rp .wsp .ct .wgb.on{background:var(--c);color:#000}
+body.th11 #v0 .xtm{font-size:calc(var(--u)*124)}
+/* Stock: Citroën gold, Montserrat italic numbers, a chrome bezel around the cover */
+body.th8{--bgc:#060606}
+body.th8 .n{font-family:'Montserrat',sans-serif;font-style:italic;font-weight:500!important}
+body.th8 .xdt,body.th8 .xrg{font-family:'Montserrat',sans-serif;letter-spacing:.12em}
+body.th8 .xrg b{color:#E8D5B0}
+body.th8 .rp .wrp{background:conic-gradient(from 210deg,#5B6068,#F4F5F7,#6E737B,#D9DCE0,#4A4E55,#F4F5F7,#5B6068);padding:3%}
+body.th8 .rp .wrp::before{inset:2.4%;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--c2),#0a0a0a 80%);opacity:1}
+body.th8 .xtp,body.th8 .xdt{color:#E8D5B0}
+body.th8 #v0 .xrg::before,body.th8 #v0 .xrg::after{content:'';display:inline-block;width:calc(var(--u)*60);height:1px;background:#E8D5B0;opacity:.5;vertical-align:middle;margin:0 calc(var(--u)*18)}
+/* DS4+: clean cards, Space Grotesk bold */
+body.th7{--bgc:#0B0E13}
+body.th7 #glow{opacity:.35}
+body.th7 .n{font-family:'Space Grotesk','Inter',sans-serif;font-weight:700!important}
+body.th7 #v0 .xrg,body.th7 #v1 .xrg{display:inline-block;background:#161B23;border-radius:calc(var(--u)*18);padding:calc(var(--u)*12) calc(var(--u)*26);font-size:calc(var(--u)*24)}
+body.th7 #v0 .xrg{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
+body.th7 .rp .wrp{background:#161B23;border:1px solid #1E252F}
+body.th7 .rp .wrp::before{opacity:.18}
+/* Panel: vacuum-fluorescent display — mono type, glow, scanlines, square cover */
+body.th4{--bgc:#030608}
+body.th4 #glow{opacity:.2}
+body.th4,body.th4 .n,body.th4 .xdt,body.th4 .xrg{font-family:'Share Tech Mono',monospace!important;font-style:normal!important;font-weight:400!important;text-transform:uppercase;letter-spacing:.06em}
+body.th4 .xv{text-shadow:0 0 calc(var(--u)*12) var(--c)}
+body.th4::after{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px)}
+body.th4 .rp .wsp{border:2px solid var(--c);border-radius:calc(var(--u)*6);box-shadow:0 0 calc(var(--u)*18) var(--c)}
+body.th4 .rp .wsp .edge .prg{stroke:var(--c)}
+body.th4 .rp .wsp .ct .wgb{border-radius:calc(var(--u)*4)}
+body.th4 .rp .wsp .ct .wgb.on{background:var(--c);color:#030608}
+body.th4 .rp .wsp,body.th4 .rp .wsp *{font-family:'Share Tech Mono',monospace}
 </style>
 </head>
 <body class="m0">
@@ -93,17 +133,22 @@ body.ui #src{opacity:1}
 <script>
 {
 document.body.classList.add('th' + (+(call('theme') || 14)));
+addEventListener('resize', function () { if (RP.layout) [].forEach.call(document.querySelectorAll('[data-p]'), function (el) { RP.layout(el, el.clientWidth, el.clientHeight); }); });
 var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 var DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-var RP = MW.KINDS.rplayer, mode = +(store('sademod.m') || 0), S = {};
+var TH = +(call('theme') || 14);
+// Literatür and Panel draw a square cover; the others a round one
+var RP = TH === 11 || TH === 4 ? MW.KINDS.splayer : MW.KINDS.rplayer, mode = +(store('sademod.m') || 0), S = {};
 function setMode(m) {
   mode = (m + 4) % 4; store('sademod.m', String(mode));
   document.body.className = document.body.className.replace(/\bm\d\b/g, '').trim() + ' m' + mode;
   [].forEach.call(document.querySelectorAll('[data-m]'), function (b) { b.classList.toggle('on', +b.dataset.m === mode); });
+  if (RP.layout) [].forEach.call(document.querySelectorAll('[data-p]'), function (el) { if (el.clientWidth) RP.layout(el, el.clientWidth, el.clientHeight); });
 }
 // one round player per layout that has one
 [].forEach.call(document.querySelectorAll('[data-p]'), function (el) {
   el.classList.add('wgi'); el.innerHTML = RP.html();
+  if (RP.layout) setTimeout(function () { RP.layout(el, el.clientWidth, el.clientHeight); }, 0);
   el.onclick = function (ev) { ev.stopPropagation(); var t = ev.target.closest('[data-a]'); if (t) call('media', t.dataset.a); };
 });
 
