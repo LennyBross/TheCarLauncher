@@ -112,6 +112,11 @@ var ENG = [
   { id: 'rot', name: 'Wankel', sub: 'çift rotor', snd: 'rotary2', idle: 1000, red: 9000, peakT: 290, tRpm: 7000, pRpm: 8500, boost: 0, lag: 0, J: 0.08, cyl: 2 },
   { id: 'moto', name: 'V2 motosiklet esinli', sub: '1.2 · 90°', snd: 'vtwin', idle: 1100, red: 9000, peakT: 130, tRpm: 6500, pRpm: 8500, boost: 0, lag: 0, J: 0.05, cyl: 2 }
 ];
+// "Veri motorları": sound from engine-order tables measured on the Procedural Engine Sounds Dataset
+// (R. Doerfler, Zenodo 10.5281/zenodo.16883336, CC BY-NC 4.0 — personal, non-commercial use)
+'ABCDEFGH'.split('').forEach(function (k) {
+  ENG.push({ id: 'h' + k, tab: k, name: 'Veri motoru ' + k, sub: 'harmonik sentez · veri setinden', snd: 'harm', idle: 850, red: 7000, peakT: 320, tRpm: 3000, pRpm: 5500, boost: 0.8, lag: 0.6, J: 0.14, cyl: 4 });
+});
 
 // ---- engine physics (shared by PLAY and LAB). Documented relations: P[kW] = T[Nm]·n[rpm]/9549; 1 hp = 0.7457 kW.
 function torqueWot(e, rpm, boostFrac) {
@@ -197,7 +202,8 @@ function tickSim(dt) {
   put('torque', sim.tq, 'sim'); put('power', hp(kW(sim.tq, sim.rpm)), 'sim'); put('throttle', sim.thr * 100, 'sim'); put('pedal', sim.thr * 100, 'sim');
   put('gear', sim.gear, 'sim');
   ['cool', 'iat', 'volt', 'maf', 'map', 'rail', 'inst', 'avg', 'trip', 'fuel', 'range', 'dtc', 'mil', 'link'].forEach(function (k) { put(k, undefined, 'yok'); });
-  if (sound.on) { var now = Date.now(); if (!sound.at || now - sound.at > 50) { sound.at = now; call('motorPedal', sim.thr, sim.brake); } }
+  if (sound.on && sound.harm && HS) { HS.rpm = sim.rpm; HS.load = sim.thr * 0.7 + sim.load * 0.3; }
+  else if (sound.on) { var now = Date.now(); if (!sound.at || now - sound.at > 50) { sound.at = now; call('motorPedal', sim.thr, sim.brake); } }
 }
 
 // ============ WIDGETS ============
@@ -449,7 +455,8 @@ function drawEngines(c) {
   var b = c.el.querySelector('.body');
   if (!c.st.l) {
     b.innerHTML = '<div class="list"></div>'; c.st.l = b.firstChild;
-    c.st.l.innerHTML = ENG.map(function (e) { return '<button data-id="' + e.id + '"><span>' + esc(e.name) + '</span><small class="cap">' + esc(e.sub) + '</small></button>'; }).join('');
+    var nm = (harmTables() || {}).names || {};
+    c.st.l.innerHTML = ENG.filter(function (e) { return env !== 'drive' || !e.tab; }).map(function (e) { return '<button data-id="' + e.id + '"><span>' + esc(e.name) + '</span><small class="cap">' + esc(e.tab ? (nm[e.tab] || e.sub) : e.sub) + '</small></button>'; }).join('');
     [].forEach.call(c.st.l.children, function (btn) { btn.onclick = function (ev) { ev.stopPropagation(); pickEngine(btn.dataset.id); }; });
   }
   var cur = env === 'drive' ? driveSnd() : engSel.id;
@@ -460,7 +467,7 @@ function pickEngine(id) {
   if (env === 'drive') { var m = ENG.find(function (x) { return x.id === id; }); if (m) call('motorSet', JSON.stringify({ engine: m.snd })); return; }
   engSel = ENG.find(function (x) { return x.id === id; }) || ENG[0]; store('wnl.eng', engSel.id);
   var g = sim ? sim.gear : 0, au = sim ? sim.auto : false; sim = new Sim(engSel); sim.gear = g; sim.auto = au;
-  if (sound.on) call('motorSet', JSON.stringify({ engine: engSel.snd }));
+  if (sound.on) { var wasHarm = sound.harm; if (wasHarm || engSel.tab) { soundOff(); soundOnNow(); } else call('motorSet', JSON.stringify({ engine: engSel.snd })); }
   if (dynoRuns) dynoRuns = null;
 }
 function drawGearbox(c) {
@@ -493,14 +500,49 @@ function drawSound(c) {
   var t = on ? 'Sesi kapat' : 'Sesi aç'; if (c.st.s.textContent !== t) { c.st.s.textContent = t; c.st.s.classList.toggle('a', on); }
   c.st.cap.textContent = drive ? 'Aracın gerçek devrini takip eder (OBD). Sadece hoparlörden ses; araca bir şey gönderilmez.' : 'Sanal pedalla çalışır. Araçta değişen bir şey yok.';
 }
+var HS = null;   // harmonic synth
+function harmTables() { if (!harmTables.t) { try { var x = new XMLHttpRequest(); x.open('GET', 'winulator-orders.json', false); x.send(); harmTables.t = JSON.parse(x.responseText); } catch (e) { harmTables.t = null; } } return harmTables.t; }
+function HarmSynth(tab) {
+  var T = harmTables(); if (!T) throw new Error('tablo yok');
+  var AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), sr = ctx.sampleRate, E = T.engines[tab];
+  var O = T.orders, R = T.rpm, nO = O.length, ph = new Float64Array(nO), amp = new Float64Array(nO), cur = new Float64Array(nO);
+  var bands = T.bands.map(function (b) { var f0 = Math.sqrt(b[0] * Math.min(b[1], sr / 2.3)), q = f0 / (Math.min(b[1], sr / 2.3) - b[0]), w = 2 * Math.PI * f0 / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+    return { b0: al / a0, b2: -al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0, lvl: 0, cur: 0 }; });
+  function lerp(row, r) { if (r <= R[0]) return row[0]; for (var i = 1; i < R.length; i++) if (r <= R[i]) { var t = (r - R[i - 1]) / (R[i] - R[i - 1]); return row[i - 1] + (row[i] - row[i - 1]) * t; } return row[row.length - 1]; }
+  var gain = 0, norm = 1;
+  (function () { var m = 0; ['load', 'coast'].forEach(function (k) { E[k].orders.forEach(function (row) { row.forEach(function (v) { if (v > m) m = v; }); }); }); norm = 0.22 / (m || 1); })();
+  var node = ctx.createScriptProcessor(2048, 0, 1);
+  this.rpm = 800; this.load = 0; this.on = true; var self = this;
+  node.onaudioprocess = function (ev) {
+    var out = ev.outputBuffer.getChannelData(0), n = out.length, r = Math.max(300, self.rpm), l = clamp(self.load, 0, 1), f1 = r / 60;
+    for (var k = 0; k < nO; k++) amp[k] = (lerp(E.coast.orders[k], r) * (1 - l) + lerp(E.load.orders[k], r) * l) * norm * (O[k] * f1 < sr / 2.3 ? 1 : 0);
+    bands.forEach(function (b, k) { b.lvl = (lerp(E.coast.noise[k], r) * (1 - l) + lerp(E.load.noise[k], r) * l) * norm * 2.2; });
+    var target = self.on ? 1 : 0;
+    for (var i = 0; i < n; i++) {
+      gain += (target - gain) * 0.0005;
+      var s = 0;
+      for (var k = 0; k < nO; k++) { cur[k] += (amp[k] - cur[k]) * 0.002; ph[k] += 2 * Math.PI * O[k] * f1 / sr; if (ph[k] > 6.283185307) ph[k] -= 6.283185307; s += cur[k] * Math.sin(ph[k]); }
+      for (var j = 0; j < bands.length; j++) { var b = bands[j], x = Math.random() * 2 - 1, y = b.b0 * x + b.b2 * b.x2 - b.a1 * b.y1 - b.a2 * b.y2; b.x2 = b.x1; b.x1 = x; b.y2 = b.y1; b.y1 = y; b.cur += (b.lvl - b.cur) * 0.002; s += y * b.cur; }
+      out[i] = Math.max(-1, Math.min(1, s * gain));
+    }
+  };
+  node.connect(ctx.destination);
+  this.stop = function () { try { node.disconnect(); ctx.close(); } catch (e) {} };
+}
 function soundOnNow() {
+  if (engSel.tab) {
+    try { if (HS) HS.stop(); HS = new HarmSynth(engSel.tab); sound.on = true; sound.harm = true; } catch (e) { sound.on = false; }
+    return;
+  }
   try { sound.prev = JSON.parse(call('motorSettings') || '{}'); } catch (e) { sound.prev = {}; }
   call('motorSet', JSON.stringify({ on: true, follow: false, engine: engSel.snd, mode: 'live' }));
   sound.on = true;
 }
 function soundOff() {
   if (!sound.on) return;
-  sound.on = false; call('motorPedal', 0, 0);
+  sound.on = false;
+  if (sound.harm) { sound.harm = false; if (HS) { HS.stop(); HS = null; } return; }
+  call('motorPedal', 0, 0);
   var p = sound.prev || {}; call('motorSet', JSON.stringify({ on: !!p.on, follow: p.follow !== false, engine: p.engine || 'v8flat', mode: p.mode || 'loop' }));
 }
 
