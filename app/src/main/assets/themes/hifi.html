@@ -20,6 +20,9 @@ button:active{transform:scale(.97)}
 #top h1 small{display:block;font-size:calc(var(--u)*17);font-weight:400;color:var(--mut);margin-top:calc(var(--u)*4);text-transform:none;letter-spacing:0}
 #back{width:calc(var(--u)*84);height:calc(var(--u)*84);flex:none;padding:0}
 #back svg{width:calc(var(--u)*34);height:calc(var(--u)*34)}
+#smart{height:calc(var(--u)*84);min-width:calc(var(--u)*230);font-size:calc(var(--u)*22)}
+#smart svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
+#warn{text-transform:none;letter-spacing:0;font-weight:600}
 #detail{height:calc(var(--u)*84);padding:0 calc(var(--u)*26);font-size:calc(var(--u)*20)}
 #row1{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:calc(var(--u)*14);flex:none}
 .c{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(var(--u)*16) calc(var(--u)*20);display:flex;flex-direction:column;gap:calc(var(--u)*12);min-height:0}
@@ -46,6 +49,7 @@ button:active{transform:scale(.97)}
   <button id="back" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h1>Denon Hi-Fi<small id="sub">9 hoparlör · bagajda subwoofer</small></h1>
   <button id="detail">Detaylı ekolayzer</button>
+  <button id="smart"></button>
 </div>
 <div id="row1">
   <div class="c"><h2>Bas</h2><div class="k" data-k="bass"></div></div>
@@ -88,12 +92,19 @@ function draw() {
   var amp = H.amp ? (H.ampSt || 'Denon amfisine bağlı') : 'Denon amfisine bağlantı yok: CataraPatara CAN köprüsü yüklü değil';
   $('sub').textContent = eq + ' · ' + amp;
   $('sub').style.color = H.amp && H.ok ? '' : 'var(--warn)';
+  $('smart').className = H.smart ? 'a' : '';
+  $('smart').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 15c2-6 4-6 6 0s4 6 6 0 3-5 4-3"/><circle cx="19" cy="5" r="1.5"/></svg>Akıllı EQ · ' + (H.smart ? 'Açık' : 'Kapalı');
+  function d1(x) { x = Math.round((x || 0) * 10) / 10; return (x > 0 ? '+' : '') + String(x).replace('.', ','); }
+  var sm = !H.smart ? '' : H.sErr ? H.sErr : 'Akıllı EQ · bas ' + d1(H.sLow + (H.sLoud || 0)) + ' · tiz ' + d1(H.sHigh) + ' dB · pay ' + d1(H.sHead) + ' dB · patlama (1 dk): ' + (H.sClips || 0) + (H.sLimiter ? ' · sınırlayıcı açık' : '');
+  $('warn').style.color = H.smart && !H.sErr ? 'var(--a)' : 'var(--warn)';
+  if (sm) { $('warn').textContent = sm; return; }
   $('warn').textContent = H.ok === false ? 'Ses ayarı şu an devrede değil' : H.lost ? 'Başka uygulama ses ayarını aldı, geri alınıyor' : '';
 }
 $('back').onclick = function () { call('open', 'themehome'); };
+$('smart').onclick = function () { var r = call('hifiSmart', !H.smart); try { H = JSON.parse(r) || H; } catch (e) { H.smart = !H.smart; } draw(); };
 $('detail').onclick = function () { call('open', 'eqDetail'); };
 if (window.car && car.on) car.on(function (s) { document.body.classList.toggle('day', s && s.night === false); });
-load(); setInterval(load, 5000);
+load(); setInterval(load, 2000);
 </script>
 </body>
 </html>

@@ -993,6 +993,15 @@ public class ThemeScreen extends Screen {
         public void hifiSvc(int level) { com.thecarlauncher.media.Tone.get(act).svc(level); }
 
         @JavascriptInterface
+        public String hifiSmart(boolean on) {
+            if (on && act.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                act.runOnUiThread(new Runnable() { public void run() { act.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78); } });
+            }
+            com.thecarlauncher.media.Tone.get(act).smart(on);
+            return com.thecarlauncher.media.Tone.get(act).json().toString();
+        }
+
+        @JavascriptInterface
         public void hifiBT(int bass, int treble) { com.thecarlauncher.media.Tone.get(act).bassTreble(bass, treble); }
 
         /** Full tank: the litres it took (fuel estimate calibration). Returns {k, first}. */
