@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 import org.json.JSONObject;
 
 /**
- * Motor sesi: the engine voice of MYDS. Two ways to make it, chosen on motor.html:
+ * Motor sesi: the engine voice of MYDS. Two ways to make it, chosen on winulator.html (Winulator):
  *  - "live": Engine_Sim (MIT) simulating the engine in a hidden WebView ({@link MotorLive}); the
  *    richest sound. Default on strong units (≥ 6 cores and ≥ 3 GB RAM, e.g. UIS7862 / TS10).
  *  - "loop": pre-recorded loops mixed natively ({@link MotorLoops}); almost no CPU. Default on weak
@@ -55,7 +55,7 @@ public final class MotorSesi {
 
     public boolean strong() { return strong; }
 
-    /** Saved settings as JSON (motor.html reads them to draw itself). */
+    /** Saved settings as JSON (winulator.html (Winulator) reads them to draw itself). */
     public String settings() {
         String def = strong
                 ? "{\"on\":false,\"mode\":\"loop\",\"engine\":\"v8flat\",\"vehicle\":\"supercar\",\"follow\":true,\"profile\":\"ds4\",\"curve\":0.85,"
@@ -90,7 +90,7 @@ public final class MotorSesi {
 
     public void toggle() { set("{\"on\":" + !on() + "}"); }
 
-    /** Test pedal from motor.html (used when not following the car). */
+    /** Test pedal from winulator.html (Winulator) (used when not following the car). */
     public void pedal(float thr, float brake) { if (loopMode()) loops.pedal(thr, brake); else live.pedal(thr, brake); }
 
     /** Called from KeepAlive: start the chosen voice if it is switched on. */

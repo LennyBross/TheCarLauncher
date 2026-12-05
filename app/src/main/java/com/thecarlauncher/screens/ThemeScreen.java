@@ -896,8 +896,8 @@ public class ThemeScreen extends Screen {
                         case "pavyon": load("pavyon.html"); break;
                         case "obdDtc": { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.readDtc(); break; }
                         case "obdSetup": load("obd.html"); break;
-                        case "engine": load("motor.html"); break;
-                        case "cpInstall": load("motor.html"); break;
+                        case "engine": case "winulator": load("winulator.html"); break;
+                        case "cpInstall": load("winulator.html"); break;
                         case "canFix":
                             if (!com.thecarlauncher.util.CanLive.installed(act, com.thecarlauncher.util.CanLive.PKG_BRIDGE))
                                 com.thecarlauncher.util.Updater.installCompanionNow(act, com.thecarlauncher.util.CanLive.PKG_BRIDGE);

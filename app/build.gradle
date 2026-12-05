@@ -12,8 +12,8 @@ android {
         applicationId 'com.thecarlauncher'
         minSdk 21
         targetSdk 34
-        versionCode 256
-        versionName '5.13.17'
+        versionCode 257
+        versionName '5.14.0'
         // Google Maps key comes from the CI secret MAPS_API_KEY; never written into the source.
         manifestPlaceholders = [mapsKey: (System.getenv('MAPS_API_KEY') ?: '')]
     }

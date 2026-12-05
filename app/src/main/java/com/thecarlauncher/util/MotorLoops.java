@@ -27,7 +27,7 @@ import java.nio.ByteOrder;
  * throttle are pitched to the exact rpm and crossfaded. That is a few multiplications per sample,
  * so it runs smoothly on the head unit, where simulating the engine live did not.
  *
- * Follows the car (OBD rpm, engine load as the accelerator), or a test pedal from motor.html.
+ * Follows the car (OBD rpm, engine load as the accelerator), or a test pedal from winulator.html (Winulator).
  */
 final class MotorLoops {
     private static final int BLOCK = 240;   // 5.4 ms at 44.1 kHz, 10 ms at 24 kHz
