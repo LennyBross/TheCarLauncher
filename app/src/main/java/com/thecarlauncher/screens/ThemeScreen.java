@@ -659,12 +659,22 @@ public class ThemeScreen extends Screen {
                 o.put("cruiseOn", true);
                 o.put("cruiseGuess", true);
                 o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, com.thecarlauncher.util.CruiseGuess.set())));
-                // the engine ECU keeps the speed the cruise control was SET to (record CC byte 11, OBD km/h;
-                // drive of 06.12 01:41: 0 → 87 when it was set at "90" on the dashboard): use it when it matches
-                float es = ob.value("engCruiseSet");
-                if (!Float.isNaN(es) && es > 20 && es < 254 && Math.abs(com.thecarlauncher.util.CruiseGuess.set() - es) <= 4) {
-                    o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, es)));
-                    o.put("cruiseSrc", "engine-set");
+            }
+            // Engine ECU, record CC (drives of 06.12): bit 4.4 = cruise control ARMED (switched on, drops while
+            // braking; also on below 40 km/h where it cannot engage), byte 11 = the speed it was last SET to
+            // (OBD km/h: 87 when set at "90" on the dashboard). Engaged = armed, 40 km/h or more, and the
+            // speed held at the set speed. This replaces the plain guess whenever the ECU answers.
+            if (!o.has("cruiseState")) {
+                float arm = ob.value("engCruiseOn"), es = ob.value("engCruiseSet"), v = ob.speed();
+                if (!Float.isNaN(arm)) {
+                    boolean armed = arm > 0;
+                    boolean set = !Float.isNaN(es) && es >= 30 && es < 254;
+                    boolean engaged = armed && set && v >= 40 && Math.abs(v - es) <= 3;
+                    o.put("cruiseArmed", armed);
+                    o.put("cruiseOn", engaged);
+                    o.remove("cruiseGuess");
+                    if (set) o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, es)));
+                    o.put("cruiseSrc", "engine");
                 }
             }
             JSONObject dr = new JSONObject();
@@ -689,8 +699,6 @@ public class ThemeScreen extends Screen {
                 o.put("boostReal", Math.round(Math.max(0, eb - ebar)) / 1000.0);
                 if (!Float.isNaN(ebs) && ebs > 300 && ebs < 4000) o.put("boostSet", Math.round(Math.max(0, ebs - ebar)) / 1000.0);
             }
-            // (engine record CC bit 4.4/4.5, called cruise/limiter status in PSA-RE, is NOT that on this car:
-            // drive of 06.12 01:03 — it follows the brake pedal at 21–84 km/h. Logged only, not shown.)
             float soot = ob.value("dpfSoot");
             if (!Float.isNaN(soot)) {
                 JSONObject f = new JSONObject();

@@ -444,7 +444,8 @@ carShow();setInterval(carShow,5000);
 $('carImg').onclick=function(){Car.pickCar()};
 function ecuShow(s){var f=s.dpf||{},any=s.boostReal!==undefined||s.dpf||s.cruiseSrc==='engine'||s.acBar!==undefined;$('ecuC').style.display=any?'':'none';if(!any)return;
   $('eTb').textContent=s.boostReal!==undefined?n(s.boostReal,2):'—';$('eTbL').textContent='Turbo bar'+(s.boostSet!==undefined?' · istenen '+n(s.boostSet,2):'');
-  var c=s.cruiseOn?'Sabitleyici':s.limitOn?'Limitör':'Kapalı';$('eCr').textContent=(s.cruiseOn||s.limitOn)&&s.cruiseSet?s.cruiseSet:'—';$('eCrL').textContent=c+((s.cruiseOn||s.limitOn)&&s.cruiseSet?' km/s':'');
+  var on=s.cruiseOn||s.limitOn,c=s.cruiseOn?'Sabitleyici devrede':s.limitOn?'Limitör':s.cruiseArmed?'Sabitleyici hazır':'Sabitleyici kapalı';
+  $('eCr').textContent=(on||s.cruiseArmed)&&s.cruiseSet?s.cruiseSet:'—';$('eCrL').textContent=c+((on||s.cruiseArmed)&&s.cruiseSet?' · km/s':'');
   $('eSoot').textContent=f.soot!==undefined?n(f.soot,2):'—';$('eSootL').textContent='DPF is g/l'+(f.regen?' · temizleniyor':f.sinceKm!==undefined?' · '+k(f.sinceKm)+' km önce temizlendi':'');
   $('eAsh').textContent=f.ash!==undefined?f.ash:'—';$('eAshL').textContent='DPF kül %'+(f.leftKm!==undefined?' · değişime '+k(f.leftKm)+' km':'');
   $('eAdd').textContent=f.addMl!==undefined?f.addMl:'—';$('eAc').textContent=s.acBar!==undefined?n(s.acBar,1):'—'}
