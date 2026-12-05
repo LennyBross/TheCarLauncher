@@ -108,6 +108,7 @@ public final class TripLog {
             if (!Float.isNaN(CanLive.outdoor)) can.put("out", CanLive.outdoor);
             o.put("can", can);
         }
+        if (CanboxTrip.lastRange > 0 && now - CanboxTrip.lastAt < 300000) o.put("carRange", CanboxTrip.lastRange);
         o.put("link", PhoneLink.connected()).put("aa", ZLinkWatch.connected()).put("play", PhoneLink.playing);
         float cpu = Vitals.cpuTemp();
         if (cpu > 0) o.put("cpu", Math.round(cpu));

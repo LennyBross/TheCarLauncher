@@ -193,6 +193,7 @@ public class LauncherActivity extends Activity implements LocationTracker.Listen
 
         MediaHub.get(this).connectExternal();
         com.thecarlauncher.util.CanLive.start(this);
+        com.thecarlauncher.util.CanboxTrip.start();   // the car's own range from the canbox (listening only)
         com.thecarlauncher.util.KeepAlive.start(this);
         // CataraPatara now lives inside MYDS: offer once to remove the old stand-alone APK.
         if (com.thecarlauncher.util.CanLive.standaloneCp(this) && !Prefs.bool(this, "cp_old_asked", false)) {
