@@ -153,6 +153,8 @@ public final class Tone {
         preset = Prefs.str(c, "hifi_preset", "flat");
         focus = Prefs.str(c, "hifi_focus", "all");
         svc = Prefs.integer(c, "hifi_svc", 0);
+        smartOn = Prefs.bool(c, "hifi_smart", false);
+        smart = new SmartEq(c, this);
         if ("driver".equals(focus)) applyFocus();
         // Other players (the unit's Bluetooth music app, Spotify…) announce their audio sessions:
         // the tone follows them too, not only the launcher's own player.
@@ -191,6 +193,7 @@ public final class Tone {
     /** Called at launcher start: with a tone set, the whole output (Bluetooth music too) gets it. */
     public void init() {
         if (!flat()) attachGlobal();
+        if (smartOn) smart.start();
         // the amplifier forgets nothing, but a new canbox session may: send our state once after start
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { if (!flat() || !"all".equals(focus)) amp(); } }, 8000);
     }
@@ -224,9 +227,31 @@ public final class Tone {
     private static int clamp(int v) { return Math.max(MIN, Math.min(MAX, v)); }
 
     private boolean flat() {
+        if (smartOn) return false;
         if (bass != 0 || mid != 0 || treble != 0 || boost != 0 || width != 0 || loud != 0) return false;
         for (float v : curve) if (Math.abs(v) > .05f) return false;
         return true;
+    }
+
+    // ---------------------------------------------------------------- Akıllı EQ
+    private boolean smartOn;
+    private SmartEq smart;
+    public synchronized void smart(boolean on) {
+        smartOn = on;
+        Prefs.put(app, "hifi_smart", on);
+        if (on) {
+            for (Integer id : new ArrayList<>(pending)) create(id);
+            pending.clear();
+            attachGlobal();
+            smart.start();
+        } else smart.stop();
+        apply();
+    }
+    /** SmartEq moved its corrections: re-apply the curves (no amp frame: it is the digital side). */
+    synchronized void smartChanged() {
+        for (int i = eqs.size() - 1; i >= 0; i--) {
+            try { apply(eqs.get(i)); } catch (Throwable t) { eqs.remove(i); sessions.remove(i); }
+        }
     }
 
     // ---------------------------------------------------------------- HiFi API (ses.html)
@@ -247,7 +272,10 @@ public final class Tone {
                     .put("boost", boost).put("width", width).put("loud", loud)
                     .put("bass", bass).put("mid", mid).put("treble", treble)
                     .put("hasBoost", !bbs.isEmpty()).put("hasWidth", !vzs.isEmpty()).put("hasLoud", !lds.isEmpty())
-                    .put("sessions", sessions.size()).put("focus", focus).put("hasFocus", hasFocus()).put("svc", svc).put("amp", bridge()).put("ampSt", ampSt).put("lost", lostControl);
+                    .put("sessions", sessions.size()).put("focus", focus).put("hasFocus", hasFocus()).put("svc", svc).put("amp", bridge()).put("ampSt", ampSt).put("lost", lostControl)
+                    .put("smart", smartOn).put("sLow", smart.low).put("sHigh", smart.high).put("sHead", smart.head)
+                    .put("sLoud", smart.loudLow).put("sClips", smart.clipsShown).put("sListen", smart.listening)
+                    .put("sLimiter", smart.limiterOn).put("sErr", smart.err);
         } catch (Exception ignored) { }
         return o;
     }
@@ -480,13 +508,14 @@ public final class Tone {
             else if (f <= lt) level = mid + (treble - mid) * (f - lm) / (lt - lm);
             else level = treble;
             level += curveAt(e.getCenterFreq(b) / 1000.0);
+            if (smartOn) level += smart.at(e.getCenterFreq(b) / 1000.0);
             lv[b] = level; top = Math.max(top, level);
         }
         // Headroom: the equalizer only cuts. Boosting bands on a full-scale signal clipped (crackle on
         // bass hits); shifting the whole curve down by its highest band keeps the same shape without
         // clipping. The music gets a little quieter; the volume knob makes up for it cleanly.
         // Extra headroom for the bass boost effect, which adds gain of its own.
-        double pre = top + (boost > 0 ? boost / 25.0 : 0);
+        double pre = top + (boost > 0 ? boost / 25.0 : 0) + (smartOn ? smart.head : 0);
         for (short b = 0; b < nb; b++) {
             int mb = (int) Math.round((lv[b] - pre) * STEP_MB);
             e.setBandLevel(b, (short) Math.max(range[0], Math.min(range[1], mb)));
