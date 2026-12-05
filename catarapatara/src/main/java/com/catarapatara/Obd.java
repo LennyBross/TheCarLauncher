@@ -753,7 +753,8 @@ public final class Obd {
             anyAt = System.currentTimeMillis();
         }
 
-        private long engAt, engSlowAt, engOffUntil;
+        private long engAt, engSlowAt, engOffUntil, engOkAt;
+        private boolean fcSet;
         private int ef, es, engMiss;
 
         /**
@@ -766,9 +767,13 @@ public final class Obd {
             String body = null;
             try {
                 cmd(in, out, "ATSH6A8", 400); cmd(in, out, "ATCRA688", 400);
-                cmd(in, out, "ATFCSH6A8", 400); cmd(in, out, "ATFCSD300000", 400); cmd(in, out, "ATFCSM1", 400);
-                cmd(in, out, "81", 500);
+                cmd(in, out, "ATFCSH6A8", 400);   // (the PSA test may have left another header)
+                if (!fcSet) { cmd(in, out, "ATFCSD300000", 400); fcSet = true; }   // same data every time: kept by the adapter
+                cmd(in, out, "ATFCSM1", 400);
+                // the session stays open a few seconds: "81" only when the last answer is older than that
+                if (System.currentTimeMillis() - engOkAt > 3500) cmd(in, out, "81", 500);
                 body = isotp(cmd(in, out, "21" + lid, 800));
+                if (body == null || !body.startsWith("61")) { cmd(in, out, "81", 500); body = isotp(cmd(in, out, "21" + lid, 800)); }
             } finally {
                 cmd(in, out, "ATFCSM0", 400); cmd(in, out, obdHeader, 400); cmd(in, out, "ATAR", 400);
             }
@@ -776,7 +781,7 @@ public final class Obd {
                 if (++engMiss >= 3) { engOffUntil = System.currentTimeMillis() + 5 * 60000; engMiss = 0; }   // try again in 5 min
                 return;
             }
-            engMiss = 0;
+            engMiss = 0; engOkAt = System.currentTimeMillis();
             byte[] d = new byte[(body.length() - 4) / 2];
             for (int i = 0; i < d.length; i++) d[i] = (byte) Integer.parseInt(body.substring(4 + i * 2, 6 + i * 2), 16);
             switch (lid) {

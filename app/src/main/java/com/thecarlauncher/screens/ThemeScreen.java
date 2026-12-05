@@ -682,16 +682,8 @@ public class ThemeScreen extends Screen {
                 o.put("boostReal", Math.round(Math.max(0, eb - ebar)) / 1000.0);
                 if (!Float.isNaN(ebs) && ebs > 300 && ebs < 4000) o.put("boostSet", Math.round(Math.max(0, ebs - ebar)) / 1000.0);
             }
-            if (!o.has("cruiseState")) {
-                float ec = ob.value("engCruiseOn"), el = ob.value("engLimOn"), ecs = ob.value("engCruiseSet"), els = ob.value("engLimSet");
-                boolean cOn = !Float.isNaN(ec) && ec > 0 && !Float.isNaN(ecs) && ecs > 0 && ecs < 254;
-                boolean lOn = !Float.isNaN(el) && el > 0 && !Float.isNaN(els) && els > 0 && els < 254;
-                if (!Float.isNaN(ec) || !Float.isNaN(el)) {
-                    o.put("cruiseOn", cOn); o.put("limitOn", lOn); o.remove("cruiseGuess");
-                    if (cOn) o.put("cruiseSet", Math.round(ecs)); else if (lOn) o.put("cruiseSet", Math.round(els));
-                    o.put("cruiseSrc", "engine");
-                }
-            }
+            // (engine record CC bit 4.4/4.5, called cruise/limiter status in PSA-RE, is NOT that on this car:
+            // drive of 06.12 01:03 — it follows the brake pedal at 21–84 km/h. Logged only, not shown.)
             float soot = ob.value("dpfSoot");
             if (!Float.isNaN(soot)) {
                 JSONObject f = new JSONObject();
