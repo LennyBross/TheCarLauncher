@@ -18,7 +18,7 @@ import android.view.WindowManager;
  */
 public final class NightDim {
     public static final String P_ON = "night_dim_on", P_LEVEL = "night_dim_level";
-    private static final int MAX = 80, MIN = 10;
+    private static final int MAX = 55, MIN = 10;   // 80 % made the night screen black (05.12); 55 % keeps it readable
 
     private static View sView;
 
