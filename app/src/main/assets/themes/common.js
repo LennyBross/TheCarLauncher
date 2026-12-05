@@ -323,7 +323,10 @@ function ownAngles() {
   ['on', 'arka', 'yan'].forEach(function (k) { var d = ''; try { d = call('carAngle', k) || ''; } catch (e) {} if (d) _ownA[k] = d; });
   return _ownA;
 }
-function use3D() { var o = ownAngles(); return !(o.yan || o.on); }   // the live 3D DS4, unless the owner gave photos
+// a new photo from the phone or the stick: drop the cached one and let the page redraw its car
+var _carV = null;
+car.on(function (s) { if (!s || s.carPhotoV === undefined) return; if (_carV !== null && s.carPhotoV !== _carV) { _ownA = null; if (window.showCar) try { window.showCar(); } catch (e) {} } _carV = s.carPhotoV; });
+function use3D() { return false; }   // no 3D model anywhere (05.12): the owner's photo, else the stock photo   // the live 3D DS4, unless the owner gave photos
 // ---- Home-screen picture of the car ----------------------------------------------------------------
 // 'front' = the real ¾ front photo; 'own' = the owner's own photo (from the USB stick: arac.jpg, or picked
 // in the gallery; kept only in the app's files). myds.carbg: 'cut' = background removed, 'keep' = as taken.

@@ -233,6 +233,7 @@ public class LinkService extends Service {
             JSONObject hello = new JSONObject().put("t", "hello").put("name", Build.MODEL);
             if (code != null) hello.put("code", code);
             send(hello);
+            CarPhoto.sendToUnit(this);   // the picked car picture, for every theme on the unit
             MediaWatch.forceArt();
             setStatus("Bağlı · " + s.getInetAddress().getHostAddress(), true);
             BufferedReader r = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8), 65536);

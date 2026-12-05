@@ -93,6 +93,25 @@ public final class OwnCarPhoto {
     }
     private static File angle(Context c, String side) { return "on".equals(side) ? cut(c) : new File(c.getFilesDir(), "owncar_" + side + ".png"); }
 
+    /** Changes whenever a photo arrives (pages redraw the car when it does). */
+    public static long version(Context c) { return Math.max(angle(c, "yan").lastModified(), cut(c).lastModified()); }
+
+    /** The owner's side photo sent from MYDS Telefon (picked there): kept as the side angle. */
+    public static boolean fromPhone(Context c, byte[] png) {
+        try {
+            if (png == null || png.length < 100 || png.length > 8_000_000) return false;
+            Bitmap b = BitmapFactory.decodeByteArray(png, 0, png.length);
+            if (b == null) return false;
+            float f = Math.min(1f, 1400f / Math.max(b.getWidth(), b.getHeight()));
+            if (f < 1f) b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * f), Math.round(b.getHeight() * f), true);
+            FileOutputStream fo = new FileOutputStream(angle(c, "yan"));
+            b.compress(Bitmap.CompressFormat.PNG, 100, fo);
+            fo.close();
+            Prefs.put(c, "owncar_src_yan", "telefon");
+            return true;
+        } catch (Throwable e) { return false; }
+    }
+
     /** A ready cut-out (PNG with transparency) of one angle, as a data: URL; "" when there is none. */
     public static String angleData(Context c, String side) {
         if ("on".equals(side) && Prefs.bool(c, "owncar_pending", false)) return "";

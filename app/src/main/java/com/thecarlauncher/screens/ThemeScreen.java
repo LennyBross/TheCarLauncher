@@ -468,6 +468,7 @@ public class ThemeScreen extends Screen {
         double left = CarData.get(act).fuelLeft();
         if (left >= 0) o.put("fuelLeft", left);
         o.put("tank", CarData.get(act).tank());
+        o.put("carPhotoV", com.thecarlauncher.util.OwnCarPhoto.version(act));
         double range = CarData.get(act).range();
         if (range > 0) o.put("range", range);
         o.put("tripKm", com.thecarlauncher.nav.TripComputer.get(act).movingKm());

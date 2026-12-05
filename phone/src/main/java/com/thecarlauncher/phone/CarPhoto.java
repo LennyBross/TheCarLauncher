@@ -43,6 +43,14 @@ final class CarPhoto {
         } catch (Exception ignored) { }
     }
 
+    /** The picked photo goes to the unit, which uses it as the car picture in every theme. */
+    static void sendToUnit(Context c) {
+        if (!LinkService.prefs(c).getBoolean("carPicked", false)) return;
+        String d = data(c);
+        if (d.isEmpty()) return;
+        try { LinkService.send(new org.json.JSONObject().put("t", "carPhoto").put("png", d.substring(d.indexOf(',') + 1))); } catch (Exception ignored) { }
+    }
+
     /** Picked on the phone: scaled to 1200 px, PNG keeps a transparent background. */
     static boolean fromPick(Context c, Uri uri) {
         try {
@@ -53,6 +61,7 @@ final class CarPhoto {
             if (f < 1f) b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * f), Math.round(b.getHeight() * f), true);
             FileOutputStream fo = new FileOutputStream(file(c)); b.compress(Bitmap.CompressFormat.PNG, 100, fo); fo.close();
             LinkService.prefs(c).edit().putBoolean("carPicked", true).apply();
+            sendToUnit(c);
             return true;
         } catch (Exception e) { return false; }
     }

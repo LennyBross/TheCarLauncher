@@ -251,7 +251,8 @@ function act(a) {
 }
 
 // ================= Canlı: tachometer, values, summary =================
-try { var oa = ownAngles(); $('carImg').src = oa.yan || oa.on || '3d/foto/real_front.webp'; } catch (e) { $('carImg').src = '3d/foto/real_front.webp'; }
+window.showCar = function () { try { var oa = ownAngles(); $('carImg').src = oa.yan || oa.on || '3d/foto/real_front.webp'; } catch (e) { $('carImg').src = '3d/foto/real_front.webp'; } };
+showCar();
 function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
 function fmtN(x, d) { return (d ? x.toFixed(d) : String(Math.round(x))).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function P(cx, cy, r, a) { a = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
