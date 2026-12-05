@@ -710,6 +710,16 @@ public final class Obd {
          */
         void poll(InputStream in, OutputStream out, long now) throws Exception {
             if (now - anyAt < 800) return;
+            // the engine ECU's own records (PSA KWP, read only): turbo and cruise/limiter often, DPF and cooling slowly
+            if (now > engOffUntil && now - engAt > 2000) {   // ~0.5 s of adapter time every 2 s: rpm stays quick
+                engAt = now;
+                String lid;
+                if (now - engSlowAt > 15000) { engSlowAt = now; lid = (es++ % 2 == 0) ? "CB" : "CD"; }   // each about every 30 s
+                else lid = (ef++ % 2 == 0) ? "CC" : "CA";                                                 // each every 4 s
+                engine(in, out, lid);
+                anyAt = System.currentTimeMillis();
+                return;
+            }
             Object[] one = null;
             if (!gearGone && now - gearAt > 1500) {
                 gearAt = now;
@@ -741,6 +751,91 @@ public final class Obd {
             if (m != null && m >= 3) return;                    // this car does not answer it: skip, no time lost
             read(in, out, new Object[][]{one});
             anyAt = System.currentTimeMillis();
+        }
+
+        private long engAt, engSlowAt, engOffUntil;
+        private int ef, es, engMiss;
+
+        /**
+         * One read of the DS4 e-HDi engine ECU (Continental SID807) in PSA KWP on 6A8/688: "81" (start
+         * communication — the only opener it answers through this car's gateway, found by the PSA test on
+         * 06.12) then "21 <LID>". Record layouts: PSA-RE (prototux/PSA-RE, Apache-2.0), checked against the
+         * car (rpm, coolant, battery, pedals and the turbo pressure agree with the OBD values). Read only.
+         */
+        private void engine(InputStream in, OutputStream out, String lid) throws Exception {
+            String body = null;
+            try {
+                cmd(in, out, "ATSH6A8", 400); cmd(in, out, "ATCRA688", 400);
+                cmd(in, out, "ATFCSH6A8", 400); cmd(in, out, "ATFCSD300000", 400); cmd(in, out, "ATFCSM1", 400);
+                cmd(in, out, "81", 500);
+                body = isotp(cmd(in, out, "21" + lid, 800));
+            } finally {
+                cmd(in, out, "ATFCSM0", 400); cmd(in, out, obdHeader, 400); cmd(in, out, "ATAR", 400);
+            }
+            if (body == null || !body.startsWith("61" + lid)) {
+                if (++engMiss >= 3) { engOffUntil = System.currentTimeMillis() + 5 * 60000; engMiss = 0; }   // try again in 5 min
+                return;
+            }
+            engMiss = 0;
+            byte[] d = new byte[(body.length() - 4) / 2];
+            for (int i = 0; i < d.length; i++) d[i] = (byte) Integer.parseInt(body.substring(4 + i * 2, 6 + i * 2), 16);
+            switch (lid) {
+                case "CA":
+                    put("engBoostSet", u(d, 7, 2), 0xFFFF); put("engBoost", u(d, 9, 2), 0xFFFF); put("engBaro", u(d, 11, 2), 0xFFFF);
+                    put("engIat2", u(d, 6, 1) - 50, 0xFF - 50); put("engEgr", u(d, 22, 1), 0xFF); put("engVgt", u(d, 14, 1), 0xFF);
+                    break;
+                case "CC":
+                    if (d.length < 12) return;
+                    l.onPid("engCruiseOn", (d[3] >> 4) & 1); l.onPid("engLimOn", (d[3] >> 5) & 1);
+                    l.onPid("engBrake", (d[3] >> 1) & 1); l.onPid("engClutch", d[3] & 1);
+                    put("engCruiseSet", u(d, 11, 1), 0xFF); put("engLimSet", u(d, 12, 1), 0xFF);
+                    l.onPid("engGear", d[9] & 0x3F);
+                    if (d.length >= 23) put("engAltT", u(d, 23, 1), 0xFF);
+                    break;
+                case "CB":
+                    if (d.length < 32) return;
+                    put("dpfSoot", u(d, 10, 2) / 1000f, 0xFFFF / 1000f); put("dpfAsh", u(d, 12, 1), 0xFF);
+                    put("dpfLeftKm", u(d, 13, 3), 0xFFFFFF); put("dpfDp", u(d, 16, 2), 0xFFFF);
+                    put("dpfAddVol", u(d, 18, 2), 0xFFFF); put("dpfAddMl", u(d, 20, 2), 0xFFFF);
+                    put("dpfTemp", u(d, 26, 2), 0xFFFF);
+                    l.onPid("dpfRegen", (d[27] >> 2) & 1); l.onPid("dpfAddMin", d[27] & 1);
+                    put("dpfSinceKm", u(d, 29, 2), 0xFFFF); put("dpfAvgKm", u(d, 31, 2), 0xFFFF);
+                    break;
+                case "CD":
+                    if (d.length < 11) return;
+                    put("engFan", u(d, 6, 1), 0xFF); put("engAcBar", u(d, 10, 2) / 10f, 0xFFFF / 10f);
+                    break;
+            }
+        }
+
+        /** Big-endian unsigned value of `n` bytes from PSA byte `at` (1 = first data byte after "61 LID"). */
+        private long u(byte[] d, int at, int n) {
+            if (at - 1 + n > d.length) return -1;
+            long v = 0;
+            for (int i = 0; i < n; i++) v = (v << 8) | (d[at - 1 + i] & 0xFF);
+            return v;
+        }
+
+        /** Report a value unless it is missing or the "not available" all-ones pattern. */
+        private void put(String k, float v, float na) { if (v >= 0 && v != na) l.onPid(k, v); }
+
+        /** ELM answer (single "61C7…" or multi-frame "018 0:61CA… 1:…") to one hex string, or null. */
+        private String isotp(String r) {
+            if (r == null) return null;
+            String up = r.toUpperCase(Locale.ROOT);
+            if (up.contains("NO DATA") || up.contains("ERROR") || up.contains("STOPPED")) return null;
+            StringBuilder h = new StringBuilder();
+            int len = -1;
+            for (String t : up.trim().split("\\s+")) {
+                int c = t.indexOf(':');
+                if (c > 0) { h.append(t.substring(c + 1).replaceAll("[^0-9A-F]", "")); continue; }
+                String x = t.replaceAll("[^0-9A-F]", "");
+                if (len < 0 && h.length() == 0 && x.length() == 3) { len = Integer.parseInt(x, 16); continue; }
+                h.append(x);
+            }
+            String s = h.toString();
+            if (len > 0 && s.length() > len * 2) s = s.substring(0, len * 2);
+            return s.isEmpty() ? null : s;
         }
 
         /** One ReadDataByIdentifier: padded (ELM formatting) or a raw 4-byte frame "03 22 hi lo" with formatting off. */

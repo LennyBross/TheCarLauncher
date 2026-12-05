@@ -92,6 +92,15 @@ public final class PsaDiag {
                         .append(" ").append(ecu.getString("tx")).append('/').append(ecu.getString("rx")).append(" ==\n");
                 res.put(ecu.getString("key"), "KWP-PSA2000".equals(ecu.getString("proto")) ? kwp(ecu, sb) : uds(ecu, sb));
             }
+            // the BSI did not answer UDS: ask its identification in PSA KWP (cabin opener 10 C0, then 81)
+            sb.append("\n== BSI · KWP-PSA2000 752/652 (yalnız kimlik) ==\n");
+            String bh = "ATSH752;ATCRA652;ATH0;ATCAF1;ATFCSH752;ATFCSD300000;ATFCSM1;";
+            for (String[] o : new String[][]{{"10C0", "1081"}, {"81", "82"}}) {
+                String r = com.catarapatara.Obd.raw(bh + o[0] + ";2180");
+                sb.append(o[0]).append(": ").append(oneLine(r)).append('\n');
+                String b = answer(r, "2180");
+                if (b != null && b.startsWith("6180")) { com.catarapatara.Obd.raw(bh + o[1]); sb.append("→ BSI KWP konuşuyor (").append(o[0]).append(")\n"); break; }
+            }
         } catch (Throwable t) {
             sb.append("\nHATA: ").append(t).append('\n');
         } finally {
@@ -261,6 +270,11 @@ public final class PsaDiag {
             }
             long raw = field(d, p.getString("bits"));
             if (raw == Long.MIN_VALUE) continue;
+            int w0 = width(p.getString("bits"));
+            if (w0 >= 8 && w0 < 63 && raw == (1L << w0) - 1 && p.optJSONObject("values") == null) {   // all ones: "not available"
+                sb.append("   ").append(label(p)).append(": —\n");
+                continue;
+            }
             if (type.equals("sint")) { int w = width(p.getString("bits")); if (w < 64 && (raw >> (w - 1) & 1) == 1) raw -= (1L << w); }
             String shown;
             JSONObject vmap = p.optJSONObject("values");

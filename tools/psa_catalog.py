@@ -39,6 +39,8 @@ for e in ECUS:
             p = {'k': k, 'en': en(v.get('comment')) or k, 'bits': v['bits'], 'type': v.get('type') or 'uint'}
             for f in ('factor', 'offset', 'units'):
                 if f in v: p[f] = v[f]
+            if e['key'] == 'motor' and i == 'C7':
+                p.pop('factor', None)   # this car's SID807 sends plain rpm here (06.12: 776 = idle, same as CB/CC)
             if v.get('values'):
                 p['values'] = {str(int(x)): en(t) for x, t in v['values'].items()}
             ps.append(p)

@@ -675,6 +675,34 @@ public class ThemeScreen extends Screen {
             JSONArray ty = new JSONArray();
             for (String k : new String[]{"tyreFL", "tyreFR", "tyreRL", "tyreRR"}) { float tp = ob.value(k); ty.put(Float.isNaN(tp) ? JSONObject.NULL : (Object) (Math.round(tp * 100) / 100.0)); }
             if (!Float.isNaN(ob.value("tyreFL")) || !Float.isNaN(ob.value("tyreRR"))) o.put("tyres", ty);
+            // the engine ECU's own records (PSA KWP via OBD): the real turbo pressure (no 255 kPa ceiling),
+            // cruise control / limiter, the particle filter and its additive
+            float eb = ob.value("engBoost"), ebs = ob.value("engBoostSet"), ebar = ob.value("engBaro");
+            if (!Float.isNaN(eb) && !Float.isNaN(ebar) && eb > 300 && eb < 4000 && ebar > 700 && ebar < 1200) {
+                o.put("boostReal", Math.round(Math.max(0, eb - ebar)) / 1000.0);
+                if (!Float.isNaN(ebs) && ebs > 300 && ebs < 4000) o.put("boostSet", Math.round(Math.max(0, ebs - ebar)) / 1000.0);
+            }
+            if (!o.has("cruiseState")) {
+                float ec = ob.value("engCruiseOn"), el = ob.value("engLimOn"), ecs = ob.value("engCruiseSet"), els = ob.value("engLimSet");
+                boolean cOn = !Float.isNaN(ec) && ec > 0 && !Float.isNaN(ecs) && ecs > 0 && ecs < 254;
+                boolean lOn = !Float.isNaN(el) && el > 0 && !Float.isNaN(els) && els > 0 && els < 254;
+                if (!Float.isNaN(ec) || !Float.isNaN(el)) {
+                    o.put("cruiseOn", cOn); o.put("limitOn", lOn); o.remove("cruiseGuess");
+                    if (cOn) o.put("cruiseSet", Math.round(ecs)); else if (lOn) o.put("cruiseSet", Math.round(els));
+                    o.put("cruiseSrc", "engine");
+                }
+            }
+            float soot = ob.value("dpfSoot");
+            if (!Float.isNaN(soot)) {
+                JSONObject f = new JSONObject();
+                f.put("soot", Math.round(soot * 100) / 100.0);
+                String[][] fk = {{"dpfAsh", "ash"}, {"dpfLeftKm", "leftKm"}, {"dpfSinceKm", "sinceKm"}, {"dpfAvgKm", "avgKm"},
+                        {"dpfAddMl", "addMl"}, {"dpfAddVol", "addVol"}, {"dpfTemp", "temp"}, {"dpfDp", "dp"}, {"dpfRegen", "regen"}, {"dpfAddMin", "addMin"}};
+                for (String[] k : fk) { float x = ob.value(k[0]); if (!Float.isNaN(x)) f.put(k[1], Math.round(x)); }
+                o.put("dpf", f);
+            }
+            float ac = ob.value("engAcBar");
+            if (!Float.isNaN(ac) && ac < 40) o.put("acBar", ac);
         }
         o.put("alerts", com.thecarlauncher.util.CarAlerts.get().list());
         o.put("aaOn", com.thecarlauncher.util.ZLinkWatch.connected());
