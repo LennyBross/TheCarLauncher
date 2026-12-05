@@ -756,7 +756,7 @@ function drawSoundLab(c) {
     c.st.b = 1; b.style.alignItems = 'flex-start';
     var P = SL.cur(), names = Object.keys(SL.all());
     b.innerHTML = '<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*10)"><div class="list" style="max-height:calc(var(--u)*230)">' +
-      names.map(function (n) { return '<button data-p="' + esc(n) + '" class="' + (n === SL.name() ? 'on' : '') + '"><span>' + esc(n) + '</span></button>'; }).join('') + '</div><div>' +
+      names.map(function (n) { return '<button data-p="' + esc(n) + '" class="' + (n === SL.name() ? 'on' : '') + '"><span>' + esc(n) + '</span></button>'; }).join('') + '</div><div style="overflow-y:auto;max-height:calc(var(--u)*230)">' +
       [['level', 'Ses şiddeti (dB)', -12, 6, 1], ['bass', 'Bas (dB)', -10, 10, 1], ['mid', 'Orta (dB)', -10, 10, 1], ['treble', 'Tiz (dB)', -10, 10, 1], ['rasp', 'Hırıltı', 0, 1, 0.1], ['turbo', 'Turbo ıslığı', 0, 2, 0.1]]
         .map(function (x) { return '<label class="sl"><span>' + x[1] + ': <b data-o="' + x[0] + '">' + P[x[0]] + '</b></span><input type="range" min="' + x[2] + '" max="' + x[3] + '" step="' + x[4] + '" value="' + P[x[0]] + '" data-k="' + x[0] + '"></label>'; }).join('') +
       '<div class="row"><button data-t="bov" class="' + (P.bov ? 'a' : '') + '">Turbo tahliye (BOV)</button><button data-t="pops" class="' + (P.pops ? 'a' : '') + '">Patlamalar</button></div>' +
