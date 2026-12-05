@@ -68,8 +68,8 @@ body:not(.tLive) #live{display:none}
 #dialC{display:flex;flex-direction:column;align-items:center;padding:calc(var(--u)*12)}
 .dial{position:relative;width:100%;flex:1;min-height:0}
 .dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:none}
-.dial .ctr{position:absolute;left:0;right:0;top:63%;text-align:center}
-.dial .spd{font-size:calc(var(--u)*56);line-height:.95}
+.dial .ctr{position:absolute;left:0;right:0;top:60%;text-align:center}
+.dial .spd{font-size:calc(var(--u)*48);line-height:.95}
 .dial .un{font-size:calc(var(--u)*16);color:var(--mut);letter-spacing:.2em}
 .dial .gr{display:flex;justify-content:center;gap:calc(var(--u)*8);margin-top:calc(var(--u)*4);font:700 calc(var(--u)*18) var(--font);color:var(--mut)}
 .dial .gr i{font-style:normal}.dial .gr i.on{color:var(--a)}
@@ -95,7 +95,7 @@ body:not(.tLive) #live{display:none}
   <div id="grid"></div>
   <div id="live">
     <div class="lc" id="carC"><div class="ttl" id="model">Citroën DS4</div><div class="sb" id="sub">—</div><img id="carImg" alt=""><div class="sum" id="sum"></div></div>
-    <div class="lc" id="dialC"><div class="dial"><svg id="dS" viewBox="0 0 300 260"></svg>
+    <div class="lc" id="dialC"><div class="dial"><svg id="dS" viewBox="0 0 300 270"></svg>
       <div class="side l"><b class="n" id="ldV">—</b>yük %</div><div class="side r"><b class="n" id="tbV">—</b>turbo bar</div>
       <div class="ctr"><div class="spd n" id="spd">—</div><div class="un">KM/S</div><div class="gr" id="gr"></div></div>
       <div class="rpm"><b class="n" id="rpmT">—</b>d/d devir</div></div></div>
@@ -256,27 +256,45 @@ function css(n) { return getComputedStyle(document.body).getPropertyValue(n).tri
 function fmtN(x, d) { return (d ? x.toFixed(d) : String(Math.round(x))).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function P(cx, cy, r, a) { a = (a - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
 function arc(cx, cy, r, a0, a1) { var p0 = P(cx, cy, r, a0), p1 = P(cx, cy, r, a1); return 'M' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 ' + (Math.abs(a1 - a0) > 180 ? 1 : 0) + ' ' + (a1 > a0 ? 1 : 0) + ' ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1); }
-var CX = 150, CY = 128, R = 100, MAXR = 7000, RED = 4500, A0 = -135, SW = 270, baseKey = '';
+var CX = 150, CY = 132, R = 100, MAXR = 7000, RED = 4500, A0 = -135, SW = 270, RF = R + 7, RS = R + 30, baseKey = '';
 function ang(r) { return A0 + SW * Math.max(0, Math.min(1, r / MAXR)); }
-// drawn once per theme and again when day / night switches (colours come from the theme)
+// an instrument, drawn once per theme and again when day / night switches: shaded face, metal bezel,
+// fine graduations, numerals inside, a thin lit band for the revs, a tapered needle with a cap
 function tachBase() {
-  var a = css('--a'), chip = css('--chip'), bad = css('--bad'), mut = css('--mut'), fg = css('--fg'), card = css('--card'), h = '';
-  h += '<defs><linearGradient id="gR" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="' + a + '" stop-opacity=".25"/><stop offset="1" stop-color="' + a + '"/></linearGradient>' +
-    '<filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-  h += '<path d="' + arc(CX, CY, R, A0, A0 + SW) + '" stroke="' + chip + '" stroke-width="12" stroke-linecap="round"/>';
-  h += '<path d="' + arc(CX, CY, R, ang(RED), A0 + SW) + '" stroke="' + bad + '" stroke-width="12" stroke-linecap="round" opacity=".55"/>';
-  for (var r = 0; r <= MAXR; r += 250) {
-    var big = r % 1000 === 0, a0 = ang(r), p1 = P(CX, CY, R - 12 - (big ? 9 : 4), a0), p2 = P(CX, CY, R - 12, a0);
-    h += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + (r >= RED ? bad : big ? fg : mut) + '" stroke-width="' + (big ? 2.4 : 1.2) + '" opacity="' + (big ? 1 : .7) + '"/>';
-    if (big) { var t = P(CX, CY, R + 15, a0); h += '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 4).toFixed(1) + '" fill="' + (r >= RED ? bad : mut) + '" font-size="12" font-weight="600" text-anchor="middle">' + r / 1000 + '</text>'; }
+  var a = css('--a'), bad = css('--bad'), mut = css('--mut'), fg = css('--fg'), card = css('--card'), day = document.body.classList.contains('day'), h = '';
+  var numF = 'font-family:' + css('--num') + ';font-weight:' + (css('--numW') || 500) + ';font-style:' + (css('--numStyle') || 'normal');
+  h += '<defs>' +
+    '<radialGradient id="gFace" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="' + (day ? '#ffffff' : '#ffffff') + '" stop-opacity="' + (day ? '.0' : '.06') + '"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="' + (day ? '.10' : '.45') + '"/></radialGradient>' +
+    '<linearGradient id="gBez" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + (day ? '#ffffff' : '#9AA0A8') + '"/><stop offset=".45" stop-color="' + (day ? '#9aa0a8' : '#2b2e33') + '"/><stop offset=".7" stop-color="' + (day ? '#e8eaed' : '#6c7178') + '"/><stop offset="1" stop-color="' + (day ? '#8d9299' : '#1c1e22') + '"/></linearGradient>' +
+    '<linearGradient id="gNd" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + bad + '" stop-opacity=".55"/><stop offset=".75" stop-color="' + bad + '"/><stop offset="1" stop-color="#fff"/></linearGradient>' +
+    '<radialGradient id="gCap" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#8a8f96"/><stop offset=".55" stop-color="#2a2d31"/><stop offset="1" stop-color="#0d0e10"/></radialGradient>' +
+    '<filter id="gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+    '<filter id="sh" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity=".5"/></filter></defs>';
+  // face and bezel
+  h += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R + 22) + '" fill="' + card + '"/><circle cx="' + CX + '" cy="' + CY + '" r="' + (R + 22) + '" fill="url(#gFace)"/>';
+  h += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R + 22) + '" stroke="url(#gBez)" stroke-width="3"/>';
+  h += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R - 34) + '" stroke="' + mut + '" stroke-width=".6" opacity=".35"/>';
+  // the revs band: a quiet track, the red zone, then the lit part (drawn in frame())
+  h += '<path d="' + arc(CX, CY, RF, A0, A0 + SW) + '" stroke="' + mut + '" stroke-width="4" opacity=".18"/>';
+  h += '<path d="' + arc(CX, CY, RF, ang(RED), A0 + SW) + '" stroke="' + bad + '" stroke-width="4" opacity=".9"/>';
+  h += '<path id="tFill" stroke="' + a + '" stroke-width="4" filter="url(#gl)"/>';
+  // graduations: 100 fine, 500 medium, 1000 long; numerals inside
+  for (var r = 0; r <= MAXR; r += 100) {
+    var big = r % 1000 === 0, mid = r % 500 === 0, a0 = ang(r), red = r >= RED;
+    var p1 = P(CX, CY, R - (big ? 11 : mid ? 7 : 3.5), a0), p2 = P(CX, CY, R + 1, a0);
+    h += '<line x1="' + p1[0].toFixed(2) + '" y1="' + p1[1].toFixed(2) + '" x2="' + p2[0].toFixed(2) + '" y2="' + p2[1].toFixed(2) + '" stroke="' + (red ? bad : big ? fg : mut) + '" stroke-width="' + (big ? 2.2 : mid ? 1.4 : .7) + '" opacity="' + (big || red ? 1 : mid ? .85 : .55) + '"/>';
+    if (big) { var t = P(CX, CY, R - 24, a0); h += '<text x="' + t[0].toFixed(1) + '" y="' + (t[1] + 5.5).toFixed(1) + '" fill="' + (red ? bad : fg) + '" font-size="16" text-anchor="middle" style="' + numF + '">' + r / 1000 + '</text>'; }
   }
-  h += '<path id="tFill" stroke="url(#gR)" stroke-width="12" stroke-linecap="round" filter="url(#gl)"/>';
-  var nb = CY + 16, nt = CY - R + 4;
-  h += '<g id="tNeedle"><path d="M' + (CX - 5) + ' ' + nb + 'L' + (CX - 1.6) + ' ' + nt + 'L' + (CX + 1.6) + ' ' + nt + 'L' + (CX + 5) + ' ' + nb + 'Z" fill="' + bad + '" filter="url(#gl)"/>' +
-    '<path d="M' + (CX - 2) + ' ' + (CY - 30) + 'L' + (CX - .8) + ' ' + nt + 'L' + (CX + .8) + ' ' + nt + 'L' + (CX + 2) + ' ' + (CY - 30) + 'Z" fill="#fff" opacity=".85"/></g>';
-  h += '<circle cx="' + CX + '" cy="' + CY + '" r="13" fill="' + card + '" stroke="' + chip + '" stroke-width="3"/><circle cx="' + CX + '" cy="' + CY + '" r="4.5" fill="' + bad + '"/>';
-  h += '<path d="' + arc(CX, CY, 128, -150, -40) + '" stroke="' + chip + '" stroke-width="6" stroke-linecap="round"/><path id="sL" stroke="' + a + '" stroke-width="6" stroke-linecap="round"/>';
-  h += '<path d="' + arc(CX, CY, 128, 150, 40) + '" stroke="' + chip + '" stroke-width="6" stroke-linecap="round"/><path id="sT" stroke="' + a + '" stroke-width="6" stroke-linecap="round"/>';
+  h += '<text x="' + CX + '" y="' + (CY - 42) + '" fill="' + mut + '" font-size="8" letter-spacing="1.6" text-anchor="middle" style="font-family:' + css('--font') + ';font-weight:600">×1000 d/d</text>';
+  // needle: tapered blade with a counterweight, glowing, cast shadow; cap on top
+  var tip = CY - R + 3, tail = CY + 20;
+  h += '<g id="tNeedle" filter="url(#sh)"><path d="M' + (CX - 3.2) + ' ' + (CY + 4) + 'L' + (CX - .6) + ' ' + tip + 'L' + (CX + .6) + ' ' + tip + 'L' + (CX + 3.2) + ' ' + (CY + 4) + 'L' + (CX + 4) + ' ' + tail + 'L' + (CX - 4) + ' ' + tail + 'Z" fill="url(#gNd)" filter="url(#gl)"/></g>';
+  h += '<circle cx="' + CX + '" cy="' + CY + '" r="12" fill="url(#gCap)" stroke="#fff" stroke-opacity=".12" stroke-width="1"/><circle cx="' + CX + '" cy="' + CY + '" r="3" fill="' + bad + '" opacity=".9"/>';
+  // side scales outside the bezel: engine load (left) and turbo (right), thin, with end marks
+  [[-150, -42, 'sL'], [150, 42, 'sT']].forEach(function (q) {
+    h += '<path d="' + arc(CX, CY, RS, Math.min(q[0], q[1]), Math.max(q[0], q[1])) + '" stroke="' + mut + '" stroke-width="3" opacity=".22"/><path id="' + q[2] + '" stroke="' + a + '" stroke-width="3" filter="url(#gl)"/>';
+    [q[0], q[1]].forEach(function (e) { var p1 = P(CX, CY, RS - 4, e), p2 = P(CX, CY, RS + 4, e); h += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + mut + '" stroke-width="1.2" opacity=".6"/>'; });
+  });
   $('dS').innerHTML = h;
 }
 var shown = 0, target = 0, lastT = 0, tLoad = 0, tTb = 0, sLoad = 0, sTb = 0, fast = false;
@@ -287,12 +305,11 @@ function frame(t) {
   var k = 1 - Math.exp(-dt / 0.09);           // ~90 ms smoothing: follows quickly, never jumps
   shown += (target - shown) * k; sLoad += (tLoad - sLoad) * k; sTb += (tTb - sTb) * k;
   var a1 = ang(shown);
-  $('tFill').setAttribute('d', shown > 15 ? arc(CX, CY, R, A0, a1) : '');
-  $('tFill').setAttribute('stroke', shown >= RED ? css('--bad') : 'url(#gR)');
+  $('tFill').setAttribute('d', shown > 15 ? arc(CX, CY, RF, A0, Math.min(a1, ang(RED))) : '');
   $('tNeedle').setAttribute('transform', 'rotate(' + a1.toFixed(2) + ' ' + CX + ' ' + CY + ')');
   var lf = Math.max(0, Math.min(1, sLoad / 100)), tf = Math.max(0, Math.min(1, sTb / 1.6));
-  $('sL').setAttribute('d', lf > .01 ? arc(CX, CY, 128, -150, -150 + 110 * lf) : '');
-  $('sT').setAttribute('d', tf > .01 ? arc(CX, CY, 128, 150, 150 - 110 * tf) : '');
+  $('sL').setAttribute('d', lf > .01 ? arc(CX, CY, RS, -150, -150 + 108 * lf) : '');
+  $('sT').setAttribute('d', tf > .01 ? arc(CX, CY, RS, 150, 150 - 108 * tf) : '');
   $('rpmT').textContent = shown > 1 ? fmtN(Math.round(shown / 10) * 10) : '0';
 }
 requestAnimationFrame(frame);
