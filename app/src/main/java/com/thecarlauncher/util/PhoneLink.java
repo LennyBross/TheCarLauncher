@@ -302,6 +302,11 @@ public final class PhoneLink {
                 break;
             case "ping":
                 break;
+            case "carPhoto":   // the owner picked the car picture on the phone: it becomes the side view everywhere
+                try {
+                    OwnCarPhoto.fromPhone(app, android.util.Base64.decode(o.optString("png"), android.util.Base64.DEFAULT));
+                } catch (Throwable ignored) { }
+                break;
             case "media":
                 title = o.optString("title");
                 artist = o.optString("artist");
