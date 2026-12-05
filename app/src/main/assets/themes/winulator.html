@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>MYDS Winulator</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="tema.css">
+<style>
+/* MYDS WINULATOR — DRIVE (real car), PLAY (virtual engines, sound), LAB (physics, dyno).
+   One widget engine for all three. Every value carries where it comes from. Colours from tema.css. */
+*{margin:0;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100vh;padding:calc(var(--u)*12);gap:calc(var(--u)*10)}
+body.rm *{transition:none!important;animation:none!important}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button{border:0;background:var(--chip);color:var(--fg);border-radius:calc(var(--r)*.6);min-height:calc(var(--u)*54);padding:0 calc(var(--u)*16);font-size:calc(var(--u)*17);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*8);text-transform:var(--case);letter-spacing:var(--ls)}
+button svg{width:calc(var(--u)*22);height:calc(var(--u)*22)}
+button.a{background:var(--a);color:var(--aFg)}
+#bar{display:flex;align-items:center;gap:calc(var(--u)*10)}
+#brand{display:flex;flex-direction:column;margin-right:calc(var(--u)*8)}
+#brand b{font-size:calc(var(--u)*20);letter-spacing:.22em;font-weight:800}
+#brand small{font-size:calc(var(--u)*12);letter-spacing:.3em;color:var(--mut)}
+#env{display:flex;background:var(--chip);border-radius:calc(var(--r)*.7);padding:calc(var(--u)*4)}
+#env button{background:transparent;min-width:calc(var(--u)*120);font-weight:800;letter-spacing:.14em;color:var(--mut)}
+#env button.on{background:var(--a);color:var(--aFg)}
+#bar .sp{flex:1}
+#presets{display:flex;gap:calc(var(--u)*6);overflow-x:auto;max-width:42vw}
+#presets button{white-space:nowrap;background:transparent;border:1px solid var(--line);font-size:calc(var(--u)*15);min-height:calc(var(--u)*46)}
+#presets button.on{border-color:var(--a);color:var(--a)}
+#dash{flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc((100vh - var(--u)*130) / 4);gap:calc(var(--u)*10);overflow-y:auto}
+.w{background:var(--card);border:1px solid var(--line);border-radius:var(--r);position:relative;overflow:hidden;display:flex;flex-direction:column;padding:calc(var(--u)*12) calc(var(--u)*14)}
+.w .t{display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*13);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.w .t .sp{flex:1}
+.src{font-size:calc(var(--u)*11);font-weight:800;letter-spacing:.1em;padding:calc(var(--u)*2) calc(var(--u)*7);border-radius:calc(var(--u)*6);border:1px solid currentColor}
+.src.ecu{color:var(--ok)}.src.hesap{color:var(--a)}.src.tahmin{color:var(--warn)}.src.sim{color:#8FA8FF}.src.kayit{color:#C08BFF}.src.yok{color:var(--mut)}
+.w .body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.w canvas{width:100%;height:100%;display:block}
+.big{font-size:calc(var(--u)*64);line-height:1}
+.unit{font-size:calc(var(--u)*16);color:var(--mut);margin-left:calc(var(--u)*6);font-family:var(--font);font-style:normal;font-weight:500}
+.cap{font-size:calc(var(--u)*13);color:var(--mut);line-height:1.35}
+.s1{grid-column:span 3;grid-row:span 1}.s2{grid-column:span 4;grid-row:span 2}.s3{grid-column:span 6;grid-row:span 2}.s4{grid-column:span 8;grid-row:span 3}.s5{grid-column:span 12;grid-row:span 1}
+body.edit .w{outline:2px dashed var(--a);outline-offset:-4px}
+.ed{position:absolute;top:calc(var(--u)*6);right:calc(var(--u)*6);display:none;gap:calc(var(--u)*6);z-index:3}
+body.edit .ed{display:flex}
+.ed button{min-height:calc(var(--u)*46);min-width:calc(var(--u)*46);padding:0 calc(var(--u)*8);background:var(--bg);border:1px solid var(--line);font-size:calc(var(--u)*14)}
+.pedal{width:100%;height:100%;border-radius:calc(var(--r)*.8);background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;overflow:hidden;touch-action:none;user-select:none}
+.pedal i{position:absolute;left:0;right:0;bottom:0;background:var(--a);opacity:.85}
+.pedal span{position:relative;z-index:1;font-size:calc(var(--u)*18);font-weight:800;letter-spacing:.12em;margin-bottom:calc(var(--u)*14);color:var(--fg);mix-blend-mode:difference}
+.list{width:100%;display:flex;flex-direction:column;gap:calc(var(--u)*6);overflow-y:auto;max-height:100%}
+.list button{justify-content:space-between;width:100%;min-height:calc(var(--u)*50)}
+.list button.on{background:var(--a);color:var(--aFg)}
+.row{display:flex;flex-wrap:wrap;gap:calc(var(--u)*8);align-items:center}
+.sl{display:flex;flex-direction:column;gap:calc(var(--u)*4);width:100%;font-size:calc(var(--u)*14);color:var(--mut)}
+.sl input{width:100%;accent-color:var(--a);height:calc(var(--u)*30)}
+#pick{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9}
+#pick .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(var(--u)*20);width:86vw;max-height:86vh;overflow:auto}
+#pick h2{font-size:calc(var(--u)*24);margin-bottom:calc(var(--u)*12)}
+#pickL{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*10)}
+#pickL button{flex-direction:column;align-items:flex-start;min-height:calc(var(--u)*86);text-align:left}
+#pickL button small{font-size:calc(var(--u)*13);color:var(--mut);font-weight:400}
+.banner{font-size:calc(var(--u)*13);color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="back" aria-label="Ana ekran"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="brand"><b>WINULATOR</b><small>MYDS</small></div>
+  <div id="env"><button data-e="drive">DRIVE</button><button data-e="play">PLAY</button><button data-e="lab">LAB</button></div>
+  <div class="sp"></div>
+  <div id="presets"></div>
+  <button id="editB"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Düzenle</button>
+</div>
+<div id="dash"></div>
+<div id="pick"><div class="box"><h2>Widget ekle</h2><div id="pickL"></div><div class="row" style="justify-content:flex-end;margin-top:calc(var(--u)*12)"><button id="pickX">Kapat</button></div></div></div>
+<script src="common.js"></script>
+<script>
+(function () { document.body.classList.add('th' + (+(call('theme') || 14))); })();
+if (store('myds.rm') === '1') document.body.classList.add('rm');
+function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function has(v) { return typeof v === 'number' && isFinite(v); }
+function fx(v, d) { return has(v) ? Number(v).toFixed(d).replace('.', ',') : '—'; }
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+
+// ============ DATA HUB: one place every widget reads; nothing here talks to the OBD adapter ============
+// source kinds: ecu (read from the car), hesap (calculated from ECU values), tahmin (estimate with assumptions),
+// sim (virtual model), kayit (recorded/replayed), yok (not available on this car)
+var SRC = { ecu: 'ECU', hesap: 'HESAP', tahmin: 'TAHMİN', sim: 'SİMÜLE', kayit: 'KAYIT', yok: 'YOK' };
+var H = {};          // name -> {v, src, t}
+var HIST = {};       // name -> [values] (last 120 samples)
+function put(n, v, src) { H[n] = { v: v, src: has(v) ? src : 'yok', t: Date.now() }; var h = HIST[n] || (HIST[n] = []); h.push(has(v) ? v : NaN); if (h.length > 180) h.shift(); }
+
+// ---- DS4 profile: factory figures (auto-data.net / Top Gear: 9HR DV6C 1560 cc, 112-115 hp @ 3600, 270 Nm @ 1750,
+// ~1450 kg). Gear ratios are not published here: 6th overall 2.27 was measured from the 04.12 drive log; the rest
+// are estimates (marked as such in LAB).
+var DS4 = { name: 'Citroën DS4 1.6 e-HDi (otomatik)', idle: 780, red: 4500, peakT: 270, tRpm: 1750, pRpm: 3600, boost: 1.4, lag: 0.9,
+  mass: 1450, gears: [3.42, 1.95, 1.32, 0.98, 0.76, 0.585], final: 3.88, wheelR: 0.316, cd: 0.31, area: 2.22, eff: 0.88, diesel: true };
+
+// ---- virtual engines (entertainment models; sound ids are the MyDS sound engine's)
+var ENG = [
+  { id: 'ds4', name: 'DS4 1.6 e-HDi', sub: 'aracın kendisi · dizel turbo', snd: 'i6diesel', idle: 780, red: 4500, peakT: 270, tRpm: 1750, pRpm: 3600, boost: 1.4, lag: 0.9, J: 0.18, cyl: 4 },
+  { id: 'i4na', name: 'Atmosferik 4 silindir', sub: '2.0 · yüksek devir', snd: 'i4', idle: 850, red: 7800, peakT: 210, tRpm: 5800, pRpm: 7200, boost: 0, lag: 0, J: 0.12, cyl: 4 },
+  { id: 'i4t', name: 'Turbo 4 silindir', sub: '2.0 turbo · sokak modifiye', snd: 'boxer4', idle: 850, red: 7000, peakT: 400, tRpm: 3200, pRpm: 6200, boost: 1.6, lag: 0.7, J: 0.13, cyl: 4 },
+  { id: 'i6', name: 'Sıralı 6', sub: '3.0 turbo', snd: 'i6', idle: 700, red: 7200, peakT: 500, tRpm: 2500, pRpm: 6000, boost: 1.2, lag: 0.6, J: 0.16, cyl: 6 },
+  { id: 'v6', name: 'V6', sub: '3.5 atmosferik', snd: 'v6', idle: 700, red: 7000, peakT: 360, tRpm: 4800, pRpm: 6500, boost: 0, lag: 0, J: 0.17, cyl: 6 },
+  { id: 'v8', name: 'V8 muscle', sub: '6.2 çapraz krank', snd: 'v8cross', idle: 650, red: 6500, peakT: 620, tRpm: 4400, pRpm: 6000, boost: 0, lag: 0, J: 0.24, cyl: 8 },
+  { id: 'v8f', name: 'V8 süper otomobil', sub: '4.5 düz krank', snd: 'v8flat', idle: 900, red: 9000, peakT: 540, tRpm: 6000, pRpm: 8500, boost: 0, lag: 0, J: 0.15, cyl: 8 },
+  { id: 'v10', name: 'V10', sub: '5.2 süper otomobil', snd: 'v10', idle: 900, red: 8700, peakT: 560, tRpm: 6500, pRpm: 8000, boost: 0, lag: 0, J: 0.16, cyl: 10 },
+  { id: 'v12', name: 'V12', sub: '6.5 egzotik', snd: 'v12', idle: 850, red: 9000, peakT: 720, tRpm: 6000, pRpm: 8500, boost: 0, lag: 0, J: 0.2, cyl: 12 },
+  { id: 'dsl', name: 'Büyük dizel pikap', sub: '6.7 turbo dizel', snd: 'i6diesel', idle: 650, red: 3400, peakT: 1100, tRpm: 1600, pRpm: 2800, boost: 2.2, lag: 1.4, J: 0.5, cyl: 6 },
+  { id: 'rally', name: 'Ralli', sub: '2.0 turbo · anti-lag esinli', snd: 'i5', idle: 1100, red: 8000, peakT: 480, tRpm: 4000, pRpm: 7000, boost: 1.8, lag: 0.35, J: 0.1, cyl: 5 },
+  { id: 'rot', name: 'Wankel', sub: 'çift rotor', snd: 'rotary2', idle: 1000, red: 9000, peakT: 290, tRpm: 7000, pRpm: 8500, boost: 0, lag: 0, J: 0.08, cyl: 2 },
+  { id: 'moto', name: 'V2 motosiklet esinli', sub: '1.2 · 90°', snd: 'vtwin', idle: 1100, red: 9000, peakT: 130, tRpm: 6500, pRpm: 8500, boost: 0, lag: 0, J: 0.05, cyl: 2 }
+];
+
+// ---- engine physics (shared by PLAY and LAB). Documented relations: P[kW] = T[Nm]·n[rpm]/9549; 1 hp = 0.7457 kW.
+function torqueWot(e, rpm, boostFrac) {
+  // full-load torque: rises from 55 % at idle to peak at tRpm, holds (turbo) or peaks (NA), falls to ~ power-peak torque at pRpm, then drops
+  var tAtP = e.pRpm > 0 ? (e.peakPower ? e.peakPower * 9549 / e.pRpm : e.peakT * (e.boost > 0 ? 0.80 : 0.88)) : e.peakT;
+  var t;
+  if (rpm < e.tRpm) t = e.peakT * (0.55 + 0.45 * Math.sin(Math.PI / 2 * clamp((rpm - e.idle) / (e.tRpm - e.idle), 0, 1)));
+  else if (rpm < e.pRpm) t = e.peakT + (tAtP - e.peakT) * Math.pow((rpm - e.tRpm) / (e.pRpm - e.tRpm), e.boost > 0 ? 1.6 : 1.2);
+  else t = tAtP * (1 - 0.6 * clamp((rpm - e.pRpm) / Math.max(1, e.red - e.pRpm), 0, 1));
+  if (e.boost > 0) { var b = boostFrac === undefined ? 1 : boostFrac; t *= (1 + e.boost * b) / (1 + e.boost); }
+  return Math.max(0, t);
+}
+function friction(e, rpm) { return e.peakT * (0.04 + 0.08 * rpm / e.red); }  // pumping + friction torque (Nm), rough
+function kW(t, rpm) { return t * rpm / 9549; }
+function hp(k) { return k / 0.7457; }
+
+function Sim(e) {
+  this.e = e; this.rpm = e.idle; this.thr = 0; this.brake = 0; this.boost = 0; this.on = true; this.gear = 0; this.v = 0; this.limiter = false;
+  this.veh = DS4;
+}
+Sim.prototype.step = function (dt) {
+  var e = this.e, V = this.veh;
+  // turbo: target boost follows throttle and exhaust energy (rpm), first-order lag = turbo lag
+  var target = e.boost > 0 ? e.boost * this.thr * clamp((this.rpm - e.idle) / Math.max(1, e.tRpm - e.idle), 0, 1) : 0;
+  if (e.boost > 0) this.boost += (target - this.boost) * clamp(dt / Math.max(0.05, e.lag), 0, 1);
+  var bf = e.boost > 0 ? this.boost / e.boost : 1;
+  if (this.shiftT > 0) this.shiftT -= dt;
+  var tEng = this.on && !(this.shiftT > 0) ? torqueWot(e, this.rpm, bf) * this.thr : 0;
+  var tNet = tEng - friction(e, this.rpm) * (this.thr < 0.05 ? 1.6 : 1);   // engine braking when lifted
+  if (this.on && this.rpm < e.idle && this.thr < 0.05) tNet += e.peakT * 0.25 * (e.idle - this.rpm) / e.idle * 4;  // idle governor
+  if (this.gear === 0) {
+    this.rpm += tNet / (e.J * 2) * dt * 60 / (2 * Math.PI);   // dω/dt = T / J (crank + flywheel, J doubled for the clutch side)
+  } else {
+    // coupled to the car: wheel force, drag, rolling; rpm follows the wheels
+    var ratio = V.gears[this.gear - 1] * V.final, F = tEng * ratio * V.eff / V.wheelR - (this.thr < 0.05 ? friction(e, this.rpm) * ratio / V.wheelR : 0);
+    var drag = 0.5 * 1.2 * V.cd * V.area * this.v * this.v, roll = 0.012 * V.mass * 9.81, br = this.brake * V.mass * 9;
+    this.v = Math.max(0, this.v + (F - drag - roll * (this.v > 0.1 ? 1 : 0) - br) / V.mass * dt);
+    this.rpm = Math.max(e.idle * 0.9, this.v / V.wheelR * ratio * 60 / (2 * Math.PI));
+    if (this.auto) { if (this.rpm > e.red * 0.92 && this.gear < V.gears.length) { this.gear++; this.shiftT = 0.35; } else if (this.rpm < e.idle * 1.35 && this.gear > 1) this.gear--; }
+  }
+  this.limiter = this.rpm >= e.red;
+  if (this.rpm > e.red) this.rpm = e.red - 120;  // limiter cut
+  if (!this.on) this.rpm = Math.max(0, this.rpm - 2000 * dt);
+  this.rpm = Math.max(this.on ? e.idle * 0.85 : 0, this.rpm);
+  this.tq = tEng; this.load = this.on ? clamp(tEng / (torqueWot(e, this.rpm, 1) || 1), 0, 1) : 0;
+};
+// LAB helpers: steady full-load curve and a 0-100 run with automatic shifts (theoretical)
+function curve(e) { var pts = []; for (var r = e.idle; r <= e.red; r += 100) { var t = torqueWot(e, r, 1); pts.push({ rpm: r, t: t, kw: kW(t, r) }); } return pts; }
+function sprint(e, V) {
+  var s = new Sim(e); s.veh = V; s.thr = 1; s.gear = 1; s.auto = true; s.rpm = Math.max(e.idle * 1.6, e.tRpm * 0.8); s.boost = e.boost * 0.5;
+  s.v = s.rpm * 2 * Math.PI / 60 * V.wheelR / (V.gears[0] * V.final);
+  var t = 0; while (s.v < 100 / 3.6 && t < 40) { s.step(0.02); t += 0.02; }
+  return t;
+}
+
+// ============ SOURCES ============
+var env = store('wnl.env') || 'drive';
+var live = {};          // the unit's state (car.on)
+var sim = null, engSel = ENG.find(function (x) { return x.id === (store('wnl.eng') || 'ds4'); }) || ENG[0];
+var sound = { on: false, prev: null };
+car.on(function (s) { live = s || {}; document.body.classList.toggle('day', live.night === false); });
+
+function tickDrive() {
+  var v = (live.obd && live.obd.ok && live.obd.v) || {}, has0 = live.obd && live.obd.ok;
+  put('rpm', v.rpm, 'ecu'); put('speed', has(live.speed) ? live.speed : undefined, has0 ? 'ecu' : 'hesap');
+  put('cool', v.cool, 'ecu'); put('iat', v.iat, 'ecu'); put('volt', has(v.volt) ? v.volt : live.batV, 'ecu');
+  put('maf', v.maf, 'ecu'); put('map', v.map, 'ecu'); put('rail', has(v.rail) ? v.rail * 10 : undefined, 'ecu'); put('load', v.load, 'ecu');
+  put('boost', has(v.map) && has(v.baro) ? Math.max(0, (v.map - v.baro) / 100) : undefined, 'hesap');
+  put('pedal', undefined, 'yok'); put('throttle', undefined, 'yok');
+  put('inst', has(live.inst) && live.speed > 3 ? live.inst : undefined, 'hesap'); put('avg', has(live.avg100) ? live.avg100 : live.avgL100, 'hesap');
+  put('trip', live.tripKm, 'hesap'); put('fuel', live.fuelLeft, 'tahmin'); put('range', live.range, 'tahmin');
+  put('gear', undefined, 'yok');
+  // torque & power: estimate = ECU load % × DS4 full-load curve at this rpm (assumption: load ≈ share of available torque)
+  var tq = has(v.load) && has(v.rpm) ? v.load / 100 * torqueWot(DS4, v.rpm, 1) : undefined;
+  put('torque', tq, 'tahmin'); put('power', has(tq) ? hp(kW(tq, v.rpm)) : undefined, 'tahmin');
+  put('dtc', v.dtcN, 'ecu'); put('mil', has(v.mil) ? v.mil : undefined, 'ecu');
+  put('link', live.obd && live.obd.ok ? (live.obd.gapMs || 0) : undefined, live.obd && live.obd.ok ? 'ecu' : 'yok');
+}
+function tickSim(dt) {
+  if (!sim) { sim = new Sim(engSel); }
+  sim.step(dt);
+  put('rpm', sim.rpm, 'sim'); put('speed', sim.v * 3.6, 'sim'); put('boost', sim.boost, 'sim'); put('load', sim.load * 100, 'sim');
+  put('torque', sim.tq, 'sim'); put('power', hp(kW(sim.tq, sim.rpm)), 'sim'); put('throttle', sim.thr * 100, 'sim'); put('pedal', sim.thr * 100, 'sim');
+  put('gear', sim.gear, 'sim');
+  ['cool', 'iat', 'volt', 'maf', 'map', 'rail', 'inst', 'avg', 'trip', 'fuel', 'range', 'dtc', 'mil', 'link'].forEach(function (k) { put(k, undefined, 'yok'); });
+  if (sound.on) { var now = Date.now(); if (!sound.at || now - sound.at > 50) { sound.at = now; call('motorPedal', sim.thr, sim.brake); } }
+}
+
+// ============ WIDGETS ============
+var META = {
+  rpm: ['Devir', 'd/d', 0], speed: ['Hız', 'km/s', 0], cool: ['Motor suyu', '°C', 0], iat: ['Emme havası', '°C', 0], volt: ['Akü', 'V', 1],
+  maf: ['Hava akışı', 'g/s', 1], map: ['Emme basıncı', 'kPa', 0], rail: ['Yakıt basıncı', 'bar', 0], load: ['Motor yükü', '%', 0], boost: ['Turbo', 'bar', 2],
+  pedal: ['Gaz pedalı', '%', 0], throttle: ['Gaz kelebeği', '%', 0], inst: ['Anlık tüketim', 'L/100', 1], avg: ['Ortalama', 'L/100', 1], trip: ['Bu sürüş', 'km', 1],
+  fuel: ['Depoda', 'L', 0], range: ['Menzil', 'km', 0], torque: ['Tork', 'Nm', 0], power: ['Güç', 'hp', 0], gear: ['Vites', '', 0], dtc: ['Arıza kodu', 'adet', 0],
+  mil: ['Arıza lambası', '', 0], link: ['ECU bağlantısı', 'ms', 0]
+};
+// widget kinds: each has its own look
+var KIND = {
+  tacho: { name: 'Takometre', sub: 'büyük devir göstergesi', size: 3, draw: drawTacho },
+  speedo: { name: 'Dijital hız', sub: 'büyük rakam', size: 2, draw: drawDigital('speed') },
+  boost: { name: 'Turbo basıncı', sub: 'basınç yayı + spool', size: 2, draw: drawBoost },
+  temp: { name: 'Motor suyu', sub: 'kompakt sıcaklık', size: 1, draw: drawBar('cool', 40, 120, 105) },
+  iat: { name: 'Emme havası', sub: 'kompakt sıcaklık', size: 1, draw: drawBar('iat', -10, 70, 60) },
+  volt: { name: 'Akü / şarj', sub: 'elektrik göstergesi', size: 1, draw: drawVolt },
+  value: { name: 'Tek değer', sub: 'seçtiğin parametre', size: 1, draw: drawValue, param: 'load' },
+  graph: { name: 'Canlı grafik', sub: 'son 3 dakika', size: 3, draw: drawGraph, param: 'rpm' },
+  power: { name: 'Güç ve tork', sub: 'anlık hp / Nm', size: 2, draw: drawPower },
+  health: { name: 'Motor sağlığı', sub: 'arıza lambası, kodlar, bağlantı', size: 2, draw: drawHealth },
+  fuelw: { name: 'Yakıt', sub: 'anlık, ortalama, menzil', size: 2, draw: drawFuel },
+  pedal: { name: 'Sanal gaz pedalı', sub: 'PLAY · bas, bırak', size: 2, draw: drawPedal, envs: ['play'] },
+  engines: { name: 'Motor seçici', sub: 'sanal motorlar / sürüş sesi motoru', size: 2, draw: drawEngines },
+  gearbox: { name: 'Vites', sub: 'PLAY · boş / sürüş / otomatik', size: 1, draw: drawGearbox, envs: ['play'] },
+  soundw: { name: 'Motor sesi', sub: 'hoparlörden ses · açık/kapalı, seviye', size: 1, draw: drawSound },
+  dyno: { name: 'Dyno', sub: 'LAB · tork / güç eğrisi', size: 4, draw: drawDyno, envs: ['lab'] },
+  whatif: { name: 'Ne olurdu?', sub: 'LAB · kütle, turbo, devir', size: 2, draw: drawWhatIf, envs: ['lab'] },
+  labinfo: { name: 'Model bilgisi', sub: 'LAB · kaynaklar ve varsayımlar', size: 2, draw: drawLabInfo, envs: ['lab'] }
+};
+var PRESETS = {
+  drive: [
+    ['OEM Kokpit', [['tacho', 3], ['speedo', 2], ['temp', 1], ['volt', 1], ['boost', 2], ['fuelw', 2], ['iat', 1], ['health', 2]]],
+    ['Sürüş sesi', [['tacho', 3], ['soundw', 2], ['engines', 2], ['boost', 2], ['power', 2]]],
+    ['Performans', [['tacho', 3], ['boost', 2], ['power', 2], ['graph', 3, 'boost'], ['temp', 1], ['iat', 1]]],
+    ['Dizel', [['tacho', 3], ['boost', 2], ['value', 1, 'rail'], ['value', 1, 'maf'], ['temp', 1], ['volt', 1], ['graph', 3, 'rail'], ['fuelw', 2]]],
+    ['Mühendislik', [['graph', 3, 'rpm'], ['graph', 3, 'boost'], ['value', 1, 'map'], ['value', 1, 'maf'], ['value', 1, 'rail'], ['value', 1, 'load'], ['value', 1, 'iat'], ['value', 1, 'cool'], ['value', 1, 'volt'], ['value', 1, 'link']]],
+    ['Minimal OLED', [['speedo', 3], ['temp', 1], ['volt', 1], ['fuelw', 2]]]
+  ],
+  play: [
+    ['Garaj', [['tacho', 3], ['pedal', 2], ['engines', 2], ['gearbox', 1], ['soundw', 1], ['boost', 2], ['power', 2]]],
+    ['Sokak modifiye', [['tacho', 3], ['boost', 2], ['pedal', 2], ['soundw', 1], ['gearbox', 1], ['engines', 2]]],
+    ['Dizel kamyon', [['tacho', 3], ['boost', 2], ['pedal', 2], ['power', 2], ['engines', 2], ['soundw', 1]]]
+  ],
+  lab: [
+    ['Dyno', [['dyno', 4], ['engines', 2], ['whatif', 2], ['labinfo', 2]]],
+    ['Telemetri', [['graph', 3, 'rpm'], ['graph', 3, 'torque'], ['graph', 3, 'boost'], ['graph', 3, 'power']]]
+  ]
+};
+var SIZES = ['s1', 's2', 's3', 's4', 's5'], SIZE_NAMES = ['Küçük', 'Orta', 'Büyük', 'Çok büyük', 'Tam genişlik'];
+function layoutKey() { return 'wnl.lay.' + env + '.' + (store('wnl.pre.' + env) || '0'); }
+function layout() {
+  try { var l = JSON.parse(store(layoutKey()) || 'null'); if (l && l.length) return l; } catch (e) {}
+  var p = PRESETS[env][+(store('wnl.pre.' + env) || 0)] || PRESETS[env][0];
+  return p[1].map(function (x) { return { k: x[0], s: x[1], p: x[2] }; });
+}
+function save(l) { store(layoutKey(), JSON.stringify(l)); }
+
+var cards = [];
+function build() {
+  document.querySelectorAll('#env button').forEach(function (b) { b.classList.toggle('on', b.dataset.e === env); });
+  var pi = +(store('wnl.pre.' + env) || 0);
+  $('presets').innerHTML = PRESETS[env].map(function (p, i) { return '<button data-i="' + i + '" class="' + (i === pi ? 'on' : '') + '">' + esc(p[0]) + '</button>'; }).join('');
+  [].forEach.call($('presets').children, function (b) { b.onclick = function () { store('wnl.pre.' + env, b.dataset.i); build(); }; });
+  var l = layout();
+  $('dash').innerHTML = l.map(function (w, i) {
+    var K = KIND[w.k] || KIND.value;
+    return '<div class="w ' + SIZES[(w.s || K.size) - 1] + '" data-i="' + i + '"><div class="t"><span class="nm"></span><span class="sp"></span><span class="src"></span></div><div class="body"></div>' +
+      '<div class="ed"><button data-x="left" aria-label="Sola">◀</button><button data-x="right" aria-label="Sağa">▶</button><button data-x="size">Boyut</button><button data-x="param">Değer</button><button data-x="dup">Çoğalt</button><button data-x="del">Kaldır</button></div></div>';
+  }).join('') + '<button id="addW" class="w s1" style="display:none;align-items:center;justify-content:center;font-size:calc(var(--u)*20)">+ Widget ekle</button>';
+  cards = [].map.call(document.querySelectorAll('#dash .w[data-i]'), function (el) { var w = l[+el.dataset.i]; return { el: el, w: w, K: KIND[w.k] || KIND.value, st: {} }; });
+  cards.forEach(function (c) {
+    c.el.querySelectorAll('.ed button').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); editAct(+c.el.dataset.i, b.dataset.x); }; });
+    if (c.K.init) c.K.init(c);
+    c.el.onclick = function () { if (!document.body.classList.contains('edit')) tapWidget(c); };
+  });
+  $('addW').style.display = document.body.classList.contains('edit') ? 'flex' : 'none';
+  $('addW').onclick = openPick;
+  // the sound engine follows the environment: PLAY drives it with the virtual pedal, DRIVE/LAB give it back
+  if (env !== 'play') soundOff();
+}
+function editAct(i, x) {
+  var l = layout();
+  if (x === 'left' && i > 0) { var t = l[i - 1]; l[i - 1] = l[i]; l[i] = t; }
+  else if (x === 'right' && i < l.length - 1) { var t2 = l[i + 1]; l[i + 1] = l[i]; l[i] = t2; }
+  else if (x === 'size') l[i].s = ((l[i].s || (KIND[l[i].k] || {}).size || 1) % 5) + 1;
+  else if (x === 'dup') l.splice(i + 1, 0, JSON.parse(JSON.stringify(l[i])));
+  else if (x === 'del') l.splice(i, 1);
+  else if (x === 'param') { var ks = Object.keys(META), cur = ks.indexOf(l[i].p || 'load'); l[i].p = ks[(cur + 1) % ks.length]; }
+  save(l); build();
+}
+function openPick() {
+  $('pickL').innerHTML = Object.keys(KIND).filter(function (k) { return !KIND[k].envs || KIND[k].envs.indexOf(env) >= 0; })
+    .map(function (k) { return '<button data-k="' + k + '"><b>' + esc(KIND[k].name) + '</b><small>' + esc(KIND[k].sub) + '</small></button>'; }).join('');
+  [].forEach.call($('pickL').children, function (b) { b.onclick = function () { var l = layout(); l.push({ k: b.dataset.k, s: KIND[b.dataset.k].size, p: KIND[b.dataset.k].param }); save(l); $('pick').style.display = 'none'; build(); }; });
+  $('pick').style.display = 'flex';
+}
+$('pickX').onclick = function () { $('pick').style.display = 'none'; };
+$('editB').onclick = function () { document.body.classList.toggle('edit'); $('editB').classList.toggle('a'); build(); };
+function tapWidget(c) {
+  // taps open the related place
+  if (c.w.k === 'health') call('open', 'obd');
+  else if ((c.w.k === 'boost' || c.w.k === 'power') && env === 'drive') { env = 'lab'; store('wnl.env', env); build(); }
+  else if (c.w.k === 'tacho' || c.w.k === 'temp' || c.w.k === 'volt' || c.w.k === 'iat') {
+    var l = layout(); var p = { tacho: 'rpm', temp: 'cool', volt: 'volt', iat: 'iat' }[c.w.k];
+    if (!l.some(function (w) { return w.k === 'graph' && w.p === p; })) { l.push({ k: 'graph', s: 3, p: p }); save(l); build(); }
+  }
+}
+document.querySelectorAll('#env button').forEach(function (b) { b.onclick = function () { env = b.dataset.e; store('wnl.env', env); if (env !== 'drive' && !sim) sim = new Sim(engSel); build(); }; });
+$('back').onclick = function () { soundOff(); call('open', 'themehome'); };
+
+function head(c, name, src) {
+  var t = c.el.querySelector('.t');
+  t.querySelector('.nm').textContent = name;
+  var s = t.querySelector('.src'); var k = src || 'yok';
+  if (s.dataset.k !== k) { s.dataset.k = k; s.className = 'src ' + k; s.textContent = SRC[k]; }
+}
+function canvasOf(c) {
+  var b = c.el.querySelector('.body'), cv = b.querySelector('canvas');
+  if (!cv) { b.innerHTML = '<canvas></canvas>'; cv = b.querySelector('canvas'); }
+  var r = Math.min(window.devicePixelRatio || 1, 1.5), w = b.clientWidth, h = b.clientHeight;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  var g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  return { g: g, w: w, h: h };
+}
+function H0(n) { return H[n] || { v: undefined, src: 'yok' }; }
+
+function drawTacho(c) {
+  var e = env === 'drive' ? DS4 : engSel, d = H0('rpm'), red = e.red, max = Math.ceil(red * 1.12 / 1000) * 1000;
+  head(c, 'Devir', d.src);
+  var C = canvasOf(c), g = C.g, cx = C.w / 2, cy = C.h * 0.58, R = Math.min(C.w * 0.42, C.h * 0.52), a0 = Math.PI * 0.8, a1 = Math.PI * 2.2;
+  var fg = css('--fg'), mut = css('--mut'), a = css('--a'), bad = css('--bad');
+  g.lineCap = 'round';
+  g.lineWidth = R * 0.07; g.strokeStyle = css('--chip'); g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
+  var ar = a0 + (a1 - a0) * red / max; g.strokeStyle = bad; g.globalAlpha = .55; g.beginPath(); g.arc(cx, cy, R, ar, a1); g.stroke(); g.globalAlpha = 1;
+  if (has(d.v)) { var av = a0 + (a1 - a0) * clamp(d.v / max, 0, 1); g.strokeStyle = d.v >= red * 0.97 ? bad : a; g.beginPath(); g.arc(cx, cy, R, a0, av); g.stroke(); }
+  g.fillStyle = mut; g.font = '600 ' + Math.round(R * 0.1) + 'px ' + css('--font'); g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (var k = 0; k <= max; k += 1000) { var an = a0 + (a1 - a0) * k / max; g.fillText(String(k / 1000), cx + Math.cos(an) * R * 0.8, cy + Math.sin(an) * R * 0.8); }
+  g.fillStyle = fg; g.font = css('--numStyle') + ' ' + css('--numW') + ' ' + Math.round(R * 0.42) + 'px ' + css('--num');
+  g.fillText(has(d.v) ? Math.round(d.v / 10) * 10 : '—', cx, cy);
+  g.fillStyle = mut; g.font = '500 ' + Math.round(R * 0.11) + 'px ' + css('--font'); g.fillText('d/d · ×1000', cx, cy + R * 0.33);
+  var gr = H0('gear'); if (has(gr.v)) { g.fillStyle = a; g.font = '800 ' + Math.round(R * 0.2) + 'px ' + css('--num'); g.fillText(gr.v === 0 ? 'N' : String(gr.v), cx, cy + R * 0.62); }
+}
+function drawDigital(p) { return function (c) {
+  var d = H0(p), m = META[p]; head(c, m[0], d.src);
+  var b = c.el.querySelector('.body');
+  if (!c.st.dig) { b.innerHTML = '<div style="text-align:center"><div class="big n"></div><div class="cap"></div></div>'; c.st.dig = b.querySelector('.big'); c.st.cap = b.querySelector('.cap'); }
+  var txt = has(d.v) ? fx(d.v, m[2]) : '—';
+  if (c.st.last !== txt) { c.st.last = txt; c.st.dig.innerHTML = txt + '<span class="unit">' + m[1] + '</span>'; c.st.dig.style.fontSize = 'calc(var(--u)*' + (c.el.classList.contains('s1') ? 56 : 120) + ')'; }
+  c.st.cap.textContent = p === 'speed' && env === 'drive' ? 'göstergedeki gibi (OBD + gösterge farkı)' : '';
+}; }
+function drawBar(p, lo, hi, warn) { return function (c) {
+  var d = H0(p), m = META[p]; head(c, m[0], d.src);
+  var C = canvasOf(c), g = C.g, y = C.h * 0.68, x0 = 6, x1 = C.w - 6;
+  g.fillStyle = css('--fg'); g.font = css('--numStyle') + ' ' + css('--numW') + ' ' + Math.round(C.h * 0.42) + 'px ' + css('--num'); g.textBaseline = 'alphabetic';
+  g.fillText(has(d.v) ? fx(d.v, 0) + '°' : '—', x0, C.h * 0.48);
+  g.fillStyle = css('--chip'); g.fillRect(x0, y, x1 - x0, C.h * 0.12);
+  if (has(d.v)) { var f = clamp((d.v - lo) / (hi - lo), 0, 1); g.fillStyle = d.v >= warn ? css('--bad') : d.v < (lo + (hi - lo) * 0.45) ? '#5B9BFF' : css('--ok'); g.fillRect(x0, y, (x1 - x0) * f, C.h * 0.12); }
+  g.fillStyle = css('--mut'); g.font = '500 ' + Math.round(C.h * 0.1) + 'px ' + css('--font'); g.fillText(lo + '°', x0, C.h * 0.98); g.textAlign = 'right'; g.fillText(hi + '°', x1, C.h * 0.98); g.textAlign = 'left';
+}; }
+function drawVolt(c) {
+  var d = H0('volt'); head(c, 'Akü', d.src);
+  var C = canvasOf(c), g = C.g, v = d.v;
+  g.fillStyle = css('--fg'); g.font = css('--numStyle') + ' ' + css('--numW') + ' ' + Math.round(C.h * 0.42) + 'px ' + css('--num');
+  g.fillText(has(v) ? fx(v, 1) + ' V' : '—', 6, C.h * 0.48);
+  var st = !has(v) ? '' : v < 12.2 ? 'düşük' : v < 13.4 ? 'motor kapalı / zayıf şarj' : v <= 15.3 ? 'şarj normal' : 'yüksek';
+  g.fillStyle = !has(v) ? css('--mut') : (v < 12.2 || v > 15.6) ? css('--bad') : v < 13.4 ? css('--warn') : css('--ok');
+  g.font = '600 ' + Math.round(C.h * 0.13) + 'px ' + css('--font'); g.fillText(st, 6, C.h * 0.8);
+}
+function drawValue(c) {
+  var p = c.w.p || 'load', d = H0(p), m = META[p] || [p, '', 0]; head(c, m[0], d.src);
+  var b = c.el.querySelector('.body');
+  if (!c.st.v) { b.style.justifyContent = 'flex-start'; b.innerHTML = '<div class="big n" style="font-size:calc(var(--u)*48)"></div>'; c.st.v = b.firstChild; }
+  var txt = has(d.v) ? fx(d.v, m[2]) + '<span class="unit">' + m[1] + '</span>' : (d.src === 'yok' ? '<span class="cap">bu araçta yok / gelmiyor</span>' : '—');
+  if (c.st.last !== txt) { c.st.last = txt; c.st.v.innerHTML = txt; }
+}
+function drawGraph(c) {
+  var p = c.w.p || 'rpm', d = H0(p), m = META[p] || [p, '', 0]; head(c, m[0] + ' · grafik', d.src);
+  var C = canvasOf(c), g = C.g, h = HIST[p] || [], vals = h.filter(has);
+  g.strokeStyle = css('--line'); g.lineWidth = 1; for (var k = 1; k < 4; k++) { g.beginPath(); g.moveTo(0, C.h * k / 4); g.lineTo(C.w, C.h * k / 4); g.stroke(); }
+  if (vals.length < 2) { g.fillStyle = css('--mut'); g.font = '500 ' + Math.round(C.h * 0.09) + 'px ' + css('--font'); g.fillText('veri bekleniyor', 8, C.h / 2); return; }
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals); if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  g.strokeStyle = css('--a'); g.lineWidth = 2.2; g.beginPath(); var started = false;
+  for (var i = 0; i < h.length; i++) { if (!has(h[i])) { started = false; continue; } var x = C.w * i / 179, y = C.h - 6 - (C.h - 20) * (h[i] - lo) / (hi - lo); if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y); }
+  g.stroke();
+  g.fillStyle = css('--mut'); g.font = '600 ' + Math.round(Math.max(11, C.h * 0.07)) + 'px ' + css('--font');
+  g.fillText('en çok ' + fx(hi, m[2]) + ' · en az ' + fx(lo, m[2]) + ' · son ' + fx(d.v, m[2]) + ' ' + m[1], 8, 16);
+}
+function drawBoost(c) {
+  var e = env === 'drive' ? DS4 : engSel, d = H0('boost'), max = Math.max(1, Math.ceil((e.boost || 1) * 1.25 * 2) / 2);
+  head(c, 'Turbo basıncı', d.src);
+  var C = canvasOf(c), g = C.g, cx = C.w * 0.5, cy = C.h * 0.62, R = Math.min(C.w * 0.4, C.h * 0.5);
+  g.lineCap = 'round'; g.lineWidth = R * 0.12; g.strokeStyle = css('--chip'); g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
+  if (has(d.v)) { g.strokeStyle = css('--a'); g.beginPath(); g.arc(cx, cy, R, Math.PI, Math.PI + Math.PI * clamp(d.v / max, 0, 1)); g.stroke(); }
+  // spool: a turbine wheel that turns with boost
+  c.st.ang = (c.st.ang || 0) + (has(d.v) ? d.v : 0) * 0.5;
+  g.save(); g.translate(cx, cy - R * 0.05); g.rotate(c.st.ang); g.strokeStyle = css('--mut'); g.lineWidth = 2;
+  for (var k = 0; k < 7; k++) { g.rotate(Math.PI * 2 / 7); g.beginPath(); g.moveTo(R * 0.08, 0); g.quadraticCurveTo(R * 0.2, R * 0.08, R * 0.28, 0); g.stroke(); }
+  g.restore();
+  g.fillStyle = css('--fg'); g.textAlign = 'center'; g.font = css('--numStyle') + ' ' + css('--numW') + ' ' + Math.round(R * 0.36) + 'px ' + css('--num');
+  g.fillText(has(d.v) ? fx(d.v, 2) : '—', cx, cy + R * 0.42);
+  g.fillStyle = css('--mut'); g.font = '500 ' + Math.round(R * 0.13) + 'px ' + css('--font'); g.fillText('bar · 0–' + max + (env === 'drive' ? ' · ECU MAP − barometre' : ''), cx, cy + R * 0.62); g.textAlign = 'left';
+}
+function drawPower(c) {
+  var t = H0('torque'), p = H0('power'); head(c, 'Güç ve tork', p.src);
+  var b = c.el.querySelector('.body');
+  if (!c.st.v) { b.innerHTML = '<div style="width:100%"><div class="big n pw"></div><div class="big n tq" style="font-size:calc(var(--u)*40);margin-top:calc(var(--u)*8)"></div><div class="cap nt"></div></div>'; c.st.v = 1; }
+  b.querySelector('.pw').innerHTML = (has(p.v) ? fx(p.v, 0) : '—') + '<span class="unit">hp</span>';
+  b.querySelector('.tq').innerHTML = (has(t.v) ? fx(t.v, 0) : '—') + '<span class="unit">Nm</span>';
+  b.querySelector('.nt').textContent = env === 'drive' ? 'Tahmin: ECU yük % × DS4 tam yük eğrisi (270 Nm @ 1750). Ölçülmüş güç değildir.' : 'Sanal motor modeli: P = T × n / 9549';
+}
+function drawHealth(c) {
+  var mil = H0('mil'), dtc = H0('dtc'), ln = H0('link'); head(c, 'Motor sağlığı', dtc.src);
+  var b = c.el.querySelector('.body');
+  var rows = [['Arıza lambası', has(mil.v) ? (mil.v ? 'YANIYOR' : 'kapalı') : '—', has(mil.v) ? (mil.v ? 'bad' : 'ok') : ''],
+    ['Arıza kodu', has(dtc.v) ? dtc.v + ' adet' : '—', has(dtc.v) ? (dtc.v ? 'warn' : 'ok') : ''],
+    ['ECU bağlantısı', has(ln.v) ? (ln.v ? ln.v + ' ms' : 'bağlı') : 'yok', has(ln.v) ? 'ok' : 'warn']];
+  var html = '<div class="list" style="width:100%">' + rows.map(function (r) { return '<div style="display:flex;justify-content:space-between;font-size:calc(var(--u)*18);padding:calc(var(--u)*6) 0;border-bottom:1px solid var(--line)"><span>' + r[0] + '</span><b style="color:var(--' + (r[2] || 'mut') + ')">' + r[1] + '</b></div>'; }).join('') + '<div class="cap">Dokun: OBD adaptörü ve ayrıntılar</div></div>';
+  if (c.st.h !== html) { c.st.h = html; b.innerHTML = html; }
+}
+function drawFuel(c) {
+  var i = H0('inst'), a = H0('avg'), r = H0('range'); head(c, 'Yakıt', a.src);
+  var b = c.el.querySelector('.body');
+  var html = '<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*8)">' +
+    [['Anlık', i, 'L/100', 1], ['Ortalama', a, 'L/100', 1], ['Menzil', r, 'km', 0], ['Depoda', H0('fuel'), 'L', 0]].map(function (x) {
+      return '<div><div class="cap">' + x[0] + ' · ' + SRC[x[1].src] + '</div><div class="n" style="font-size:calc(var(--u)*34)">' + fx(x[1].v, x[3]) + '<span class="unit">' + x[2] + '</span></div></div>'; }).join('') + '</div>';
+  if (c.st.h !== html) { c.st.h = html; b.innerHTML = html; }
+}
+function drawPedal(c) {
+  head(c, 'Sanal gaz pedalı', 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.p) {
+    b.innerHTML = '<div style="display:flex;gap:calc(var(--u)*10);width:100%;height:100%"><div class="pedal" style="flex:1"><i></i><span>FREN</span></div><div class="pedal" style="flex:2"><i></i><span>GAZ</span></div></div>';
+    var ps = b.querySelectorAll('.pedal'); c.st.p = ps;
+    function bind(el, key) {
+      function at(ev) { var r = el.getBoundingClientRect(); return clamp(1 - (ev.clientY - r.top) / r.height, 0.15, 1); }
+      el.addEventListener('pointerdown', function (ev) { el.setPointerCapture(ev.pointerId); if (!sim) sim = new Sim(engSel); sim[key] = key === 'thr' ? at(ev) : 1; ev.preventDefault(); });
+      el.addEventListener('pointermove', function (ev) { if (ev.buttons && sim && key === 'thr') sim.thr = at(ev); });
+      function up() { if (sim) sim[key] = 0; }
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    }
+    bind(ps[0], 'brake'); bind(ps[1], 'thr');
+  }
+  if (sim) { c.st.p[1].firstChild.style.height = (sim.thr * 100) + '%'; c.st.p[0].firstChild.style.height = (sim.brake * 100) + '%'; }
+}
+function drawEngines(c) {
+  head(c, env === 'lab' ? 'Karşılaştırılan motor' : env === 'drive' ? 'Sürüş sesi motoru' : 'Sanal motor', env === 'drive' ? 'hesap' : 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.l) {
+    b.innerHTML = '<div class="list"></div>'; c.st.l = b.firstChild;
+    c.st.l.innerHTML = ENG.map(function (e) { return '<button data-id="' + e.id + '"><span>' + esc(e.name) + '</span><small class="cap">' + esc(e.sub) + '</small></button>'; }).join('');
+    [].forEach.call(c.st.l.children, function (btn) { btn.onclick = function (ev) { ev.stopPropagation(); pickEngine(btn.dataset.id); }; });
+  }
+  var cur = env === 'drive' ? driveSnd() : engSel.id;
+  [].forEach.call(c.st.l.children, function (btn) { btn.classList.toggle('on', btn.dataset.id === cur); });
+}
+function driveSnd() { var cfg = {}; try { cfg = JSON.parse(call('motorSettings') || '{}'); } catch (e) {} var m = ENG.find(function (x) { return x.snd === cfg.engine; }); return m ? m.id : ''; }
+function pickEngine(id) {
+  if (env === 'drive') { var m = ENG.find(function (x) { return x.id === id; }); if (m) call('motorSet', JSON.stringify({ engine: m.snd })); return; }
+  engSel = ENG.find(function (x) { return x.id === id; }) || ENG[0]; store('wnl.eng', engSel.id);
+  var g = sim ? sim.gear : 0, au = sim ? sim.auto : false; sim = new Sim(engSel); sim.gear = g; sim.auto = au;
+  if (sound.on) call('motorSet', JSON.stringify({ engine: engSel.snd }));
+  if (dynoRuns) dynoRuns = null;
+}
+function drawGearbox(c) {
+  head(c, 'Vites', 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.g) {
+    b.innerHTML = '<div class="row" style="justify-content:center"><button data-g="n">Boş (N)</button><button data-g="d">Sürüş (D)</button><button data-g="-">−</button><button data-g="+">+</button></div>';
+    c.st.g = b.querySelectorAll('button');
+    [].forEach.call(c.st.g, function (btn) { btn.onclick = function (ev) { ev.stopPropagation(); if (!sim) sim = new Sim(engSel); var k = btn.dataset.g;
+      if (k === 'n') { sim.gear = 0; sim.auto = false; sim.v = 0; } else if (k === 'd') { sim.gear = 1; sim.auto = true; sim.v = Math.max(sim.v, 0.5); }
+      else if (k === '+' && sim.gear > 0 && sim.gear < 6) { sim.auto = false; sim.gear++; } else if (k === '-' && sim.gear > 1) { sim.auto = false; sim.gear--; } }; });
+  }
+  [].forEach.call(c.st.g, function (btn) { btn.classList.toggle('a', sim && ((btn.dataset.g === 'n' && sim.gear === 0) || (btn.dataset.g === 'd' && sim.auto))); });
+}
+function drawSound(c) {
+  var drive = env === 'drive';
+  head(c, drive ? 'Sürüş sesi' : 'Motor sesi', drive ? 'hesap' : 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.s) {
+    b.innerHTML = '<div style="width:100%;text-align:center"><button class="snd"></button><label class="sl" style="margin-top:calc(var(--u)*8)"><span>Ses seviyesi</span><input type="range" min="0" max="1" step="0.05"></label><div class="cap"></div></div>';
+    c.st.s = b.querySelector('.snd'); c.st.vol = b.querySelector('input'); c.st.cap = b.querySelector('.cap');
+    c.st.s.onclick = function (ev) { ev.stopPropagation();
+      if (drive) { var on = !(JSON.parse(call('motorSettings') || '{}').on); call('motorSet', JSON.stringify({ on: on, follow: true })); }
+      else sound.on ? soundOff() : soundOnNow(); };
+    c.st.vol.onclick = function (ev) { ev.stopPropagation(); };
+    c.st.vol.oninput = function () { call('motorSet', JSON.stringify({ volume: +c.st.vol.value })); };
+    try { c.st.vol.value = JSON.parse(call('motorSettings') || '{}').volume || 0.9; } catch (e) {}
+  }
+  var on = drive ? !!(JSON.parse(call('motorSettings') || '{}').on) : sound.on;
+  var t = on ? 'Sesi kapat' : 'Sesi aç'; if (c.st.s.textContent !== t) { c.st.s.textContent = t; c.st.s.classList.toggle('a', on); }
+  c.st.cap.textContent = drive ? 'Aracın gerçek devrini takip eder (OBD). Sadece hoparlörden ses; araca bir şey gönderilmez.' : 'Sanal pedalla çalışır. Araçta değişen bir şey yok.';
+}
+function soundOnNow() {
+  try { sound.prev = JSON.parse(call('motorSettings') || '{}'); } catch (e) { sound.prev = {}; }
+  call('motorSet', JSON.stringify({ on: true, follow: false, engine: engSel.snd, mode: 'live' }));
+  sound.on = true;
+}
+function soundOff() {
+  if (!sound.on) return;
+  sound.on = false; call('motorPedal', 0, 0);
+  var p = sound.prev || {}; call('motorSet', JSON.stringify({ on: !!p.on, follow: p.follow !== false, engine: p.engine || 'v8flat', mode: p.mode || 'loop' }));
+}
+
+// ---- LAB
+var dynoRuns = null, WI = { mass: DS4.mass, boostX: 1, redX: 1, finalX: 1 };
+function labEngine() { var e = JSON.parse(JSON.stringify(engSel)); e.boost *= WI.boostX; e.red = Math.round(e.red * WI.redX); if (e.pRpm > e.red) e.pRpm = e.red * 0.92; return e; }
+function labVeh() { var V = JSON.parse(JSON.stringify(DS4)); V.mass = WI.mass; V.final = DS4.final * WI.finalX; return V; }
+function drawDyno(c) {
+  var e = labEngine();
+  head(c, 'Dyno · ' + e.name, 'sim');
+  if (!dynoRuns || dynoRuns.key !== JSON.stringify([e.id, WI])) dynoRuns = { key: JSON.stringify([e.id, WI]), pts: curve(e), t100: sprint(e, labVeh()) };
+  var C = canvasOf(c), g = C.g, pts = dynoRuns.pts, padL = 50, padB = 34, W = C.w - padL - 50, Hh = C.h - padB - 34;
+  var maxT = 0, maxP = 0, at = 0, ap = 0; pts.forEach(function (p) { if (p.t > maxT) { maxT = p.t; at = p.rpm; } if (hp(p.kw) > maxP) { maxP = hp(p.kw); ap = p.rpm; } });
+  var tTop = Math.ceil(maxT / 100) * 100, pTop = Math.ceil(maxP / 50) * 50, rMax = e.red;
+  g.strokeStyle = css('--line'); g.lineWidth = 1; g.fillStyle = css('--mut'); g.font = '500 12px ' + css('--font');
+  for (var k = 0; k <= 4; k++) { var y = 24 + Hh * k / 4; g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + W, y); g.stroke(); g.fillText(Math.round(tTop * (1 - k / 4)) + '', 6, y + 4); g.fillText(Math.round(pTop * (1 - k / 4)) + '', padL + W + 8, y + 4); }
+  for (var r = 1000; r <= rMax; r += 1000) { var x = padL + W * r / rMax; g.fillText(r / 1000 + 'k', x - 8, C.h - 10); }
+  function line(f, col) { g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); pts.forEach(function (p, i) { var x = padL + W * p.rpm / rMax, y = 24 + Hh * (1 - f(p)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
+  line(function (p) { return p.t / tTop; }, css('--a')); line(function (p) { return hp(p.kw) / pTop; }, css('--warn'));
+  g.fillStyle = css('--a'); g.font = '700 14px ' + css('--font'); g.fillText('Tork (Nm) en çok ' + Math.round(maxT) + ' @ ' + at, padL, 16);
+  g.fillStyle = css('--warn'); g.fillText('Güç (hp) en çok ' + Math.round(maxP) + ' @ ' + ap, padL + W * 0.45, 16);
+  g.fillStyle = css('--fg'); g.font = '600 14px ' + css('--font'); g.fillText('0–100 km/s (kuramsal, ' + WI.mass + ' kg): ' + fx(dynoRuns.t100, 1) + ' sn', padL, C.h - 26 + 12);
+}
+function drawWhatIf(c) {
+  head(c, 'Ne olurdu?', 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.w) {
+    b.innerHTML = '<div style="width:100%;display:flex;flex-direction:column;gap:calc(var(--u)*8)">' +
+      [['mass', 'Araç kütlesi (kg)', 900, 3000, 10], ['boostX', 'Turbo basıncı (×)', 0, 2, 0.05], ['redX', 'Devir sınırı (×)', 0.8, 1.3, 0.01], ['finalX', 'Son dişli oranı (×)', 0.7, 1.4, 0.01]]
+        .map(function (s) { return '<label class="sl"><span>' + s[1] + ': <b data-o="' + s[0] + '"></b></span><input type="range" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" data-k="' + s[0] + '"></label>'; }).join('') +
+      '<button class="rst">Fabrika değerleri</button></div>';
+    c.st.w = 1;
+    b.querySelectorAll('input').forEach(function (inp) { inp.value = WI[inp.dataset.k]; inp.oninput = function () { WI[inp.dataset.k] = +inp.value; }; inp.onclick = function (ev) { ev.stopPropagation(); }; });
+    b.querySelector('.rst').onclick = function (ev) { ev.stopPropagation(); WI = { mass: DS4.mass, boostX: 1, redX: 1, finalX: 1 }; b.querySelectorAll('input').forEach(function (i) { i.value = WI[i.dataset.k]; }); };
+  }
+  b.querySelectorAll('[data-o]').forEach(function (o) { var v = WI[o.dataset.o]; o.textContent = o.dataset.o === 'mass' ? v : fx(v, 2); });
+}
+function drawLabInfo(c) {
+  head(c, 'Model bilgisi', 'sim');
+  var b = c.el.querySelector('.body');
+  if (!c.st.i) { c.st.i = 1; b.style.alignItems = 'flex-start';
+    b.innerHTML = '<div class="cap" style="font-size:calc(var(--u)*14)">Bunlar sanal modeldir, ölçüm değildir.<br>DS4 fabrika verisi: 1560 cm³ 9HR (DV6C), 112–115 hp @ 3600, 270 Nm @ 1750, ~1450 kg (auto-data.net, Top Gear).<br>' +
+      '6. vites toplam oranı 2,27 · 04.12 sürüş kaydından ölçüldü. Diğer vites oranları, hava direnci (Cd 0,31, 2,22 m²) ve aktarma verimi (%88) tahmindir.<br>Güç: P[kW] = T[Nm] × n / 9549 · 1 hp = 0,7457 kW.</div>'; }
+}
+
+// ============ LOOP ============
+var lastT = performance.now(), frame = 0;
+function loop(now) {
+  var dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; frame++;
+  if (env === 'drive') { if (frame % 6 === 0) tickDrive(); } else tickSim(dt);
+  cards.forEach(function (c) { try { if (env === 'drive' && frame % 6 !== 0 && c.w.k !== 'boost') return; c.K.draw(c); } catch (e) {} });
+  requestAnimationFrame(loop);
+}
+document.addEventListener('visibilitychange', function () { if (document.hidden) soundOff(); });
+if (env !== 'drive') sim = new Sim(engSel);
+build();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

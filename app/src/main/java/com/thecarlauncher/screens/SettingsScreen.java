@@ -271,10 +271,10 @@ public class SettingsScreen extends Screen {
         });
         sub(R.drawable.ui_ic_note, s("Mediji", "Media"), s("Biblioteka, folderi, druge aplikacije", "Library, folders, other apps"), new Page() { public void build() { buildMedia(); } });
         sub(R.drawable.ui_ic_radio, "Radio", s("Aplikacija, RDS, stanice", "App, RDS, stations"), new Page() { public void build() { buildRadio(); } });
-        LinearLayout eng = bar(R.drawable.ui_ic_speedo, s("Zvuk motora", "Engine sound"), s("Prati obrtaje automobila", "Follows the car's revs"), null, true);
+        LinearLayout eng = bar(R.drawable.ui_ic_speedo, "Winulator", s("Zvuk motora, virtuelni motori, dino", "Engine sound, virtual engines, dyno"), null, true);
         eng.setOnClickListener(new View.OnClickListener() {
             @Override
-            public void onClick(View v) { ThemeScreen.pendingPage = "motor.html"; act.show(LauncherActivity.MENU, false); }
+            public void onClick(View v) { ThemeScreen.pendingPage = "winulator.html"; act.show(LauncherActivity.MENU, false); }
         });
 
         // Every lasting choice about links lives here, once.

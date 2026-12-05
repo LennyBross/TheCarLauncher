@@ -27,7 +27,7 @@ import java.io.InputStream;
  * audio worklet need a secure http(s) origin, so the assets are served from https://motor.myds/.
  *
  * The page asks for the car (OBD rpm, engine load as the accelerator, speed) through MotorCar.data()
- * and reports its state back; motor.html (the settings page) talks to it through {@link #set}.
+ * and reports its state back; winulator.html (Winulator) (the settings page) talks to it through {@link #set}.
  */
 final class MotorLive {
     private static final String ORIGIN = "https://motor.myds/";
