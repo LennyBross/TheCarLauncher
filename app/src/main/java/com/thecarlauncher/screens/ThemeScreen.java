@@ -269,15 +269,7 @@ public class ThemeScreen extends Screen {
                 // Modern theme: the live map lies under the page; touches on the page's bars go to the
                 // page, everything else moves the map.
                 if (liveMap == null || liveMap.view() == null || !modernHome) {
-                    // no map yet: a tap on the background (not on the page's bars) brings the live map up
-                    if (theme == MODERNMAP && homeWanted && liveMap == null) {
-                        int m = ev.getActionMasked();
-                        if (m == android.view.MotionEvent.ACTION_DOWN) { tapX = ev.getX(); tapY = ev.getY(); tapAt = ev.getEventTime(); }
-                        else if (m == android.view.MotionEvent.ACTION_UP && ev.getEventTime() - tapAt < 450
-                                && Math.abs(ev.getX() - tapX) < 30 && Math.abs(ev.getY() - tapY) < 30 && !onBars(ev.getX(), ev.getY())) {
-                            main.post(new Runnable() { public void run() { showMap(); } });
-                        }
-                    }
+                    // no map: the live map comes up only from the page's Harita key (mapToggle)
                     return super.dispatchTouchEvent(ev);
                 }
                 mapTouchAt = System.currentTimeMillis();
@@ -745,8 +737,7 @@ public class ThemeScreen extends Screen {
             modernHome(true);
             if (web != null) web.evaluateJavascript("document.body.classList.remove('nomap')", null);
             com.thecarlauncher.util.StallWatch.where = "modern.html + canlı harita";
-            main.removeCallbacks(mapIdle);
-            main.postDelayed(mapIdle, 5000);
+            // stays until the Harita key is pressed again (no idle timeout)
         } catch (Throwable e) { liveMap = null; }
     }
 
@@ -1405,6 +1396,11 @@ public class ThemeScreen extends Screen {
         public void mapOn() {
             Prefs.put(act, "modern_map_off", false);
             ui(new Runnable() { public void run() { act.recreate(); } });
+        }
+
+        @JavascriptInterface
+        public void mapToggle() {
+            ui(new Runnable() { public void run() { if (liveMap == null) showMap(); else hideMap(); } });
         }
 
         @JavascriptInterface
