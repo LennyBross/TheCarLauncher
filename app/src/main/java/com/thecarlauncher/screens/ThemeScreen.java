@@ -659,6 +659,13 @@ public class ThemeScreen extends Screen {
                 o.put("cruiseOn", true);
                 o.put("cruiseGuess", true);
                 o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, com.thecarlauncher.util.CruiseGuess.set())));
+                // the engine ECU keeps the speed the cruise control was SET to (record CC byte 11, OBD km/h;
+                // drive of 06.12 01:41: 0 → 87 when it was set at "90" on the dashboard): use it when it matches
+                float es = ob.value("engCruiseSet");
+                if (!Float.isNaN(es) && es > 20 && es < 254 && Math.abs(com.thecarlauncher.util.CruiseGuess.set() - es) <= 4) {
+                    o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, es)));
+                    o.put("cruiseSrc", "engine-set");
+                }
             }
             JSONObject dr = new JSONObject();
             String[][] dk = {{"psaDoorFL", "fl"}, {"psaDoorFR", "fr"}, {"psaDoorRL", "rl"}, {"psaDoorRR", "rr"}};

@@ -795,6 +795,8 @@ public final class Obd {
                     l.onPid("engBrake", (d[3] >> 1) & 1); l.onPid("engClutch", d[3] & 1);
                     put("engCruiseSet", u(d, 11, 1), 0xFF); put("engLimSet", u(d, 12, 1), 0xFF);
                     l.onPid("engGear", d[9] & 0x3F);
+                    // still looking for the 'cruise control engaged' flag: the undecoded bytes go to the drive log
+                    for (int b : new int[]{4, 13, 14, 15, 24, 25}) if (b <= d.length) l.onPid("ccRaw" + b, d[b - 1] & 0xFF);
                     if (d.length >= 23) put("engAltT", u(d, 23, 1), 0xFF);
                     break;
                 case "CB":
