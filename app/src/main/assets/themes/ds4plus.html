@@ -48,10 +48,11 @@ body{background:
   repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px),
   var(--bg) !important}
 body.day{background:radial-gradient(60vw 60vh at 78% 30%,#FFFFFF,transparent 70%),#F6F6F6 !important}
-body::after{content:'';position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:999;opacity:.16;mix-blend-mode:overlay;
+/* film grain off: a full-screen blend layer over everything made the GPU redraw the whole screen (3 s freezes, 05.12) */
+body::after{display:none;content:'';position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:999;opacity:.16;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.9'/%3E%3C/svg%3E")}
 .c,.dock,#carBox{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 45%,rgba(255,255,255,.035)) ,var(--card) !important;
-  -webkit-backdrop-filter:blur(18px) saturate(120%);backdrop-filter:blur(18px) saturate(120%);
+  
   box-shadow:inset 0 1px 0 var(--edge),inset 0 0 0 1px rgba(255,255,255,.06),0 2vh 5vh rgba(0,0,0,.45) !important}
 body.day .c,body.day .dock,body.day #carBox{background:#FFFFFF !important;box-shadow:0 0 0 1px rgba(0,0,0,.05),0 1.2vh 3.6vh rgba(0,0,0,.08) !important}
 body.day::after{opacity:.05}
@@ -59,7 +60,7 @@ body.day::after{opacity:.05}
 .seg button.on{background:var(--fg) !important;color:var(--bg) !important}
 #start .arc{filter:drop-shadow(0 0 1vh rgba(255,255,255,.55))}
 #start.on .cap{box-shadow:inset 0 0 0 1px var(--a),0 0 4vh rgba(255,255,255,.18),0 1.4vh 3vh rgba(0,0,0,.45) !important}
-#start .cap{background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.22),rgba(255,255,255,.03) 62%),rgba(10,10,10,.6) !important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#start .cap{background:radial-gradient(circle at 50% 22%,rgba(255,255,255,.22),rgba(255,255,255,.03) 62%),rgba(10,10,10,.6) !important;}
 body.day #start .cap{background:radial-gradient(circle at 50% 22%,#fff,rgba(255,255,255,.6) 62%) !important}
 .db i{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04)) !important;color:#fff !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
 .db i svg{stroke:#fff !important;color:#fff}
@@ -172,7 +173,7 @@ body.day .db i svg{stroke:#0A0A0A !important;color:#0A0A0A}
 </div>
 <button id="carBox" class="key" aria-label="Aracım">
 <img id="carSpin" alt="" src="" style="position:absolute;left:-9%;top:2%;width:118%;height:112%;object-fit:contain;pointer-events:none">
-<span id="carPhotoBtn" role="button" aria-label="Araç fotoğrafını değiştir" style="display:none !important;position:absolute;right:2.2vh;top:2.2vh;z-index:3;height:6.4vh;padding:0 2vh;border-radius:3.2vh;display:flex;align-items:center;gap:1vh;font-size:2.1vh;font-weight:600;color:var(--fg);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)"><svg viewBox="0 0 24 24" style="width:3vh;height:3vh" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotoğraf</span>
+<span id="carPhotoBtn" role="button" aria-label="Araç fotoğrafını değiştir" style="display:none !important;position:absolute;right:2.2vh;top:2.2vh;z-index:3;height:6.4vh;padding:0 2vh;border-radius:3.2vh;display:flex;align-items:center;gap:1vh;font-size:2.1vh;font-weight:600;color:var(--fg);background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)"><svg viewBox="0 0 24 24" style="width:3vh;height:3vh" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotoğraf</span>
 <span id="carShade" style="position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(rgba(0,0,0,.62),transparent);pointer-events:none;display:none"></span>
 <span id="carTitle" style="position:absolute;left:3.33vh;top:2.78vh;display:flex;flex-direction:column;align-items:flex-start"><span class="sg" style="font-size:3.06vh;color:var(--fg)">Citroën DS4</span><span style="font-size:1.94vh;color:var(--muted)">10 KE 424 · Araç bilgileri</span></span>
 </button>
@@ -274,7 +275,7 @@ st.onclick = function () { if (held) return; if (hasCp) { st.classList.toggle('o
     var c = homeCarSrc(), im = new Image();
     el.style.cssText = base; el.style.transition = 'opacity .6s ease'; el.style.opacity = '0';
     // the owner's photo: cut out → the card's full width; kept as taken → fills the card like a picture
-    if (c.mode === 'own') el.style.cssText += ';left:5%;width:90%;top:6%;height:88%';
+    if (c.mode === 'own') el.style.cssText += ';left:6%;width:88%;top:24%;height:70%;object-position:50% 100%';   // below the title
     if (c.mode === 'keep') el.style.cssText += ';left:0;top:0;width:100%;height:100%;object-fit:cover';
     var keep = c.mode === 'keep';
     $('carShade').style.display = keep ? 'block' : 'none';

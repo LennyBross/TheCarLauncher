@@ -563,6 +563,10 @@ public class ThemeScreen extends Screen {
             if (com.thecarlauncher.util.CanLive.l100 >= 0) o.put("inst", com.thecarlauncher.util.CanLive.l100);
             if (com.thecarlauncher.util.CanLive.range >= 0) { o.put("canRange", com.thecarlauncher.util.CanLive.range); o.put("range", com.thecarlauncher.util.CanLive.range); }
         }
+        // the car's own range (canbox trip computer frame); it comes every ~20 s, so it counts for 5 minutes
+        if (!o.has("canRange") && com.thecarlauncher.util.CanboxTrip.lastRange > 0 && System.currentTimeMillis() - com.thecarlauncher.util.CanboxTrip.lastAt < 300000) {
+            o.put("canRange", com.thecarlauncher.util.CanboxTrip.lastRange); o.put("range", com.thecarlauncher.util.CanboxTrip.lastRange); o.put("rangeSrc", "araç");
+        }
         if (com.thecarlauncher.util.CanLive.outdoorFresh()) o.put("outdoor", com.thecarlauncher.util.CanLive.outdoor);
         // engine voice: Motor sesi (Engine_Sim) replaced CataraPatara; the old cp* keys now describe it
         boolean cp = false;
