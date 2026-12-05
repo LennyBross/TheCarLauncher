@@ -436,11 +436,11 @@ public final class Tone {
 
     private void applyFx() {
         for (int i = bbs.size() - 1; i >= 0; i--) {
-            try { BassBoost b = bbs.get(i); if (b.getStrengthSupported()) b.setStrength((short) (boost * 10)); b.setEnabled(boost > 0); }
+            try { BassBoost b = bbs.get(i); if (b.getStrengthSupported()) b.setStrength((short) (boost * 6)); b.setEnabled(boost > 0); }
             catch (Throwable t) { bbs.remove(i); }
         }
         for (int i = vzs.size() - 1; i >= 0; i--) {
-            try { Virtualizer v = vzs.get(i); if (v.getStrengthSupported()) v.setStrength((short) (width * 10)); v.setEnabled(width > 0); }
+            try { Virtualizer v = vzs.get(i); if (v.getStrengthSupported()) v.setStrength((short) (width * 6)); v.setEnabled(width >= 30); }
             catch (Throwable t) { vzs.remove(i); }
         }
         for (int i = lds.size() - 1; i >= 0; i--) {
@@ -468,8 +468,10 @@ public final class Tone {
      */
     private void apply(Equalizer e) {
         short[] range = e.getBandLevelRange();
-        boolean flat = bass == 0 && mid == 0 && treble == 0;
-        for (short b = 0; b < e.getNumberOfBands(); b++) {
+        int nb = e.getNumberOfBands();
+        double[] lv = new double[nb];
+        double top = 0;
+        for (short b = 0; b < nb; b++) {
             double f = Math.log10(Math.max(20, e.getCenterFreq(b) / 1000.0));
             double lb = Math.log10(80), lm = Math.log10(1000), lt = Math.log10(10000);
             double level;
@@ -478,7 +480,15 @@ public final class Tone {
             else if (f <= lt) level = mid + (treble - mid) * (f - lm) / (lt - lm);
             else level = treble;
             level += curveAt(e.getCenterFreq(b) / 1000.0);
-            int mb = (int) Math.round(level * STEP_MB);
+            lv[b] = level; top = Math.max(top, level);
+        }
+        // Headroom: the equalizer only cuts. Boosting bands on a full-scale signal clipped (crackle on
+        // bass hits); shifting the whole curve down by its highest band keeps the same shape without
+        // clipping. The music gets a little quieter; the volume knob makes up for it cleanly.
+        // Extra headroom for the bass boost effect, which adds gain of its own.
+        double pre = top + (boost > 0 ? boost / 25.0 : 0);
+        for (short b = 0; b < nb; b++) {
+            int mb = (int) Math.round((lv[b] - pre) * STEP_MB);
             e.setBandLevel(b, (short) Math.max(range[0], Math.min(range[1], mb)));
         }
         e.setEnabled(!flat());

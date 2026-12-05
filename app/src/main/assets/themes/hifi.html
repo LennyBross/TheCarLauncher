@@ -84,6 +84,10 @@ function draw() {
   [].forEach.call(document.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { call('hifiPreset', b.dataset.m); H.preset = b.dataset.m; draw(); setTimeout(load, 600); }; });
   $('svc').innerHTML = [0, 1, 2, 3].map(function (n) { return '<button data-s="' + n + '" class="' + ((H.svc || 0) === n ? 'a' : '') + '">' + (n ? n : 'Kapalı') + '</button>'; }).join('');
   [].forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { H.svc = +b.dataset.s; call('hifiSvc', H.svc); draw(); }; });
+  var eq = H.ok ? 'Ses işleme devrede' + (H.sessions ? ' (' + H.sessions + ')' : '') : (H.preset === 'flat' && !H.bass && !H.treble ? 'Ses işleme kapalı (ayar düz)' : 'Ses işleme devreye girmedi');
+  var amp = H.amp ? (H.ampSt || 'Denon amfisine bağlı') : 'Denon amfisine bağlantı yok: CataraPatara CAN köprüsü yüklü değil';
+  $('sub').textContent = eq + ' · ' + amp;
+  $('sub').style.color = H.amp && H.ok ? '' : 'var(--warn)';
   $('warn').textContent = H.ok === false ? 'Ses ayarı şu an devrede değil' : H.lost ? 'Başka uygulama ses ayarını aldı, geri alınıyor' : '';
 }
 $('back').onclick = function () { call('open', 'themehome'); };
