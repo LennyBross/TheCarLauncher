@@ -557,6 +557,7 @@ public class ThemeScreen extends Screen {
 
         float temp = Prefs.of(act).getFloat("weather_temp", Float.NaN);
         if (!Float.isNaN(temp)) o.put("temp", Math.round(temp));
+        try { String wj = Prefs.str(act, "weather_json", null); if (wj != null) o.put("wx", new JSONObject(wj)); } catch (Exception ignored) { }
         o.put("hasMaps", installed(PKG_MAPS));
         o.put("hasSpotify", installed(PKG_SPOTIFY)).put("hasYtMusic", installed(PKG_YTMUSIC));
         // Live CAN (CataraPatara CAN bridge) and engine sound (CataraPatara)

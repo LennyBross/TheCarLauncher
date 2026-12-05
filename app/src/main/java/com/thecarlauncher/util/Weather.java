@@ -76,7 +76,8 @@ public final class Weather {
                 HttpURLConnection con = null;
                 try {
                     String url = String.format(Locale.US,
-                            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m", lat, lon);
+                            "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day"
+                                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4", lat, lon);
                     con = (HttpURLConnection) new URL(url).openConnection();
                     con.setConnectTimeout(8000);
                     con.setReadTimeout(10000);
@@ -87,7 +88,21 @@ public final class Weather {
                         String line;
                         while ((line = in.readLine()) != null) sb.append(line);
                         in.close();
-                        temp = (float) new JSONObject(sb.toString()).getJSONObject("current").getDouble("temperature_2m");
+                        JSONObject j = new JSONObject(sb.toString());
+                        JSONObject cur = j.getJSONObject("current");
+                        temp = (float) cur.getDouble("temperature_2m");
+                        // the whole picture for the weather widget: now, today's range, next three days
+                        JSONObject w = new JSONObject().put("t", cur.optDouble("temperature_2m")).put("feels", cur.optDouble("apparent_temperature"))
+                                .put("code", cur.optInt("weather_code")).put("wind", cur.optDouble("wind_speed_10m")).put("day", cur.optInt("is_day", 1) == 1)
+                                .put("at", System.currentTimeMillis());
+                        JSONObject d = j.optJSONObject("daily");
+                        if (d != null) w.put("days", new org.json.JSONArray()
+                                .put(d.optJSONArray("time")).put(d.optJSONArray("weather_code")).put(d.optJSONArray("temperature_2m_max")).put(d.optJSONArray("temperature_2m_min")));
+                        try {   // place name for the widget (the unit's geocoder; may be missing offline)
+                            java.util.List<android.location.Address> a = new android.location.Geocoder(app, new Locale("tr", "TR")).getFromLocation(lat, lon, 1);
+                            if (a != null && !a.isEmpty()) { String n = a.get(0).getSubAdminArea(); if (n == null) n = a.get(0).getLocality(); if (n == null) n = a.get(0).getAdminArea(); if (n != null) w.put("place", n); }
+                        } catch (Throwable ignored) { }
+                        Prefs.of(app).edit().putString("weather_json", w.toString()).apply();
                     }
                 } catch (Exception ignored) {
                 } finally {

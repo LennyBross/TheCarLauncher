@@ -111,7 +111,11 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:calc(var(--u)*18);color:var(--mut);display:none;text-align:center}
 body.nomap #hint{display:block}
 body.mapoff #mapOnB{display:inline-block}
+/* widget row: the empty middle while the map is closed (long-press to edit) */
+#wg{left:var(--g);right:calc(var(--g) + var(--u)*102);top:calc(var(--u)*126);bottom:calc(var(--u)*238)}
+body:not(.nomap) #wg{display:none}
 </style>
+<link rel="stylesheet" href="widgets.css">
 </head>
 <body data-acc="beyaz">
 <svg id="bg" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="b0"/><stop offset=".48" class="b1"/><stop offset="1" class="b2"/></linearGradient><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset=".34" stop-color="currentColor" stop-opacity=".05"/><stop offset=".56" class="aa" stop-color="currentColor"/><stop offset=".72" stop-color="currentColor" stop-opacity=".06"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient><linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="c0"/><stop offset=".25" class="c1"/><stop offset=".5" stop-opacity="0" class="c1"/><stop offset=".85" stop-opacity="0" class="c1"/><stop offset="1" class="c2"/></linearGradient></defs><rect width="100" height="100" fill="url(#gB)"/><rect width="100" height="100" fill="url(#gC)"/><rect width="100" height="100" fill="url(#gA)"/></svg><div id="grain" aria-hidden="true"></div>
@@ -126,6 +130,8 @@ body.mapoff #mapOnB{display:inline-block}
   <div class="c"><span class="v" id="out">—</span><span class="un">dış</span></div>
   <div class="c"><span class="v" id="mot">—</span><span class="un">motor</span></div>
 </div>
+
+<div id="wg"></div>
 
 <div class="card" id="door"><svg viewBox="0 0 24 24"><path d="M5 21V5l9-2v18M14 5h5v16M11 12v1"/></svg><span id="doorT"></span></div>
 <div class="card" id="turn"><div id="sign"></div><div style="min-width:0"><div id="tD"></div><div id="tS"></div></div></div>
@@ -157,6 +163,7 @@ body.mapoff #mapOnB{display:inline-block}
 </div>
 
 <script src="common.js"></script>
+<script src="widgets.js"></script>
 <script>
 var ACC = [['sari','#E8C547'],['turkuaz','#5CC8B0'],['mavi','#4C9BFF'],['turuncu','#FF8A3D'],['kirmizi','#FF5A4A'],['mor','#B48CFF'],['beyaz','#E6E6ED']];
 function setAcc(k) { document.body.dataset.acc = k; store('modern.accent', k); paintSw(); }
@@ -194,7 +201,7 @@ $('kNight').onclick = function () { call('setNight', !document.body.classList.co
 var lastR = '';
 function sendRects() {
   var d = window.devicePixelRatio || 1, r = [];
-  [].forEach.call(document.querySelectorAll('.card'), function (el) {
+  [].forEach.call(document.querySelectorAll('.card,.wgi'), function (el) {
     var b = el.getBoundingClientRect();
     if (b.width > 0 && b.height > 0 && getComputedStyle(el).display !== 'none') r.push(Math.round(b.left * d), Math.round(b.top * d), Math.round(b.width * d), Math.round(b.height * d));
   });
@@ -288,8 +295,11 @@ car.on(function (s) {
   S($('kLoc'), 'display', mapOpen ? '' : 'none');
   $('kLoc').classList.toggle('on', call('mapFollowing') === false);
   if (++_n % 5 === 0) sendRects();
+  MW.update(s);
 });
 window.__sleep = function () {};
+MW.mount($('wg'), 'modern.widgets', ['aclock', 'weather']);
+MW.longPressFrom(document.body);
 </script>
 </body>
 </html>

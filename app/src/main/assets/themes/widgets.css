@@ -1,0 +1,133 @@
+/* MyDS widgets: one set for every theme. Colours, type and corners come from the page's own tokens
+   (tema.css: --card --chip --fg --mut --a --aFg --line --r --num; Modern: --key instead of --chip),
+   so each widget takes on the theme it sits in. Sizes are set by widgets.js from the row height. */
+#wg{position:absolute;display:flex;gap:calc(var(--u)*16);align-items:stretch;z-index:1}
+.wgi{position:relative;flex:none;height:100%;color:var(--fg);font-family:var(--font,inherit)}
+.wgc{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r,calc(var(--u)*26));overflow:hidden}
+.wgi svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.wgi .n,.wgn{font-family:var(--num,inherit);font-weight:var(--numW,300);font-style:var(--numStyle,normal);font-variant-numeric:tabular-nums}
+.wgh{position:absolute;left:calc(var(--u)*20);top:calc(var(--u)*16);font-size:calc(var(--u)*15);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+.wgb{border:0;background:var(--chip,var(--key));color:var(--fg);border-radius:calc(var(--u)*16);font:inherit;font-weight:700;font-size:calc(var(--u)*18);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8)}
+.wgb.on{background:var(--a);color:var(--aFg)}
+.wgb svg{width:calc(var(--u)*28);height:calc(var(--u)*28);stroke-width:2.2}
+.wgi:active .wgb:active{opacity:.7}
+
+/* ---- round player: art in a circle, the song's progress as an arc around it */
+.wrp{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.wrp::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 22%,var(--a),transparent 75%);opacity:.32}
+.wrp .ring{position:absolute;inset:4%;width:92%;height:92%}
+.wrp .trk{stroke:var(--fg);opacity:.18;stroke-width:1.4}
+.wrp .prg{stroke:var(--fg);stroke-width:1.6}
+.wrp .dot{fill:var(--fg);stroke:none}
+.wrp .disc{position:absolute;left:17%;top:15%;width:66%;height:66%;border-radius:50%;overflow:hidden;background:var(--chip,var(--key)) center/cover no-repeat;box-shadow:0 calc(var(--u)*10) calc(var(--u)*30) rgba(0,0,0,.45)}
+.wrp .disc .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.wrp .disc .ph svg{width:34%;height:34%;stroke-width:1.6}
+.wrp .scr{position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.72))}
+.wrp .tx{position:absolute;left:12%;right:12%;bottom:15%;text-align:center;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.wrp .tx b{display:block;font-size:calc(var(--u)*21);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrp .tx span{display:block;font-size:calc(var(--u)*17);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:calc(var(--u)*2)}
+.wrp .tx small{display:block;font-size:calc(var(--u)*14);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrp .tm{position:absolute;left:0;right:0;bottom:6.5%;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*12);font-size:calc(var(--u)*19)}
+.wrp .tm i{width:1px;height:calc(var(--u)*18);background:var(--fg);opacity:.5}
+.wrp .tm .d{color:var(--mut)}
+.wrp .tm button{width:calc(var(--u)*40);height:calc(var(--u)*40);border:0;background:none;color:var(--fg);display:grid;place-items:center;padding:0}
+.wrp .tm button svg{width:calc(var(--u)*22);height:calc(var(--u)*22);stroke-width:2.4}
+.wrp .pp{position:absolute;left:50%;top:44%;width:calc(var(--u)*64);height:calc(var(--u)*64);margin:calc(var(--u)*-32) 0 0 calc(var(--u)*-32);border-radius:50%;background:rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;opacity:0;transition:opacity .3s}
+.wrp.paused .pp{opacity:1}
+.wrp .pp svg{width:45%;height:45%;stroke-width:2.4;fill:#fff}
+
+/* ---- square player: art fills the tile, progress runs around its edge */
+.wsp{position:absolute;inset:0;border-radius:var(--r,calc(var(--u)*26));overflow:hidden;background:var(--chip,var(--key)) center/cover no-repeat;border:1px solid var(--line)}
+.wsp .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.wsp .ph svg{width:30%;height:30%;stroke-width:1.6}
+.wsp .scr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.8))}
+.wsp .edge{position:absolute;inset:0;width:100%;height:100%}
+.wsp .edge rect{stroke-width:5}
+.wsp .edge .trk{stroke:#fff;opacity:.15}.wsp .edge .prg{stroke:var(--a)}
+.wsp .tx{position:absolute;left:calc(var(--u)*22);right:calc(var(--u)*22);bottom:calc(var(--u)*86);color:#fff}
+.wsp .tx b{display:block;font-size:calc(var(--u)*24);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsp .tx span{display:block;font-size:calc(var(--u)*17);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsp .ct{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);bottom:calc(var(--u)*16);display:flex;gap:calc(var(--u)*10);align-items:center}
+.wsp .ct .wgb{flex:1;height:calc(var(--u)*58);background:rgba(255,255,255,.14);color:#fff}
+.wsp .ct .wgb.on{background:var(--a);color:var(--aFg)}
+.wsp .tm{position:absolute;right:calc(var(--u)*20);top:calc(var(--u)*16);font-size:calc(var(--u)*16);color:#fff;background:rgba(0,0,0,.4);padding:calc(var(--u)*4) calc(var(--u)*10);border-radius:calc(var(--u)*10)}
+
+/* ---- analog clock */
+.wac{position:absolute;inset:0;border-radius:50%;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.wac svg{position:absolute;inset:0;width:100%;height:100%}
+.wac .tk{stroke:var(--mut);stroke-width:.6}.wac .tk.b{stroke:var(--fg);stroke-width:1.6}
+.wac .nm{fill:var(--fg);stroke:none;font-size:13px;text-anchor:middle;dominant-baseline:central}
+.wac .hh,.wac .mh{stroke:var(--fg)}.wac .hh{stroke-width:4.5}.wac .mh{stroke-width:3}
+.wac .sh{stroke:var(--a);stroke-width:1.2}.wac .cd{fill:var(--a);stroke:none}
+.wac .dw{fill:var(--chip,var(--key));stroke:var(--line)}.wac .dt{fill:var(--fg);stroke:none;font-size:9px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.wac .br{fill:var(--mut);stroke:none;font-size:7px;letter-spacing:.2em;text-anchor:middle}
+
+/* ---- digital clock */
+.wdc .wt{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:calc(var(--u)*118);line-height:1;letter-spacing:-.03em}
+.wdc .ws{position:absolute;left:0;right:0;top:63%;text-align:center;font-size:calc(var(--u)*22);color:var(--mut);text-transform:var(--case,none)}
+.wdc .bar{position:absolute;left:18%;right:18%;bottom:12%;height:calc(var(--u)*5);border-radius:3px;background:var(--line);overflow:hidden}
+.wdc .bar i{display:block;height:100%;background:var(--a)}
+
+/* ---- weather */
+.wwx .ic{position:absolute;left:calc(var(--u)*20);top:calc(var(--u)*50);width:calc(var(--u)*110);height:calc(var(--u)*110);color:var(--a)}
+.wwx .ic svg{width:100%;height:100%;stroke-width:1.6}
+.wwx .wt{position:absolute;left:calc(var(--u)*150);top:calc(var(--u)*44);font-size:calc(var(--u)*90);line-height:1}
+.wwx .wt small{font-size:.4em;color:var(--mut);vertical-align:top;margin-left:calc(var(--u)*4)}
+.wwx .ds{position:absolute;left:calc(var(--u)*152);top:calc(var(--u)*140);font-size:calc(var(--u)*19);color:var(--mut);right:calc(var(--u)*16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wwx .pl{position:absolute;right:calc(var(--u)*20);top:calc(var(--u)*16);font-size:calc(var(--u)*17);font-weight:700;max-width:55%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wwx .dy{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);bottom:calc(var(--u)*16);display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*10)}
+.wwx .dy div{background:var(--chip,var(--key));border-radius:calc(var(--u)*14);padding:calc(var(--u)*8) calc(var(--u)*10);display:flex;align-items:center;gap:calc(var(--u)*8);font-size:calc(var(--u)*17)}
+.wwx .dy svg{width:calc(var(--u)*30);height:calc(var(--u)*30);color:var(--a);stroke-width:1.8;flex:none}
+.wwx .dy b{font-weight:700}.wwx .dy span{color:var(--mut);white-space:nowrap}
+
+/* ---- phone, Akıllı EQ, car, engine sound */
+.wph .ic,.weq .ic{position:absolute;left:calc(var(--u)*20);top:calc(var(--u)*54);width:calc(var(--u)*64);height:calc(var(--u)*64);border-radius:calc(var(--u)*18);background:var(--a);color:var(--aFg);display:grid;place-items:center}
+.wph .ic svg,.weq .ic svg{width:55%;height:55%;stroke-width:2.2}
+.wph .nm,.weq .nm{position:absolute;left:calc(var(--u)*100);right:calc(var(--u)*16);top:calc(var(--u)*54);font-size:calc(var(--u)*28);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wph .st,.weq .st{position:absolute;left:calc(var(--u)*100);right:calc(var(--u)*16);top:calc(var(--u)*92);font-size:calc(var(--u)*17);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wph .bt,.weq .bt{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);bottom:calc(var(--u)*16);display:grid;gap:calc(var(--u)*10)}
+.wph .bt{grid-template-columns:1fr 1fr}.wph .bt .wgb{height:calc(var(--u)*96)}
+.weq .bt{grid-template-columns:repeat(4,1fr)}.weq .bt .wgb{height:calc(var(--u)*66);font-size:calc(var(--u)*16)}
+.weq .tg{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);bottom:calc(var(--u)*94);height:calc(var(--u)*66)}
+.weq .lv{position:absolute;right:calc(var(--u)*20);top:calc(var(--u)*14);display:flex;gap:calc(var(--u)*4);align-items:flex-end;height:calc(var(--u)*28)}
+.weq .lv i{width:calc(var(--u)*6);border-radius:2px;background:var(--a);opacity:.85}
+.wcr .g{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);top:calc(var(--u)*48);bottom:calc(var(--u)*16);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*10)}
+.wcr .g div{background:var(--chip,var(--key));border-radius:calc(var(--u)*16);padding:calc(var(--u)*12) calc(var(--u)*16);display:flex;flex-direction:column;justify-content:center}
+.wcr .g span{font-size:calc(var(--u)*15);color:var(--mut);font-weight:600}
+.wcr .g b{font-size:calc(var(--u)*44);line-height:1.1}
+.wcr .g b small{font-size:calc(var(--u)*17);color:var(--mut);margin-left:calc(var(--u)*4);font-family:var(--font,inherit);font-style:normal;font-weight:500}
+.wmo .big{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);top:calc(var(--u)*50);height:calc(var(--u)*110);font-size:calc(var(--u)*24)}
+.wmo .big svg{width:calc(var(--u)*34);height:calc(var(--u)*34)}
+.wmo .wv{position:absolute;left:0;right:0;top:calc(var(--u)*172);text-align:center;font-size:calc(var(--u)*50)}
+.wmo .wv small{font-size:.4em;color:var(--mut)}
+.wmo .pm{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);bottom:calc(var(--u)*16);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*10)}
+.wmo .pm .wgb{height:calc(var(--u)*72);font-size:calc(var(--u)*40);font-weight:400}
+
+/* ---- edit mode */
+#wg.edit .wgi>*:not(.wge){pointer-events:none}
+#wg.edit .wgi{animation:wgw 1.6s ease-in-out infinite}
+@keyframes wgw{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(.4deg)}}
+.wge{display:none;position:absolute;left:0;right:0;bottom:calc(var(--u)*-6);justify-content:center;gap:calc(var(--u)*8);z-index:3}
+#wg.edit .wge{display:flex}
+.wge button{width:calc(var(--u)*60);height:calc(var(--u)*60);border-radius:50%;border:2px solid var(--bgc,#000);background:var(--fg);color:var(--card);font-size:calc(var(--u)*26);font-weight:800;display:grid;place-items:center;padding:0}
+.wge button.x{background:#E5483B;color:#fff}
+.wgadd{flex:none;height:100%;border:2px dashed var(--line);border-radius:var(--r,calc(var(--u)*26));display:none;align-items:center;justify-content:center;flex-direction:column;gap:calc(var(--u)*8);color:var(--mut);font-size:calc(var(--u)*20);font-weight:700;background:transparent}
+#wg.edit .wgadd{display:flex}
+.wgadd b{font-size:calc(var(--u)*56);font-weight:300;line-height:1}
+.wgdone{position:absolute;right:0;top:calc(var(--u)*-2);transform:translateY(-100%);display:none;height:calc(var(--u)*0)}
+#wgbar{position:fixed;left:50%;top:calc(var(--u)*124);transform:translateX(-50%);display:none;gap:calc(var(--u)*10);z-index:6;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*20);padding:calc(var(--u)*8);box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(0,0,0,.4)}
+#wgbar.on{display:flex}
+#wgbar .wgb{height:calc(var(--u)*60);padding:0 calc(var(--u)*24)}
+#wgpk{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:7}
+#wgpk.on{display:flex}
+#wgpk .box{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*26);padding:calc(var(--u)*22);width:calc(var(--u)*1000);max-width:94vw;max-height:88vh;overflow:auto}
+#wgpk h2{font-size:calc(var(--u)*26);margin:0 0 calc(var(--u)*14);color:var(--fg)}
+#wgpk .ls{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*12)}
+#wgpk .ls button{min-height:calc(var(--u)*110);flex-direction:column;align-items:flex-start;justify-content:center;padding:0 calc(var(--u)*20);text-align:left;gap:calc(var(--u)*4)}
+#wgpk .ls button small{font-weight:400;color:var(--mut);font-size:calc(var(--u)*15)}
+#wgpk .ls button[disabled]{opacity:.35}
+#wgpk .ls button svg{width:calc(var(--u)*30);height:calc(var(--u)*30);color:var(--a)}
+#wgpk .ft{display:flex;justify-content:flex-end;margin-top:calc(var(--u)*14)}
+#wgpk .ft .wgb{height:calc(var(--u)*60);padding:0 calc(var(--u)*30)}
+@media (prefers-reduced-motion:reduce){#wg.edit .wgi{animation:none}}
+body.rm #wg.edit .wgi{animation:none}
