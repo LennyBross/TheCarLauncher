@@ -118,6 +118,7 @@ final class MotorLoops {
             float[] mix = new float[BLOCK];
             short[] out = new short[BLOCK];
             float rpm = idle, thr = 0, vol = 0, testRpm = idle;
+            float lowSt = 0;
             long lastState = 0, seen = 0;
             float dt = BLOCK / (float) SR;
             JSONObject c = cfg();
@@ -156,8 +157,13 @@ final class MotorLoops {
                     vol += (wantVol - vol) * 0.1f;
                 }
                 mixer.render(rpm, thr, (float) c.optDouble("pops", 0.6), mix);
+                // bass: one-pole low-pass at ~160 Hz picks out the low end; "bass" 0.3–1.4 scales it
+                // (1 = as recorded). Default 0.6: the recordings are bass-heavy in a car with a subwoofer.
+                float bassK = (float) c.optDouble("bass", 0.6) - 1f;
+                float lpA = (float) (1 - Math.exp(-2 * Math.PI * 160 / SR));
                 for (int n = 0; n < BLOCK; n++) {
-                    float s = mix[n] * vol;
+                    lowSt += lpA * (mix[n] - lowSt);
+                    float s = (mix[n] + bassK * lowSt) * vol;
                     out[n] = (short) (s > 32767 ? 32767 : s < -32768 ? -32768 : s);
                 }
                 at.write(out, 0, BLOCK);   // blocks until there is room: paces the loop

@@ -41,6 +41,8 @@ input[type=range]{width:100%;accent-color:var(--a);height:4vh}
 .btn{height:6vh;padding:0 3vh;border-radius:3vh;border:none;background:var(--chip);color:var(--fg);font-family:inherit;font-size:2vh;box-shadow:inset 0 0 0 1px var(--line)}
 .warn{font-size:1.9vh;color:#E0A030}
 </style>
+<link rel="stylesheet" href="tema.css">
+<style>body{--on:var(--aFg);font-family:var(--font)}</style>
 </head>
 <body>
 <div class="w">
@@ -63,7 +65,8 @@ input[type=range]{width:100%;accent-color:var(--a);height:4vh}
 </div>
 <script src="common.js"></script>
 <script>
-$('back').onclick = function () { call('open', 'themehome'); };
+$('back').onclick = function () { call('open', 'eq'); };
+(function () { var t = +(call('theme') || 14); document.body.classList.add('th' + t); })();
 $('factory').onclick = function () { call('open', 'eqFactory'); };
 var H = null, LBL = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
 function load() { try { H = JSON.parse(call('hifi') || 'null'); } catch (e) { H = null; } }
