@@ -16,7 +16,8 @@ html,body{height:100%;overflow:hidden}
 body{--c:#8C9BFF;--c2:#2B2F6B;--bgc:#141416;background:var(--bgc)!important;color:var(--c)!important;font-family:var(--font);}
 body .n{font-family:var(--num);font-weight:300}
 #glow{position:fixed;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 60%,var(--c2),transparent 70%);opacity:.55;transition:background 1.2s}
-#cover{position:fixed;inset:-10%;background:center/cover no-repeat;filter:blur(calc(var(--u)*40)) brightness(.45) saturate(1.2);opacity:0;transition:opacity 1s}
+/* soft cover: the art is shrunk to 12 px once and stretched (no live blur filter: it stalls this unit's GPU) */
+#cover{position:fixed;inset:-10%;background:center/cover no-repeat;filter:brightness(.45) saturate(1.2);opacity:0;transition:opacity 1s}
 body.m3 #cover{opacity:1}
 .xv{position:fixed;inset:0;display:none}
 body.m0 #v0,body.m1 #v1,body.m2 #v2,body.m3 #v3{display:block}
@@ -204,10 +205,10 @@ var artId;
 function onArt(s) {
   if (s.artId === artId) return; artId = s.artId;
   var url = s.artId ? call('mediaArt') : '';
-  $('cover').style.backgroundImage = url ? 'url(' + url + ')' : '';
+  $('cover').style.backgroundImage = '';
   if (!url) { var a = getComputedStyle(document.body).getPropertyValue('--a').trim() || '#8C9BFF'; document.body.style.setProperty('--c', a); document.body.style.setProperty('--c2', '#24262C'); $('srcT').textContent = 'Renk: temanın vurgu rengi (kapak yok)'; return; }
   var im = new Image();
-  im.onload = function () { try { var p = pick(im), r = readable(p.c); apply(r.c, r.deep, p.why + r.why); } catch (e) { } };
+  im.onload = function () { try { var k = document.createElement('canvas'); k.width = k.height = 12; k.getContext('2d').drawImage(im, 0, 0, 12, 12); $('cover').style.backgroundImage = 'url(' + k.toDataURL() + ')'; } catch (e) { } try { var p = pick(im), r = readable(p.c); apply(r.c, r.deep, p.why + r.why); } catch (e) { } };
   im.src = url;
 }
 function fill(f, v) { [].forEach.call(document.querySelectorAll('[data-f=' + f + ']'), function (e) { if (e.innerHTML !== v) e.innerHTML = v; }); }

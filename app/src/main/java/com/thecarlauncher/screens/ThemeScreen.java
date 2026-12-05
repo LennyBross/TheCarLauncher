@@ -888,7 +888,7 @@ public class ThemeScreen extends Screen {
                         case "appconnect": act.openProjection(); break;
                         case "apps": act.show(LauncherActivity.APPS, true); break;
                         case "vehicle": load("arac.html"); break;
-                        case "vehicle3d": load("car3d.html"); break;
+                        case "vehicle3d": load("arac.html"); break;   // no 3D page any more
                         case "vehicleNative": act.show(LauncherActivity.VEHICLE, true); break;
                         case "themehome": load(page()); break;
                         // the Sürüş pages are replaced by the minimal screen (one tap, deep dimming)

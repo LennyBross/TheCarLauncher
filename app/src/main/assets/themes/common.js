@@ -207,7 +207,7 @@ function carPhoto(holder, o) {
   var OWN = ownAngles();
   // with the owner's photos: front ¾ for the front half, rear ¾ for the back, side for 90° / 270°
   function ownFor(k) { if (k === 'top') return ''; if (OWN.yan) return OWN.yan; if (!OWN.on) return ''; return (k > 90 && k < 270) ? (OWN.arka || OWN.on) : OWN.on; }
-  function src(k) { return ownFor(k) || '3d/foto/' + (REAL[k] ? REAL[k] : 'c' + col + '_' + k) + '.webp'; }
+  function src(k) { return ownFor(k) || '3d/foto/real_front.webp'; }   // one stock DS4 photo until the owner's own is added
   // warm the cache with the neighbours so a swipe never waits
   function warm(k) { if (k === 'top' || o.realOnly) { if (o.realOnly) [45, 135].forEach(function (d) { var im = new Image(); im.src = src(d); }); return; } [45, -45].forEach(function (d) { var im = new Image(); im.src = src((k + d + 360) % 360); }); }
   api.show = function (az, instant) {

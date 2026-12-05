@@ -109,7 +109,7 @@ button{background:none;border:none;padding:0;color:inherit}
 .bt span{font-size:17px;font-style:italic;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#F1EDE5;white-space:nowrap;max-width:100%;padding:0 10px;box-sizing:border-box}
 .bt.hi,.bt:active{box-shadow:inset 0 0 0 1px rgba(240,222,186,.55),inset 0 2px 0 rgba(255,236,200,.85),0 -2px 18px rgba(240,215,170,.25),0 10px 24px rgba(0,0,0,.55);
   background:linear-gradient(180deg,rgba(54,52,48,.95),rgba(14,14,16,.95))}
-.bt.hi::before,.bt:active::before{content:'';position:absolute;left:12%;right:12%;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff3dc,transparent);filter:blur(.5px)}
+.bt.hi::before,.bt:active::before{content:'';position:absolute;left:12%;right:12%;top:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff3dc,transparent)}
 #load{left:calc(540px + var(--dx));top:304px;width:200px;text-align:center;font-size:14px;color:#77736c;letter-spacing:2px}
 
 /* ---- lighting: Gündüz (light), Gece (default), Karanlık yol (dimmed for unlit roads) ---- */
@@ -183,11 +183,10 @@ button{background:none;border:none;padding:0;color:inherit}
 .row span.lbl{display:block;font-size:15px;font-style:italic;color:#CFCAC1;margin-top:5px;letter-spacing:.5px}
 .row b.sw{animation:swap .45s ease}
 @keyframes swap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-/* bottom keys: 10 % lower, 15 % shorter, glass */
+/* bottom keys: 10 % lower, 15 % shorter (no backdrop blur: it stalls this unit's GPU) */
 #btns{left:calc(206px + var(--dx));top:578px;width:969px;height:106px;gap:12px}
 #arc{stroke:var(--acc)}
 .bt{height:106px;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 55%,rgba(255,255,255,.06));
-  -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px rgba(0,0,0,.5);transition:transform .14s cubic-bezier(.3,.7,.4,1.4)}
 .bt:active{transform:skewX(-14deg) scale(.95)}
 .bt::after{content:'';position:absolute;left:6%;right:6%;top:4px;height:34%;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent);pointer-events:none}
@@ -654,7 +653,7 @@ function stationLogo(ps) {
   } catch (e) {}
 }
 
-// ---- The car: real 3D (three.js) with a photo-spin fallback --------------------------------------
+// ---- The car: the owner's photo (USB / phone), else the stock DS4 photo --------------------------------------
 var VIEWS = [[45, 16], [90, 10], [135, 16]], view = 0, REST = VIEWS[0];
 var spinFrames = null, spinAz = 45, mode = '';
 function webglOK() {
@@ -703,118 +702,8 @@ function animSprite(to) { showSprite(to); }
 var doIntro = (Date.now() - (+(store('stock.intro') || 0))) > 600000;
 if (doIntro) store('stock.intro', String(Date.now()));
 
-window.addEventListener('error', function () { if (!api || !api.shown) fallback('err'); });
-(function () {
-  var oe = console.error;
-  console.error = function () { var m = Array.prototype.join.call(arguments, ' '); if (/shader|WebGL|GL_/i.test(m)) fallback('shader'); if (oe) oe.apply(console, arguments); };
-})();
-function loadScripts(list, done) {
-  if (!list.length) return done();
-  var s = document.createElement('script'); s.src = list[0];
-  s.onload = function () { loadScripts(list.slice(1), done); }; s.onerror = function () { fallback('nofile'); };
-  document.body.appendChild(s);
-}
-// Live 3D by default (lighter model: no interior, black glass); photos when chosen on the vehicle page.
-if (!use3D() || !webglOK() || /sprite/.test(location.hash)) fallback('photo');
-else loadScripts(['3d/three.min.js', '3d/GLTFLoader.js', '3d/RoomEnvironment.js', '3d/ds4model.js'], function () { try { init3D(); } catch (e) { fallback('init'); } });
-if (mode !== 'sprite') setTimeout(function () { if (!api || !api.shown) fallback('timeout'); }, 15000);
-
-function init3D() {
-  if (mode === 'sprite') return;
-  var canvas = $('c'), W = 506, H = 297;
-  var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: /render/.test(location.hash) });
-  if (renderer.capabilities.precision !== 'highp') throw new Error('lowp');
-  renderer.setPixelRatio(sharpRatio());
-  renderer.setSize(W, H, false);
-  renderer.physicallyCorrectLights = true;
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setClearColor(0x000000, 0);
-  var scene = new THREE.Scene();
-  var pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
-  var camera = new THREE.PerspectiveCamera(28, W / H, 0.05, 100);
-  var TARGET = new THREE.Vector3(0, 0.55, 0), DIST = 8.7;
-  var key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 7, 4); key.castShadow = true;
-  var SM = (navigator.hardwareConcurrency || 0) >= 6 ? 2048 : 1024; key.shadow.mapSize.set(SM, SM); key.shadow.bias = -0.0005;
-  key.shadow.camera.left = -3.5; key.shadow.camera.right = 3.5; key.shadow.camera.top = 3.5; key.shadow.camera.bottom = -3.5;
-  scene.add(key);
-  scene.add(new THREE.HemisphereLight(0xfff4e2, 0x101010, 0.5));
-  var rim = new THREE.DirectionalLight(0xffe8c8, 0.9); rim.position.set(-5, 3, -4); scene.add(rim);
-  var ground = new THREE.Mesh(new THREE.CircleGeometry(5, 64), new THREE.ShadowMaterial({ opacity: 0.6 }));
-  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-
-  var az = (doIntro ? REST[0] - 360 : REST[0]), el = doIntro ? 30 : REST[1], tw = null, shown = false;
-  function place() {
-    var a = az * Math.PI / 180, e = el * Math.PI / 180;
-    camera.position.set(Math.cos(a) * Math.cos(e) * DIST, Math.sin(e) * DIST, Math.sin(a) * Math.cos(e) * DIST).add(TARGET);
-    camera.lookAt(TARGET);
-  }
-  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function fly(toAz, toEl, ms, exact) {
-    var d = toAz - az; if (!exact) { while (d > 180) d -= 360; while (d < -180) d += 360; }
-    tw = { t0: performance.now(), ms: ms, az: az, dAz: d, el: el, dEl: toEl - el };
-  }
-  api = {
-    get shown() { return shown; },
-    turn: function (dAz, dEl) { tw = null; az += dAz; el = Math.max(3, Math.min(45, el + dEl)); },
-    fly: function (a, e, ms) { fly(a, e, ms); },
-    stop: function () { tw = null; }
-  };
-  function b64ToBuf(s) { var bin = atob(s), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
-  var COLORS = [0xf2f1ee, 0x95836a, 0x0c0c0e, 0x5a5e63, 0x8c1018, 0x1f3460];
-  new THREE.GLTFLoader().parse(b64ToBuf(window.DS4_GLB), '', function (gltf) {
-    var model = gltf.scene, col = COLORS[parseInt(store('myds.color') || '0', 10) || 0] || COLORS[0];
-    model.traverse(function (o) {
-      if (!o.isMesh) return;
-      o.castShadow = true; o.receiveShadow = false;   // the car only throws its shadow on the ground (no speckles on the paint)
-      var ms = Array.isArray(o.material) ? o.material : [o.material];
-      ms.forEach(function (m, k) {
-        if (m.name === 'body') {
-          var pm = new THREE.MeshPhysicalMaterial({ color: col, metalness: 0.25, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide });
-          pm.name = 'body';
-          if (Array.isArray(o.material)) o.material[k] = pm; else o.material = pm;
-        }
-        if (m.name === 'window_black') { m.envMapIntensity = 0.3; m.roughness = 0.16; }   // tinted-black glass: nothing of the cabin shows
-        if (m.transparent) { m.depthWrite = false; o.castShadow = false; o.renderOrder = 2; } else if (m.name !== 'body') m.side = THREE.DoubleSide;
-      });
-    });
-    scene.add(model);
-    shown = true; $('load').style.display = 'none';
-    if (doIntro) fly(REST[0], REST[1], 4600, true);   // slower first turn
-  }, function () { fallback('load'); });
-
-  var stopped = false, slowSince = 0, lastT = 0, sleeping = false;
-  window.__stop3d = function () { stopped = true; };
-  // MYDS behind another app (Android Auto, Spotify…): stop drawing, free the GPU; resume on return.
-  window.__sleep = function (on) {
-    if (on === sleeping) return;
-    sleeping = on;
-    if (!on && !stopped) { lastT = 0; slowSince = 0; requestAnimationFrame(loop); }
-  };
-  window.__pose = function (a, e) { tw = null; az = a; el = e; place(); renderer.render(scene, camera); };
-  place();
-  var lastSig = '', renders = 0;
-  function loop(now) {
-    if (stopped || sleeping) return;
-    if (shown && lastT) {
-      var fps = 1000 / Math.max(1, now - lastT);
-      if (fps < 8) { if (!slowSince) slowSince = now; else if (now - slowSince > 4000) { fallback('fps'); return; } } else slowSince = 0;
-    }
-    lastT = now;
-    if (tw && shown) {
-      var t = Math.min(1, (now - tw.t0) / tw.ms), k = ease(t);
-      az = tw.az + tw.dAz * k; el = tw.el + tw.dEl * k;
-      if (t >= 1) tw = null;
-    } else if (tw && !shown) tw.t0 = now;
-    // draw only when the view moved: a still car costs no GPU time
-    var sig = az.toFixed(3) + ',' + el.toFixed(3) + (shown ? 1 : 0);
-    if (sig !== lastSig || !shown || renders < 3) { place(); renderer.render(scene, camera); lastSig = sig; renders++; }
-    requestAnimationFrame(loop);
-  }
-  loop(performance.now());
-}
+// photo only (no 3D model): the owner's own photo, else the stock DS4 photo
+fallback('photo');
 try { $('pl').style.cursor = 'pointer'; $('pl').addEventListener('click', function () { call('open', 'obd'); }); } catch (e) {}
 
 </script>
