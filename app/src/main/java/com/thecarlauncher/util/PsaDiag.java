@@ -58,6 +58,11 @@ public final class PsaDiag {
         TR.put("ACCELERATOR_PEDAL_POSITION", "Gaz pedalı");
     }
 
+    private static volatile long busyUntil;
+
+    /** True while a probe holds the adapter (the normal OBD rounds pause): SENTINEL must not "repair" that. */
+    public static boolean busy() { return System.currentTimeMillis() < busyUntil; }
+
     private static volatile String last = "";
     private static volatile JSONObject lastJson = new JSONObject();
 
@@ -65,10 +70,18 @@ public final class PsaDiag {
     public static JSONObject lastJson() { return lastJson; }
 
     /** The whole probe: a few seconds to about a minute when nothing answers. Call off the main thread. */
-    public static synchronized String probe(Context c) {
+    private static final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean();
+
+    public static String probe(Context c) {
+        if (!running.compareAndSet(false, true)) return "PSA testi zaten sürüyor, bitince sonucu gönderecek. Bir kez basman yeterli.";
+        try { return probe0(c); } finally { running.set(false); }
+    }
+
+    private static String probe0(Context c) {
         StringBuilder sb = new StringBuilder("MyDS · PSA okuma testi (yalnız okuma)\n");
         sb.append("Kaynak: PSA-RE (prototux/PSA-RE), Apache 2.0\n");
         JSONObject res = new JSONObject();
+        busyUntil = System.currentTimeMillis() + 5 * 60000;
         try {
             if (com.catarapatara.Obd.raw("ATI") == null) return done(sb.append("\nOBD adaptörü bağlı değil: kontak açıkken, OBD bağlıyken tekrar dene.\n"), res);
             JSONObject cat = catalog(c);
@@ -83,6 +96,7 @@ public final class PsaDiag {
             sb.append("\nHATA: ").append(t).append('\n');
         } finally {
             try { com.catarapatara.Obd.raw(com.catarapatara.Obd.restoreCmds()); } catch (Throwable ignored) { }
+            busyUntil = System.currentTimeMillis() + 5000;   // a few seconds for the normal rounds to come back
         }
         return done(sb, res);
     }

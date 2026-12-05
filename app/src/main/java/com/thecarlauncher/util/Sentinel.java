@@ -121,6 +121,7 @@ public final class Sentinel {
         boolean net = ni != null && ni.isConnected();
         String netName = ni == null ? "" : ni.getTypeName();
 
+        if (PsaDiag.busy()) obdOk = wasObdOk != null && wasObdOk;   // the PSA test holds the adapter: not an outage
         if (wasObdOk == null || wasObdOk != obdOk) {
             EventLog.add("OBD", obdOk ? "up" : "down", (obdOk ? "veri geliyor" : "veri yok") + (ob != null && !ob.status().isEmpty() ? " · " + ob.status() : ""));
             if (obdOk) obdOkSince = now; else obdLostAt = now;
@@ -135,7 +136,7 @@ public final class Sentinel {
         // (not when the car was switched off: then the adapter is left to sleep on purpose)
         String ost = ob == null ? "" : ob.status().toLowerCase(Locale.ROOT);
         boolean carOff = ost.contains("araç kapa") || ost.contains("kontak") || ost.contains("uyku");
-        if (obdWanted && !obdOk && !carOff && obdLostAt > 0 && obdOkSince > 0 && now - obdLostAt > 8000 && now - obdLostAt < 10 * 60000 && bt) {
+        if (obdWanted && !obdOk && !carOff && !PsaDiag.busy() && obdLostAt > 0 && obdOkSince > 0 && now - obdLostAt > 8000 && now - obdLostAt < 10 * 60000 && bt) {
             Issue i = issue("obd-stall", "OBD", "OBD verisi durdu",
                     "Adaptör çalışıyordu, sonra veri kesildi." + chain(obdLostAt),
                     "Bluetooth açık; OBD seçili; son veri " + (now - obdLostAt) / 1000 + " sn önce");
