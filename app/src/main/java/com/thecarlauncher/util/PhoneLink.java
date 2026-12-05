@@ -270,6 +270,12 @@ public final class PhoneLink {
                         trusted = true;
                         cur = s;
                         s.write(new JSONObject().put("t", "hello").put("ok", true).put("unit", "MYDS").toString());
+                        // the owner's car picture (side view from the USB stick) for the phone's vehicle card
+                        try {
+                            String d = OwnCarPhoto.angleData(app, "yan");
+                            if (d.isEmpty()) d = OwnCarPhoto.angleData(app, "on");
+                            if (!d.isEmpty()) s.write(new JSONObject().put("t", "car").put("png", d.substring(d.indexOf(',') + 1)).toString());
+                        } catch (Throwable ignored) { }
                     } else {
                         s.write("{\"t\":\"hello\",\"ok\":false}");
                         break;

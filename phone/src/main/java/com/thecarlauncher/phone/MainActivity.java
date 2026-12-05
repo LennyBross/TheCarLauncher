@@ -148,6 +148,15 @@ public class MainActivity extends Activity implements LinkService.Listener {
 
     private void ui(Runnable r) { runOnUiThread(r); }
 
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 71 && res == RESULT_OK && data != null && data.getData() != null) {
+            final android.net.Uri u = data.getData();
+            new Thread(new Runnable() { public void run() { CarPhoto.fromPick(MainActivity.this, u); } }).start();
+        }
+    }
+
     /** What the pages call. Commands go to the unit; a few things are local to the phone. */
     public class Bridge {
         @JavascriptInterface public int theme() { return LinkService.last.optInt("theme", 13); }
@@ -202,6 +211,13 @@ public class MainActivity extends Activity implements LinkService.Listener {
         @JavascriptInterface public String updateState() { return Updater.state; }
 
         /** The last freeze report from MyDS ("" when none). */
+        @JavascriptInterface public String carPhoto() { return CarPhoto.data(MainActivity.this); }
+        @JavascriptInterface public void pickCar() {
+            ui(new Runnable() { public void run() {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+                try { startActivityForResult(Intent.createChooser(i, "Araç fotoğrafı"), 71); } catch (Exception ignored) { }
+            } });
+        }
         @JavascriptInterface public String diag() { return LinkService.prefs(MainActivity.this).getString("diag", ""); }
 
         @JavascriptInterface public String trip() {

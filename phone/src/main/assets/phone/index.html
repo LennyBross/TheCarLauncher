@@ -13,13 +13,12 @@
 @font-face{font-family:'Share Tech Mono';src:url(../themes/fonts/ShareTechMono.ttf)}
 
 /* ============ the phone wears the car's theme: one skin per MYDS theme ============ */
-/* Sade (13, default): black, paper, one gold line, thin type */
-:root{--bg:#000;--bg2:#0b0b0b;--card:#0d0d0d;--card2:#161616;--line:#242424;--fg:#F5F5F2;--mut:#8C8C88;--a:#E8C547;--aFg:#000;--a2:rgba(232,197,71,.16);
-  --font:'Inter',sans-serif;--num:'Inter',sans-serif;--numW:200;--r:22px;--rk:16px;--glow:none;--track:#1f1f1f;--case:none;--ls:0}
-body.day{--bg:#F6F5F1;--bg2:#ECEAE3;--card:#fff;--card2:#F1F0EB;--line:#DEDCD5;--fg:#111110;--mut:#6E6D68;--a:#B8860B;--aFg:#fff;--track:#E7E5DE}
-/* Pano (12): graphite tiles, saffron */
-body.t12{--bg:#1C1D20;--bg2:#2a2b30;--card:#2A2B2F;--card2:#323338;--line:#3B3D42;--fg:#F3F4F6;--mut:#9DA2AB;--a:#E9B530;--aFg:#1C1D20;--a2:rgba(233,181,48,.18);--numW:600;--r:26px;--track:#3B3D42}
-body.t12.day{--bg:#ECEEF2;--bg2:#fff;--card:#fff;--card2:#F3F4F7;--line:#E1E3E8;--fg:#16171A;--mut:#5D626B;--a:#C99410;--track:#E1E3E8}
+/* Modern (14, default): graphite, light keys, the car screen's grained colour field */
+:root{--bg:#0B0D12;--bg2:#1B1E25;--card:#1E2126;--card2:#272A30;--line:rgba(255,255,255,.08);--fg:#F4F4F2;--mut:#A3A7B0;--a:#E6E6ED;--aFg:#111214;--a2:rgba(230,230,237,.14);
+  --font:'Inter',sans-serif;--num:'Inter',sans-serif;--numW:300;--r:22px;--rk:16px;--glow:none;--track:rgba(255,255,255,.08);--case:none;--ls:0}
+body.day{--bg:#ECEBE7;--bg2:#DCE2EA;--card:#fff;--card2:#F1F0EC;--line:rgba(0,0,0,.08);--fg:#111214;--mut:#5E626A;--a:#2A2B31;--aFg:#E6E6ED;--track:#E3E2DD}
+body.t14{background:linear-gradient(180deg,rgba(43,62,99,.35),transparent 30%,transparent 55%,rgba(230,230,237,.07) 62%,transparent 80%) fixed,radial-gradient(130% 55% at 50% -8%,var(--bg2),var(--bg) 72%) fixed,var(--bg)}
+body.t14.day{background:linear-gradient(180deg,rgba(159,180,211,.45),transparent 30%,transparent 55%,rgba(42,43,49,.06) 62%,transparent 80%) fixed,var(--bg)}
 /* Stock (8): DS saloon — warm black, champagne, Montserrat capitals, slanted keys */
 body.t8{--bg:#0B0907;--bg2:#2a1f14;--card:rgba(255,240,220,.045);--card2:rgba(255,240,220,.08);--line:rgba(232,213,176,.16);--fg:#EEEAE2;--mut:#A8A39A;--a:#E8D5B0;--aFg:#1a140e;--a2:rgba(232,213,176,.14);
   --font:'Montserrat',sans-serif;--num:'Montserrat',sans-serif;--numW:300;--r:6px;--rk:4px;--case:uppercase;--ls:.14em;--track:rgba(232,213,176,.12)}
@@ -27,9 +26,6 @@ body.t8.day{--bg:#F3EEE6;--bg2:#E7DDCD;--card:#fff;--card2:#F7F2EA;--line:#DCCFB
 /* Literatür (11): for driving — pure contrast, big bold, amber, no effects */
 body.t11{--bg:#000;--bg2:#000;--card:#141414;--card2:#1F1F1F;--line:#3A3A3A;--fg:#FFF;--mut:#BDBDBD;--a:#FFB000;--aFg:#000;--a2:rgba(255,176,0,.16);--numW:800;--r:14px;--rk:12px;--track:#2A2A2A}
 body.t11.day{--bg:#ECECEC;--bg2:#ECECEC;--card:#FFF;--card2:#F0F0F0;--line:#C9C9C9;--fg:#000;--mut:#3F3F3F;--a:#8A5A00;--aFg:#fff;--track:#DDD}
-/* DS Live (9): ember glass — amber to red, Space Grotesk, glow */
-body.t9{--bg:#050403;--bg2:#3a1a05;--card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.07);--line:rgba(255,255,255,.09);--fg:#fff;--mut:rgba(255,255,255,.55);--a:#FFB341;--aFg:#1a0d03;--a2:rgba(255,179,65,.22);
-  --font:'Space Grotesk','Inter',sans-serif;--num:'Space Grotesk',sans-serif;--numW:300;--glow:0 0 24px rgba(255,140,40,.55);--track:rgba(255,255,255,.08)}
 /* DS4+ (7): monochrome glass, white accent */
 body.t7{--bg:#050505;--bg2:#1a1e26;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.08);--line:rgba(255,255,255,.12);--fg:#F5F5F5;--mut:rgba(255,255,255,.52);--a:#FFFFFF;--aFg:#000;--a2:rgba(255,255,255,.12);
   --font:'Space Grotesk','Inter',sans-serif;--num:'Space Grotesk',sans-serif;--numW:300;--glow:0 0 22px rgba(255,255,255,.25);--track:rgba(255,255,255,.10)}
@@ -47,7 +43,6 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:600}
 .num{font-family:var(--num);font-weight:var(--numW);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 body.t4 .num{text-shadow:var(--glow)}
-body.t9 .hot,body.t7 .hot{text-shadow:var(--glow)}
 
 header{display:flex;align-items:center;gap:10px;margin:2px 2px 14px}
 .logo{height:20px}
@@ -63,11 +58,8 @@ header .sp{flex:1}
 .page.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
-body.t9 .card,body.t7 .card,body.t8 .card{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 body.t8 .card{border-left:2px solid var(--a)}
-body.t12 .card{box-shadow:0 10px 30px rgba(0,0,0,.25)}
 body.t4 .card{box-shadow:inset 0 0 30px rgba(86,242,255,.05)}
-body.t13 .card{background:transparent;border-color:var(--line)}
 
 /* ---- hero: speed in the middle, revs around it ---- */
 #hero{padding:18px 16px 16px;text-align:center}
@@ -75,19 +67,14 @@ body.t13 .card{background:transparent;border-color:var(--line)}
 #gauge svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(135deg)}
 .trk{fill:none;stroke:var(--track);stroke-width:10;stroke-linecap:round}
 .val{fill:none;stroke:var(--a);stroke-width:10;stroke-linecap:round;transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)}
-body.t9 .val{stroke:url(#ember);filter:drop-shadow(0 0 6px rgba(255,120,30,.8))}
 body.t7 .val{filter:drop-shadow(0 0 6px rgba(255,255,255,.6))}
 body.t8 .trk,body.t8 .val{stroke-width:3}
-body.t13 .trk,body.t13 .val{stroke-width:2}
 body.t11 .trk,body.t11 .val{stroke-width:16;stroke-linecap:butt}
-body.t12 .trk,body.t12 .val{stroke-width:14}
 body.t4 .trk,body.t4 .val{stroke-width:12;stroke-dasharray:3 3;stroke-linecap:butt}
 body.t4 .val{filter:drop-shadow(0 0 4px var(--a))}
 #tk{opacity:.55}
-body.t11 #tk,body.t12 #tk{display:none}
 #gauge .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #spd{font-size:min(27vw,112px);line-height:.9}
-body.t13 #spd{font-weight:150}
 body.t11 #spd{font-weight:800;letter-spacing:-.05em}
 .unit{font-size:12px;color:var(--mut);letter-spacing:.24em;margin-top:6px}
 #rpm{margin-top:10px;font-size:15px;color:var(--a);font-weight:600;letter-spacing:.06em;min-height:18px}
@@ -104,11 +91,9 @@ body.t8 .st > *{transform:skewX(10deg)}
 body.t4 .fuelbar{height:10px;border-radius:0;background:repeating-linear-gradient(90deg,var(--track) 0 6px,transparent 6px 9px)}
 .fuelbar i{display:block;height:100%;width:0;background:var(--a);border-radius:inherit;transition:width .6s}
 body.t4 .fuelbar i{background:repeating-linear-gradient(90deg,var(--a) 0 6px,transparent 6px 9px);box-shadow:var(--glow)}
-body.t9 .fuelbar i{background:linear-gradient(90deg,#FF4A3D,#FFB341)}
 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kv{background:var(--card);border:1px solid var(--line);border-radius:var(--rk);padding:14px}
-body.t13 .kv{background:transparent}
 .kv b{display:block;font-size:28px}
 .kv .lbl{display:block;margin-top:3px}
 .kv.svc{grid-column:1/-1;display:flex;align-items:center;gap:14px}
@@ -129,6 +114,16 @@ body.day #carImg{filter:drop-shadow(0 14px 18px rgba(0,0,0,.18))}
 #veh #rpm{margin:0;text-align:right;font-size:22px;color:var(--fg)}
 #veh #rpm small{display:block;font-size:10px;letter-spacing:.14em;color:var(--mut);font-weight:600}
 #hero{display:none}
+#tachC{padding:10px 8px 14px}
+.tach{position:relative;width:100%;max-width:420px;aspect-ratio:300/300;margin:0 auto}
+.tach svg{position:absolute;inset:0;width:100%;height:90%;overflow:visible}
+.tach .tc{position:absolute;left:0;right:0;top:56%;text-align:center}
+.tach .tc b{display:block;font-size:44px;line-height:1}
+.tach .tc span{font-size:11px;letter-spacing:.2em;color:var(--mut)}
+.tach .tg{display:flex;justify-content:center;gap:7px;margin-top:4px;font-weight:700;font-size:14px;color:var(--mut)}
+.tach .tg i{font-style:normal}.tach .tg i.on{color:var(--a)}
+.tach .trpm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;color:var(--mut)}
+.tach .trpm b{font-size:24px;color:var(--fg);margin-right:4px}
 /* status cards with coloured icon chips */
 .kv{display:flex;flex-direction:column;gap:10px}
 .kv .chipi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
@@ -140,7 +135,6 @@ body.day #carImg{filter:drop-shadow(0 14px 18px rgba(0,0,0,.18))}
   box-shadow:0 22px 50px rgba(0,0,0,.45);margin-bottom:18px}
 #cover svg{width:34%;height:34%;color:var(--mut)}
 body.t4 #cover{border:1px solid var(--line);box-shadow:none}
-body.t9 #cover{box-shadow:0 22px 60px rgba(255,120,30,.25)}
 #song{font-size:22px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:var(--case);letter-spacing:var(--ls)}
 body.t8 #song{font-size:17px}
 #art{font-size:15px;color:var(--mut);margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -153,7 +147,6 @@ body.t8 #song{font-size:17px}
 .keys .ic{width:26px;height:26px}
 body.t8 .keys button{border-radius:var(--rk);transform:skewX(-10deg)}
 body.t8 .keys button svg{transform:skewX(10deg)}
-body.t9 .keys button.main{background:linear-gradient(135deg,#FFB341,#FF6A2A)}
 .vol{display:flex;align-items:center;gap:12px;margin-top:18px;width:100%}
 .vol button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;background:var(--card2)}
 .vol span{flex:1;font-size:12px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase}
@@ -183,7 +176,6 @@ body.t9 .keys button.main{background:linear-gradient(135deg,#FFB341,#FF6A2A)}
 .slider{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--mut)}
 input[type=range]{flex:1;accent-color:var(--a);height:28px}
 .wide{width:100%;padding:16px;border-radius:var(--rk);background:var(--a);color:var(--aFg);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:var(--glow);text-transform:var(--case);letter-spacing:var(--ls)}
-body.t9 .wide{background:linear-gradient(135deg,#FFB341,#FF6A2A)}
 
 /* ---- shortcuts ---- */
 .sc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -205,18 +197,16 @@ body.t8 .sc button{text-transform:uppercase;letter-spacing:.1em;font-size:10px}
 /* ---- tab bar ---- */
 nav{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;padding:6px;border-radius:26px;
   background:var(--card2);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:5}
-body.t13 nav,body.t11 nav,body.t4 nav{background:var(--card)}
 nav button{flex:1;display:flex;align-items:center;justify-content:center;height:56px;font-size:0;color:var(--mut)}
 nav button .ic{width:24px;height:24px;padding:16px;box-sizing:content-box;border-radius:50%;transition:background .25s,color .25s}
 nav button.on{color:var(--aFg)}
 nav button.on .ic{background:var(--a);box-shadow:var(--glow)}
-body.t9 nav button.on .ic{background:linear-gradient(135deg,#FFB341,#FF6A2A)}
 body.t8 nav{border-radius:8px}
 body.t8 nav button.on .ic{border-radius:6px}
 body.t4 nav button.on{box-shadow:var(--glow)}
 </style>
 </head>
-<body class="t13">
+<body class="t14">
 <header>
   <img class="logo" src="../themes/ds-logo.png" alt="">
   <div class="brand">MYDS</div><div class="sp"></div>
@@ -244,7 +234,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
 <section class="page on" id="p-drive">
   <div class="card" id="veh">
     <div class="vt"><b>Citroën DS4</b><small id="vehSub">1.6 e-HDi</small></div>
-    <img id="carImg" src="ds4.webp" alt="Citroën DS4">
+    <img id="carImg" alt="Citroën DS4" style="display:none"><button class="chip" id="carPick" onclick="Car.pickCar()" style="display:none;margin:10px auto 0">Araç fotoğrafını seç</button>
     <div class="live">
       <div class="sp"><div id="spd" class="num hot">—</div><div class="unit">KM/S</div></div>
       <div id="rpm" class="num"></div>
@@ -256,25 +246,11 @@ body.t4 nav button.on{box-shadow:var(--glow)}
     </div>
     <div class="fuel"><span class="lbl">Depo</span><div class="fuelbar"><i id="fuelI"></i></div><span class="num" id="fuel" style="font-size:14px">—</span></div>
   </div>
-  <div class="card" id="hero">
-    <div id="gear" class="num" style="display:none"></div>
-    <div id="gauge">
-      <svg viewBox="0 0 200 200">
-        <defs><linearGradient id="ember" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB341"/><stop offset="1" stop-color="#FF4A3D"/></linearGradient></defs>
-        <g id="tk"></g>
-        <circle class="trk" cx="100" cy="100" r="84" stroke-dasharray="395.8 528"/>
-        <circle class="val" id="rpmArc" cx="100" cy="100" r="84" stroke-dasharray="0 528"/>
-      </svg>
-      <div class="mid"></div>
-    </div>
-    <div class="stats">
-      
-      
-      
-    </div>
-    
+  <div class="card" id="tachC">
+    <div class="tach"><svg id="tS" viewBox="0 0 300 270"></svg>
+      <div class="tc"><b class="num" id="tSpd">—</b><span>KM/S</span><div class="tg" id="tGr"></div></div>
+      <div class="trpm"><b class="num" id="tRpm">—</b> d/d devir</div></div>
   </div>
-
   <div class="grid2">
     <div class="kv"><span class="chipi" style="background:#FF5A4A"><svg viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg></span><div><b class="num" id="cool">—</b><span class="lbl">Hararet °C</span></div></div>
     <div class="kv"><span class="chipi" style="background:#33C27A"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M7 7V5h3v2M14 7V5h3v2M7 13h3M15.5 11.5v3M14 13h3"/></svg></span><div><b class="num" id="volt">—</b><span class="lbl">Akü V</span></div></div>
@@ -397,8 +373,6 @@ function k(v){return v===undefined||v===null||v<0||isNaN(v)?'—':Math.round(v).
 try{var t0=localStorage.getItem('tab');if(t0)document.querySelector('nav button[data-p="'+t0+'"]').click()}catch(e){}
 
 // gauge ticks (0…5000 rpm over 270°)
-(function(){var h='';for(var i=0;i<=50;i++){var a=i/50*270*Math.PI/180,big=i%10===0,r1=big?91:94,r2=98;
-  h+='<line x1="'+(100+r1*Math.cos(a)).toFixed(1)+'" y1="'+(100+r1*Math.sin(a)).toFixed(1)+'" x2="'+(100+r2*Math.cos(a)).toFixed(1)+'" y2="'+(100+r2*Math.sin(a)).toFixed(1)+'" stroke="var(--mut)" stroke-width="'+(big?1.6:.6)+'"/>';}$('tk').innerHTML=h})();
 
 // theme tiles: a tiny picture of each car theme
 var THEMES=[
@@ -410,6 +384,40 @@ var THEMES=[
 $('themes').innerHTML=THEMES.map(function(t){return '<button class="th" data-t="'+t[0]+'" onclick="Car.setTheme('+t[0]+')"><div class="pv" style="background:'+t[3]+'">'+t[4]+'</div><div class="nm">'+t[1]+'<small>'+t[2]+'</small></div></button>'}).join('');
 
 var cur=-1, SVC=20000;
+// ---- tachometer: the same instrument as the car's Araç page (0–7000, red from 4500, needle)
+var tTarget=0,tShown=0,tKey='',TX=150,TY=132,TR=100,TA0=-135,TSW=270,TRED=4500,TMAX=7000;
+function tcss(n){return getComputedStyle(document.body).getPropertyValue(n).trim()}
+function tP(r,a){a=(a-90)*Math.PI/180;return [TX+r*Math.cos(a),TY+r*Math.sin(a)]}
+function tArc(r,a0,a1){var p=tP(r,a0),q=tP(r,a1);return 'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'A'+r+' '+r+' 0 '+(Math.abs(a1-a0)>180?1:0)+' 1 '+q[0].toFixed(1)+' '+q[1].toFixed(1)}
+function tAng(r){return TA0+TSW*Math.max(0,Math.min(1,r/TMAX))}
+function tachBase(){
+  var a=tcss('--a'),bad='#E5483B',mut=tcss('--mut'),fg=tcss('--fg'),card=tcss('--card'),day=document.body.classList.contains('day'),h='';
+  var nf='font-family:'+tcss('--num')+';font-weight:'+(tcss('--numW')||400);
+  h+='<defs><radialGradient id="pF" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity="'+(day?0:.06)+'"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="'+(day?.1:.45)+'"/></radialGradient>'+
+    '<linearGradient id="pB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+(day?'#fff':'#9AA0A8')+'"/><stop offset=".45" stop-color="'+(day?'#9aa0a8':'#2b2e33')+'"/><stop offset=".7" stop-color="'+(day?'#e8eaed':'#6c7178')+'"/><stop offset="1" stop-color="'+(day?'#8d9299':'#1c1e22')+'"/></linearGradient>'+
+    '<linearGradient id="pN" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="'+bad+'" stop-opacity=".55"/><stop offset=".75" stop-color="'+bad+'"/><stop offset="1" stop-color="#fff"/></linearGradient>'+
+    '<radialGradient id="pC" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#8a8f96"/><stop offset=".55" stop-color="#2a2d31"/><stop offset="1" stop-color="#0d0e10"/></radialGradient>'+
+    '<filter id="pG" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  h+='<circle cx="'+TX+'" cy="'+TY+'" r="'+(TR+22)+'" fill="'+card+'"/><circle cx="'+TX+'" cy="'+TY+'" r="'+(TR+22)+'" fill="url(#pF)"/><circle cx="'+TX+'" cy="'+TY+'" r="'+(TR+22)+'" fill="none" stroke="url(#pB)" stroke-width="3"/>';
+  h+='<path d="'+tArc(TR+7,TA0,TA0+TSW)+'" fill="none" stroke="'+mut+'" stroke-width="4" opacity=".18"/><path d="'+tArc(TR+7,tAng(TRED),TA0+TSW)+'" fill="none" stroke="'+bad+'" stroke-width="4" opacity=".9"/><path id="pFill" fill="none" stroke="'+a+'" stroke-width="4" filter="url(#pG)"/>';
+  for(var r=0;r<=TMAX;r+=100){var big=r%1000===0,mid=r%500===0,an=tAng(r),red=r>=TRED,p1=tP(TR-(big?11:mid?7:3.5),an),p2=tP(TR+1,an);
+    h+='<line x1="'+p1[0].toFixed(2)+'" y1="'+p1[1].toFixed(2)+'" x2="'+p2[0].toFixed(2)+'" y2="'+p2[1].toFixed(2)+'" stroke="'+(red?bad:big?fg:mut)+'" stroke-width="'+(big?2.2:mid?1.4:.7)+'" opacity="'+(big||red?1:mid?.85:.55)+'"/>';
+    if(big){var t=tP(TR-24,an);h+='<text x="'+t[0].toFixed(1)+'" y="'+(t[1]+5.5).toFixed(1)+'" fill="'+(red?bad:fg)+'" font-size="16" text-anchor="middle" style="'+nf+'">'+r/1000+'</text>'}}
+  h+='<text x="'+TX+'" y="'+(TY-42)+'" fill="'+mut+'" font-size="8" letter-spacing="1.6" text-anchor="middle">×1000 d/d</text>';
+  var tip=TY-TR+3,tail=TY+20;
+  h+='<g id="pNd"><path d="M'+(TX-3.2)+' '+(TY+4)+'L'+(TX-.6)+' '+tip+'L'+(TX+.6)+' '+tip+'L'+(TX+3.2)+' '+(TY+4)+'L'+(TX+4)+' '+tail+'L'+(TX-4)+' '+tail+'Z" fill="url(#pN)" filter="url(#pG)"/></g>';
+  h+='<circle cx="'+TX+'" cy="'+TY+'" r="12" fill="url(#pC)" stroke="#fff" stroke-opacity=".12"/><circle cx="'+TX+'" cy="'+TY+'" r="3" fill="'+bad+'"/>';
+  $('tS').innerHTML=h;
+}
+(function tachLoop(){requestAnimationFrame(tachLoop);if(!$('pFill'))return;
+  tShown+=(tTarget-tShown)*0.08;var an=tAng(tShown);
+  $('pFill').setAttribute('d',tShown>15?tArc(TR+7,TA0,Math.min(an,tAng(TRED))):'');
+  $('pNd').setAttribute('transform','rotate('+an.toFixed(2)+' '+TX+' '+TY+')');
+  $('tRpm').textContent=tShown>20?(Math.round(tShown/10)*10).toLocaleString('tr-TR'):'0'})();
+// the car picture: the owner's own photo, kept in the app (picked here or sent by the unit)
+function carShow(){var d='';try{d=Car.carPhoto()||''}catch(e){}$('carImg').style.display=d?'':'none';$('carPick').style.display=d?'none':'';if(d&&$('carImg').src!==d)$('carImg').src=d}
+carShow();setInterval(carShow,5000);
+$('carImg').onclick=function(){Car.pickCar()};
 window.car={update:function(s){
   if(s.theme!==undefined&&s.theme!==cur){cur=s.theme;document.body.className=(document.body.className.replace(/\bt\d+\b/g,'')+' t'+cur).trim();
     if(cur===4&&s.panelHue)document.documentElement.style.setProperty('--vfd',s.panelHue);
@@ -417,8 +425,10 @@ window.car={update:function(s){
   document.body.classList.toggle('day',s.night===false);
   $('spd').textContent=s.speed>=0?Math.round(s.speed):'—';
   var rpm=s.rpm>0?s.rpm:0;$('rpm').textContent=rpm?Math.round(rpm)+' d/d':'';
-  $('rpmArc').setAttribute('stroke-dasharray',(Math.min(1,rpm/5000)*395.8).toFixed(1)+' 528');
-  $('gear').style.display=s.gearObd?'grid':'none';if(s.gearObd)$('gear').textContent=s.gearObd;
+  tTarget=rpm;$('tSpd').textContent=s.speed>=0?Math.round(s.speed):'—';
+  var g=s.gearObd||'',gc=/\d/.test(g)||g==='D'?'A':g;$('tGr').innerHTML=(gc==='R'?['P','R','N','A','M']:['P','N','A','M']).map(function(x){return '<i class="'+(x===gc?'on':'')+'">'+x+'</i>'}).join('')+(/\d/.test(g)?'<i class="on">'+g+'</i>':'');
+  var key=document.body.className;if(key!==tKey){tKey=key;tachBase()}
+
   $('range').textContent=k(s.range);$('avg').textContent=n(s.avg100>0?s.avg100:s.avgL100,1);$('inst').textContent=n(s.inst,1);
   var tank=s.tank>0?s.tank:60;$('fuel').textContent=s.fuelLeft>=0?n(s.fuelLeft,1)+' L':'—';$('fuelI').style.width=(s.fuelLeft>=0?Math.min(100,s.fuelLeft/tank*100):0)+'%';
   $('cool').textContent=k(s.coolant);$('volt').textContent=n(s.batV>0?s.batV:s.batt,1);
