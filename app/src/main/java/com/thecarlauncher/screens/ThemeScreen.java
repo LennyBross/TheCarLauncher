@@ -996,6 +996,9 @@ public class ThemeScreen extends Screen {
         public void hifiSvc(int level) { com.thecarlauncher.media.Tone.get(act).svc(level); }
 
         @JavascriptInterface
+        public void hifiProbe() { com.thecarlauncher.media.Tone.get(act).probe(null); }
+
+        @JavascriptInterface
         public String hifiSmart(boolean on) {
             if (on && act.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 act.runOnUiThread(new Runnable() { public void run() { act.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 78); } });

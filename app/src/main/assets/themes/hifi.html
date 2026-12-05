@@ -20,6 +20,7 @@ button:active{transform:scale(.97)}
 #top h1 small{display:block;font-size:calc(var(--u)*17);font-weight:400;color:var(--mut);margin-top:calc(var(--u)*4);text-transform:none;letter-spacing:0}
 #back{width:calc(var(--u)*84);height:calc(var(--u)*84);flex:none;padding:0}
 #back svg{width:calc(var(--u)*34);height:calc(var(--u)*34)}
+#probe{height:calc(var(--u)*84);padding:0 calc(var(--u)*22);font-size:calc(var(--u)*20)}
 #smart{height:calc(var(--u)*84);min-width:calc(var(--u)*230);font-size:calc(var(--u)*22)}
 #smart svg{width:calc(var(--u)*30);height:calc(var(--u)*30)}
 #warn{text-transform:none;letter-spacing:0;font-weight:600}
@@ -49,6 +50,7 @@ button:active{transform:scale(.97)}
   <button id="back" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <h1>Denon Hi-Fi<small id="sub">9 hoparlör · bagajda subwoofer</small></h1>
   <button id="detail">Detaylı ekolayzer</button>
+  <button id="probe">EQ testi</button>
   <button id="smart"></button>
 </div>
 <div id="row1">
@@ -97,10 +99,12 @@ function draw() {
   function d1(x) { x = Math.round((x || 0) * 10) / 10; return (x > 0 ? '+' : '') + String(x).replace('.', ','); }
   var sm = !H.smart ? '' : H.sErr ? H.sErr : 'Akıllı EQ · bas ' + d1(H.sLow + (H.sLoud || 0)) + ' · tiz ' + d1(H.sHigh) + ' dB · pay ' + d1(H.sHead) + ' dB · patlama (1 dk): ' + (H.sClips || 0) + (H.sLimiter ? ' · sınırlayıcı açık' : '');
   $('warn').style.color = H.smart && !H.sErr ? 'var(--a)' : 'var(--warn)';
+  if (H.probe) sm = (sm ? sm + ' · ' : '') + 'Test: ' + H.probe.replace(/^.*? · /, '');
   if (sm) { $('warn').textContent = sm; return; }
   $('warn').textContent = H.ok === false ? 'Ses ayarı şu an devrede değil' : H.lost ? 'Başka uygulama ses ayarını aldı, geri alınıyor' : '';
 }
 $('back').onclick = function () { call('open', 'themehome'); };
+$('probe').onclick = function () { call('hifiProbe'); $('probe').textContent = 'Dinleniyor… (5 sn)'; setTimeout(function () { $('probe').textContent = 'EQ testi'; load(); }, 5500); };
 $('smart').onclick = function () { var r = call('hifiSmart', !H.smart); try { H = JSON.parse(r) || H; } catch (e) { H.smart = !H.smart; } draw(); };
 $('detail').onclick = function () { call('open', 'eqDetail'); };
 if (window.car && car.on) car.on(function (s) { document.body.classList.toggle('day', s && s.night === false); });

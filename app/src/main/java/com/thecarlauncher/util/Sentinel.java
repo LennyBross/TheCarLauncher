@@ -374,6 +374,7 @@ public final class Sentinel {
         String st = StallWatch.report();
         if (!st.isEmpty()) b.append("\n== Donmalar\n").append(st.length() > 4000 ? st.substring(0, 4000) : st);
         try { String cr = CrashLog.read(app); if (cr != null && !cr.isEmpty()) b.append("\n== Çökmeler\n").append(cr.length() > 4000 ? cr.substring(0, 4000) : cr); } catch (Throwable ignored) { }
+        try { b.append("\n\n== Hi-Fi\n").append(com.thecarlauncher.media.Tone.get(app).diag()); } catch (Throwable ignored) { }
         String sp = SuspectTest.last(app);
         b.append("\n\n").append(sp.isEmpty() ? "== ŞÜPHE TESTİ (Carmate): henüz çalışmadı; motor çalışınca 1 dk sonra kendiliğinden başlar, 30 sn sürer." : sp);
         return b.toString();

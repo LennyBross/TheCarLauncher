@@ -275,7 +275,7 @@ public final class Tone {
                     .put("sessions", sessions.size()).put("focus", focus).put("hasFocus", hasFocus()).put("svc", svc).put("amp", bridge()).put("ampSt", ampSt).put("lost", lostControl)
                     .put("smart", smartOn).put("sLow", smart.low).put("sHigh", smart.high).put("sHead", smart.head)
                     .put("sLoud", smart.loudLow).put("sClips", smart.clipsShown).put("sListen", smart.listening)
-                    .put("sLimiter", smart.limiterOn).put("sErr", smart.err);
+                    .put("sLimiter", smart.limiterOn).put("sErr", smart.err).put("probe", probeLast);
         } catch (Exception ignored) { }
         return o;
     }
@@ -509,6 +509,7 @@ public final class Tone {
             else level = treble;
             level += curveAt(e.getCenterFreq(b) / 1000.0);
             if (smartOn) level += smart.at(e.getCenterFreq(b) / 1000.0);
+            if (probeLow != 0 && e.getCenterFreq(b) / 1000.0 < 300) level += probeLow;
             lv[b] = level; top = Math.max(top, level);
         }
         // Headroom: the equalizer only cuts. Boosting bands on a full-scale signal clipped (crackle on
@@ -520,6 +521,81 @@ public final class Tone {
             int mb = (int) Math.round((lv[b] - pre) * STEP_MB);
             e.setBandLevel(b, (short) Math.max(range[0], Math.min(range[1], mb)));
         }
-        e.setEnabled(!flat());
+        e.setEnabled(!flat() || probeLow != 0);
+    }
+
+    // ---------------------------------------------------------------- EQ testi
+    // Does the equalizer reach what the speakers play? While music plays: measure the bass / mid
+    // balance of the output (Visualizer on the mix) for 2 s, cut everything below 300 Hz by 15 dB,
+    // measure again, put it back. A working EQ shows ~10 dB less bass; ~0 means the unit's audio
+    // path ignores it (the music bypasses Android's effects).
+    private volatile double probeLow = 0;
+    private volatile String probeLast = "";
+    public String probeLast() { return probeLast; }
+
+    public void probe(final Runnable done) {
+        new Thread(new Runnable() { public void run() {
+            String r;
+            android.media.audiofx.Visualizer v = null;
+            try {
+                if (app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) { r = "yapılamadı: ses dinleme izni yok (Akıllı EQ'yu bir kez açınca istenir)"; }
+                else {
+                    synchronized (Tone.this) { for (Integer id : new ArrayList<>(pending)) create(id); pending.clear(); attachGlobal(); }
+                    v = new android.media.audiofx.Visualizer(0);
+                    v.setEnabled(false); v.setCaptureSize(Math.min(1024, android.media.audiofx.Visualizer.getCaptureSizeRange()[1])); v.setEnabled(true);
+                    double a = lowMid(v, 2000);
+                    probeLow = -15; smartChanged();
+                    Thread.sleep(600);
+                    double b = lowMid(v, 2000);
+                    probeLow = 0; smartChanged();
+                    if (Double.isNaN(a) || Double.isNaN(b)) r = "yapılamadı: müzik çalmıyor ya da teyp sesi dinletmiyor";
+                    else {
+                        double d = a - b;
+                        r = String.format(java.util.Locale.ROOT, "bas %.1f dB değişti → ", d) + (d > 5 ? "EQ SESE ETKİ EDİYOR" : d > 2 ? "EQ zayıf etki ediyor" : "EQ SESE ULAŞMIYOR (teyp bu sesi Android efektlerinden geçirmiyor)");
+                    }
+                }
+            } catch (Throwable t) { probeLow = 0; smartChanged(); r = "yapılamadı: " + t.getClass().getSimpleName(); }
+            finally { try { if (v != null) { v.setEnabled(false); v.release(); } } catch (Throwable ignored) { } }
+            probeLast = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.ROOT).format(new java.util.Date()) + " · " + r;
+            if (done != null) done.run();
+        } }, "eqprobe").start();
+    }
+
+    /** Average bass(40–200 Hz) / mid(400–2000 Hz) balance in dB over ms; NaN when it is quiet. */
+    private static double lowMid(android.media.audiofx.Visualizer v, long ms) throws InterruptedException {
+        int n = v.getCaptureSize(); byte[] f = new byte[n], w = new byte[n];
+        double sr = v.getSamplingRate() / 1000.0, sum = 0; int k = 0;
+        long end = System.currentTimeMillis() + ms;
+        while (System.currentTimeMillis() < end) {
+            Thread.sleep(80);
+            if (v.getWaveForm(w) != android.media.audiofx.Visualizer.SUCCESS || v.getFft(f) != android.media.audiofx.Visualizer.SUCCESS) continue;
+            double rms = 0; for (byte x : w) { int y = (x & 0xff) - 128; rms += y * y; }
+            if (Math.sqrt(rms / n) < 5) continue;
+            double pl = 0, pm = 0; int nl = 0, nm = 0;
+            for (int i = 1; i < n / 2; i++) {
+                double hz = i * sr / n, p = f[2 * i] * f[2 * i] + f[2 * i + 1] * f[2 * i + 1];
+                if (hz >= 40 && hz < 200) { pl += p; nl++; } else if (hz >= 400 && hz < 2000) { pm += p; nm++; }
+            }
+            if (nl == 0 || nm == 0 || pm <= 0) continue;
+            sum += 10 * Math.log10((pl / nl + 1e-9) / (pm / nm)); k++;
+        }
+        return k < 5 ? Double.NaN : sum / k;
+    }
+
+    /** For the report: what is attached, what the unit offers. */
+    public String diag() {
+        StringBuilder b = new StringBuilder();
+        b.append("ayar: ").append(preset).append(" · bas ").append(bass).append(" tiz ").append(treble)
+         .append(" · Akıllı EQ ").append(smartOn ? "açık" : "kapalı").append("\n");
+        b.append("bağlı EQ: ").append(eqs.size()).append(" (oturumlar: ").append(sessions).append(", bekleyen: ").append(pending).append(")")
+         .append(" · genel çıkış (0): ").append(sessions.contains(0) ? "bağlı" : "bağlı değil").append("\n");
+        b.append("Denon amfi: ").append(bridge() ? (ampSt == null || ampSt.isEmpty() ? "köprü var" : ampSt) : "CAN köprüsü yok").append("\n");
+        try {
+            StringBuilder fx = new StringBuilder();
+            for (android.media.audiofx.AudioEffect.Descriptor d : android.media.audiofx.AudioEffect.queryEffects()) fx.append(d.name).append(" · ");
+            b.append("teybin ses efektleri: ").append(fx.length() == 0 ? "hiç yok" : fx).append("\n");
+        } catch (Throwable t) { b.append("teybin ses efektleri: okunamadı\n"); }
+        b.append("EQ testi: ").append(probeLast.isEmpty() ? "yapılmadı (müzik çalarken Hi-Fi > EQ testi)" : probeLast);
+        return b.toString();
     }
 }
