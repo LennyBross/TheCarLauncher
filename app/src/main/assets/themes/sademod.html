@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Sade mod</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="widgets.css">
+<style>
+/* Sade mod: few things, large and calm. The colour comes from the album cover; a cover too dark or
+   too light to read on the background gets its lightness turned over (and, if still weak, the
+   opposite hue). Four layouts, swipe or use the bar that appears on a tap. */
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden}
+body{--c:#8C9BFF;--c2:#2B2F6B;--bgc:#141416;background:var(--bgc);color:var(--c);font-family:var(--font);transition:background-color 1.2s,color 1.2s}
+body .n{font-family:var(--num);font-weight:300}
+#glow{position:fixed;inset:0;background:radial-gradient(ellipse 70% 55% at 50% 60%,var(--c2),transparent 70%);opacity:.55;transition:background 1.2s}
+#cover{position:fixed;inset:-10%;background:center/cover no-repeat;filter:blur(calc(var(--u)*40)) brightness(.45) saturate(1.2);opacity:0;transition:opacity 1s}
+body.m3 #cover{opacity:1}
+.xv{position:fixed;inset:0;display:none}
+body.m0 #v0,body.m1 #v1,body.m2 #v2,body.m3 #v3{display:block}
+.xtm{font-size:calc(var(--u)*110);line-height:1;letter-spacing:-.02em}
+.xtp{font-size:calc(var(--u)*64);line-height:1.05}
+.xtp sup{font-size:.4em;vertical-align:top;margin-left:calc(var(--u)*4)}
+.xdt{font-size:calc(var(--u)*22);letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.xrg{font-size:calc(var(--u)*30);opacity:.95}
+.xrg b{font-weight:600;letter-spacing:.04em}
+.xsg{font-size:calc(var(--u)*24);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp{position:absolute}
+.rp .wrp{background:var(--c2);border-color:transparent}
+.rp .wrp::before{background:radial-gradient(circle at 30% 22%,var(--c),transparent 75%);opacity:.35}
+.rp .wrp .prg{stroke:#fff}.rp .wrp .dot{fill:#fff;stroke:none}
+.rp .wrp .trk{stroke:var(--c);opacity:.6}
+.rp .wrp .tm{color:#fff}.rp .wrp .tm .d{color:rgba(255,255,255,.6)}.rp .wrp .tm i{background:#fff}.rp .wrp .tm button{color:#fff}
+/* 0 · Merkez: the sketch — time, temperature, date, range, round player */
+#v0 .top{position:absolute;left:0;right:0;top:calc(var(--u)*90);text-align:center}
+#v0 .xrg{position:absolute;left:0;right:0;top:calc(var(--u)*330);text-align:center}
+#v0 .rp{left:50%;top:calc(var(--u)*390);width:calc(var(--u)*300);height:calc(var(--u)*300);margin-left:calc(var(--u)*-150)}
+/* 1 · Yan yana */
+#v1 .l{position:absolute;left:calc(var(--u)*90);top:50%;transform:translateY(-50%);width:calc(var(--u)*560)}
+#v1 .l .xtm{font-size:calc(var(--u)*170)}
+#v1 .l .xtp{margin-top:calc(var(--u)*10)}
+#v1 .l .xdt{margin-top:calc(var(--u)*14)}
+#v1 .l .xrg{margin-top:calc(var(--u)*40)}
+#v1 .rp{right:calc(var(--u)*90);top:50%;width:calc(var(--u)*480);height:calc(var(--u)*480);margin-top:calc(var(--u)*-240)}
+/* 2 · Sadece saat */
+#v2 .c{position:absolute;left:0;right:0;top:50%;transform:translateY(-55%);text-align:center}
+#v2 .xtm{font-size:calc(var(--u)*300);font-weight:200}
+#v2 .xdt{margin-top:calc(var(--u)*10);font-size:calc(var(--u)*28)}
+#v2 .xsg{position:absolute;left:10%;right:10%;bottom:calc(var(--u)*60);text-align:center}
+/* 3 · Kapak: blurred cover behind a big player */
+#v3 .rp{left:50%;top:50%;width:calc(var(--u)*520);height:calc(var(--u)*520);margin:calc(var(--u)*-250) 0 0 calc(var(--u)*-260)}
+#v3 .cn{position:absolute;left:calc(var(--u)*40);top:calc(var(--u)*30);font-size:calc(var(--u)*40);color:#fff;opacity:.9}
+#v3 .cn2{position:absolute;right:calc(var(--u)*40);top:calc(var(--u)*30);font-size:calc(var(--u)*40);color:#fff;opacity:.9;text-align:right}
+/* tap: a bar with back, layouts and the colour source */
+#bar{position:fixed;left:50%;bottom:calc(var(--u)*24);transform:translate(-50%,calc(var(--u)*160));display:flex;gap:calc(var(--u)*10);padding:calc(var(--u)*10);border-radius:calc(var(--u)*24);background:rgba(20,20,22,.85);border:1px solid rgba(255,255,255,.12);transition:transform .35s;z-index:5}
+body.ui #bar{transform:translate(-50%,0)}
+#bar button{height:calc(var(--u)*76);min-width:calc(var(--u)*76);padding:0 calc(var(--u)*22);border:0;border-radius:calc(var(--u)*18);background:rgba(255,255,255,.1);color:#fff;font:600 calc(var(--u)*20) var(--font);display:flex;align-items:center;gap:calc(var(--u)*8)}
+#bar button.on{background:var(--c);color:var(--bgc)}
+#bar svg{width:calc(var(--u)*30);height:calc(var(--u)*30);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#src{position:fixed;left:calc(var(--u)*24);top:calc(var(--u)*20);font-size:calc(var(--u)*15);color:rgba(255,255,255,.55);opacity:0;transition:opacity .35s;display:flex;align-items:center;gap:calc(var(--u)*8)}
+#src i{width:calc(var(--u)*18);height:calc(var(--u)*18);border-radius:50%;background:var(--c)}
+body.ui #src{opacity:1}
+</style>
+</head>
+<body class="m0">
+<div id="cover"></div><div id="glow"></div>
+<section class="xv" id="v0">
+  <div class="top"><div class="xtm n" data-f="time">--:--</div><div class="xtp n" data-f="temp">—</div><div class="xdt" data-f="date"></div></div>
+  <div class="xrg" data-f="range"></div>
+  <div class="rp" data-p></div>
+</section>
+<section class="xv" id="v1">
+  <div class="l"><div class="xtm n" data-f="time">--:--</div><div class="xtp n" data-f="temp">—</div><div class="xdt" data-f="date"></div><div class="xrg" data-f="range"></div></div>
+  <div class="rp" data-p></div>
+</section>
+<section class="xv" id="v2">
+  <div class="c"><div class="xtm n" data-f="time">--:--</div><div class="xdt" data-f="date"></div></div>
+  <div class="xsg" data-f="song"></div>
+</section>
+<section class="xv" id="v3">
+  <div class="cn n" data-f="time">--:--</div><div class="cn2 n" data-f="temp">—</div>
+  <div class="rp" data-p></div>
+</section>
+<div id="src"><i></i><span id="srcT"></span></div>
+<div id="bar">
+  <button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button data-m="0">Merkez</button><button data-m="1">Yan yana</button><button data-m="2">Saat</button><button data-m="3">Kapak</button>
+</div>
+<script src="common.js"></script>
+<script src="widgets.js"></script>
+<script>
+{
+document.body.classList.add('th' + (+(call('theme') || 14)));
+var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+var DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+var RP = MW.KINDS.rplayer, mode = +(store('sademod.m') || 0), S = {};
+function setMode(m) {
+  mode = (m + 4) % 4; store('sademod.m', String(mode));
+  document.body.className = document.body.className.replace(/\bm\d\b/g, '').trim() + ' m' + mode;
+  [].forEach.call(document.querySelectorAll('[data-m]'), function (b) { b.classList.toggle('on', +b.dataset.m === mode); });
+}
+// one round player per layout that has one
+[].forEach.call(document.querySelectorAll('[data-p]'), function (el) {
+  el.classList.add('wgi'); el.innerHTML = RP.html();
+  el.onclick = function (ev) { ev.stopPropagation(); var t = ev.target.closest('[data-a]'); if (t) call('media', t.dataset.a); };
+});
+
+// ---------- colour from the cover
+var BG = [20, 20, 22];
+function lum(c) { var a = c.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; }
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function rgb2hsl(c) { var r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0;
+  if (mx !== mn) { var d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  return [h, s, l]; }
+function hsl2rgb(h, s, l) { function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1 / 6) return p + (q - p) * 6 * t; if (t < 1 / 2) return q; if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6; return p; }
+  if (s === 0) return [l * 255, l * 255, l * 255].map(Math.round);
+  var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)].map(function (v) { return Math.round(v * 255); }); }
+function css(c) { return 'rgb(' + c.join(',') + ')'; }
+// the cover's most telling colour: hue buckets weighted by saturation, the busiest bucket's average
+function pick(img) {
+  var cv = document.createElement('canvas'); cv.width = cv.height = 40; var g = cv.getContext('2d'); g.drawImage(img, 0, 0, 40, 40);
+  var d = g.getImageData(0, 0, 40, 40).data, B = [], all = [0, 0, 0, 0];
+  for (var i = 0; i < 24; i++) B.push([0, 0, 0, 0]);
+  for (var p = 0; p < d.length; p += 4) {
+    var c = [d[p], d[p + 1], d[p + 2]], h = rgb2hsl(c), w = h[1] * (1 - Math.abs(h[2] - .5) * 1.6);
+    all[0] += c[0]; all[1] += c[1]; all[2] += c[2]; all[3]++;
+    if (w <= .08) continue;
+    var k = Math.floor(h[0] * 24) % 24; B[k][0] += c[0] * w; B[k][1] += c[1] * w; B[k][2] += c[2] * w; B[k][3] += w;
+  }
+  var best = null; B.forEach(function (b) { if (b[3] > 0 && (!best || b[3] > best[3])) best = b; });
+  if (best && best[3] > 12) return { c: [best[0] / best[3], best[1] / best[3], best[2] / best[3]].map(Math.round), why: 'kapaktan' };
+  return { c: [all[0] / all[3], all[1] / all[3], all[2] / all[3]].map(Math.round), why: 'kapak renksiz' };
+}
+// readable on the dark background: keep the hue; too dark or too light → lightness turned over;
+// still weak → the opposite hue
+function readable(c) {
+  var h = rgb2hsl(c), grey = Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 28, out = c, why = '', MIN = 4;
+  if (grey) {
+    // black / grey / white cover: no hue to keep, so a light neutral (white stays white)
+    out = hsl2rgb(0, 0, Math.max(.86, h[2]));
+    why = h[2] < .3 ? ' · siyah kapak, açık renk' : h[2] > .8 ? ' · beyaz kapak' : ' · gri kapak, açık ton';
+  } else if (contrast(c, BG) < MIN) {
+    // too dark to read: same hue, lighter step by step; only if that never reads, the opposite hue
+    var s2 = Math.max(.5, h[1]), l = h[2];
+    while (l < .9 && contrast(out, BG) < MIN) { l += .03; out = hsl2rgb(h[0], s2, l); }
+    why = ' · açıklığı artırıldı';
+    if (contrast(out, BG) < MIN) { out = hsl2rgb((h[0] + .5) % 1, .6, .68); why = ' · zıt renk'; }
+  }
+  var hh = rgb2hsl(out), deep = grey ? [42, 42, 46] : hsl2rgb(hh[0], Math.min(.7, Math.max(.35, hh[1] * .9)), .24);
+  return { c: out, deep: deep, why: why };
+}
+function apply(c, deep, txt) {
+  document.body.style.setProperty('--c', css(c)); document.body.style.setProperty('--c2', css(deep));
+  $('srcT').textContent = 'Renk: ' + txt;
+}
+var artId;
+function onArt(s) {
+  if (s.artId === artId) return; artId = s.artId;
+  var url = s.artId ? call('mediaArt') : '';
+  $('cover').style.backgroundImage = url ? 'url(' + url + ')' : '';
+  if (!url) { var a = getComputedStyle(document.body).getPropertyValue('--a').trim() || '#8C9BFF'; document.body.style.setProperty('--c', a); document.body.style.setProperty('--c2', '#24262C'); $('srcT').textContent = 'Renk: temanın vurgu rengi (kapak yok)'; return; }
+  var im = new Image();
+  im.onload = function () { try { var p = pick(im), r = readable(p.c); apply(r.c, r.deep, p.why + r.why); } catch (e) { } };
+  im.src = url;
+}
+function fill(f, v) { [].forEach.call(document.querySelectorAll('[data-f=' + f + ']'), function (e) { if (e.innerHTML !== v) e.innerHTML = v; }); }
+function tick() {
+  var d = new Date();
+  fill('time', ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2));
+  fill('date', d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + DAYS[d.getDay()]);
+}
+car.on(function (s) {
+  S = s || {};
+  var w = S.wx || {}, t = w.t != null ? w.t : S.temp;
+  fill('temp', t == null || isNaN(t) ? '—' : Math.round(t) + '<sup>°</sup>');
+  var a = S.avg100 > 0 ? S.avg100 : S.l100 > 0 ? S.l100 : S.per100;
+  fill('range', [S.range > 0 ? '<b>MENZİL</b> ' + Math.round(S.range) + ' km' : '', a > 0 ? Number(a).toFixed(1).replace('.', ',') + ' L/100 km ortalama' : ''].filter(Boolean).join(' · '));
+  fill('song', [S.artist, S.title].filter(Boolean).map(function (x) { return String(x).replace(/[&<>]/g, ''); }).join(' — '));
+  [].forEach.call(document.querySelectorAll('[data-p]'), function (el) { try { RP.update(el, S); } catch (e) { } });
+  onArt(S);
+});
+// tap shows the bar for 6 s; swipe changes layout
+var uiT;
+function ui() { document.body.classList.add('ui'); clearTimeout(uiT); uiT = setTimeout(function () { document.body.classList.remove('ui'); }, 6000); }
+var x0 = null;
+addEventListener('pointerdown', function (e) { x0 = e.clientX; });
+addEventListener('pointerup', function (e) { if (x0 === null) return; var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > innerWidth * .15) { setMode(mode + (dx < 0 ? 1 : -1)); ui(); } else if (!e.target.closest('#bar,[data-p]')) ui(); });
+[].forEach.call(document.querySelectorAll('[data-m]'), function (b) { b.onclick = function (e) { e.stopPropagation(); setMode(+b.dataset.m); ui(); }; });
+$('back').onclick = function (e) { e.stopPropagation(); call('open', 'themehome'); };
+setMode(mode); tick(); setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>

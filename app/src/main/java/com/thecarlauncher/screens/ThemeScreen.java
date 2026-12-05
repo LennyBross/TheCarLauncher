@@ -883,6 +883,7 @@ public class ThemeScreen extends Screen {
                         case "themehome": load(page()); break;
                         // the Sürüş pages are replaced by the minimal screen (one tap, deep dimming)
                         case "minimal": case "drive": load("minimal.html"); break;
+                        case "sademod": load("sademod.html"); break;
                         case "obd": load("obd.html"); break;
                         case "remote": load("destek.html"); break;
                         case "pavyon": load("pavyon.html"); break;

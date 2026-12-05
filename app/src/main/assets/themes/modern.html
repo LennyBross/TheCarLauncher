@@ -138,6 +138,7 @@ body:not(.nomap) #wg{display:none}
 
 <div id="keys">
   <div class="card ch" id="kNight"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></svg></div>
+  <div class="card ch" id="kSade"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v2"/></svg></div>
   <div class="card ch" id="kLoc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
 </div>
 
@@ -186,6 +187,7 @@ $('bLib').onclick = function () { call('open', 'library'); };
 $('bPrev').onclick = function () { call('media', 'prev'); };
 $('bPlay').onclick = function () { call('media', 'play'); };
 $('bNext').onclick = function () { call('media', 'next'); };
+$('kSade').onclick = function () { call('open', 'sademod'); };
 $('kLoc').onclick = function () { call('mapRecenter'); $('kLoc').classList.remove('on'); };
 $('kNight').onclick = function () { call('setNight', !document.body.classList.contains('day') ? false : true); };
 [].forEach.call(document.querySelectorAll('.t'), function (t) {
