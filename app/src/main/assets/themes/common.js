@@ -203,7 +203,7 @@ function carPhoto(holder, o) {
   });
   var front = a, cur = null, api = { az: 45 };
   // ¾ front and ¾ rear are real photographs (Wikimedia Commons, Vauxford, CC BY-SA 4.0); the rest are renders
-  var REAL = { 45: 'real_front', 135: 'real_rear' };
+  var REAL = { 0: 'real_front', 45: 'real_front', 315: 'real_front', 135: 'real_rear', 180: 'real_rear', 225: 'real_rear' };
   var OWN = ownAngles();
   // with the owner's photos: front ¾ for the front half, rear ¾ for the back, side for 90° / 270°
   function ownFor(k) { if (k === 'top') return ''; if (OWN.yan) return OWN.yan; if (!OWN.on) return ''; return (k > 90 && k < 270) ? (OWN.arka || OWN.on) : OWN.on; }
