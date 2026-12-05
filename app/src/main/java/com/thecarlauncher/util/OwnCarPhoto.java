@@ -80,6 +80,26 @@ public final class OwnCarPhoto {
      * A new or changed file is taken over; true when it was.
      */
     public static boolean fromUsb(Context c) {
+        boolean any = false;
+        for (String side : new String[]{"on", "arka", "yan"}) any |= fromUsb(c, side);
+        return any;
+    }
+
+    /** Angle of a file by its name: "arka"/"rear" = rear ¾, "yan"/"side" = side, anything else = front ¾. */
+    private static String sideOf(String base) {
+        if (base.contains("arka") || base.contains("rear") || base.contains("back")) return "arka";
+        if (base.contains("yan") || base.contains("side")) return "yan";
+        return "on";
+    }
+    private static File angle(Context c, String side) { return "on".equals(side) ? cut(c) : new File(c.getFilesDir(), "owncar_" + side + ".png"); }
+
+    /** A ready cut-out (PNG with transparency) of one angle, as a data: URL; "" when there is none. */
+    public static String angleData(Context c, String side) {
+        if ("on".equals(side) && Prefs.bool(c, "owncar_pending", false)) return "";
+        return data(angle(c, side), "image/png");
+    }
+
+    private static boolean fromUsb(Context c, String side) {
         File best = null;
         try {
             for (File root : Storage.removableRoots(c)) {
@@ -94,6 +114,7 @@ public final class OwnCarPhoto {
                         if (!(ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png") || ext.equals("webp"))) continue;
                         if (!(base.startsWith("arac") || base.startsWith("araç") || base.startsWith("car")
                                 || base.startsWith("ds4") || base.startsWith("myds"))) continue;
+                        if (!side.equals(sideOf(base))) continue;
                         if (best == null || f.lastModified() > best.lastModified()) best = f;
                     }
                 }
@@ -102,11 +123,35 @@ public final class OwnCarPhoto {
         }
         if (best == null) return false;
         String sig = best.getPath() + "|" + best.length() + "|" + best.lastModified();
-        if (sig.equals(Prefs.str(c, "owncar_src", ""))) return false;
+        String key = "on".equals(side) ? "owncar_src" : "owncar_src_" + side;
+        if (sig.equals(Prefs.str(c, key, ""))) return false;
+        // a PNG that already has a transparent background is used as it is (no cutting on the unit)
+        if (best.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png") && copyCutout(best, angle(c, side))) {
+            Prefs.put(c, key, sig);
+            if ("on".equals(side)) Prefs.put(c, "owncar_pending", false);
+            return true;
+        }
+        if (!"on".equals(side)) return false;   // rear / side angles need a ready cut-out
         if (!take(c, Uri.fromFile(best))) return false;
-        Prefs.put(c, "owncar_src", sig);
+        Prefs.put(c, key, sig);
         Prefs.put(c, "owncar_pending", true);
         return true;
+    }
+
+    /** Copies a PNG with an alpha channel, scaled to at most MAX px; false when it has no transparency. */
+    private static boolean copyCutout(File src, File dst) {
+        try {
+            Bitmap b = BitmapFactory.decodeFile(src.getPath());
+            if (b == null || !b.hasAlpha()) return false;
+            float f = Math.min(1f, 1400f / Math.max(b.getWidth(), b.getHeight()));
+            if (f < 1f) b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * f), Math.round(b.getHeight() * f), true);
+            FileOutputStream fo = new FileOutputStream(dst);
+            b.compress(Bitmap.CompressFormat.PNG, 100, fo);
+            fo.close();
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     public static void clear(Context c) {
@@ -116,6 +161,11 @@ public final class OwnCarPhoto {
         cut(c).delete();
         //noinspection ResultOfMethodCallIgnored
         raw(c).delete();
+        for (String side : new String[]{"arka", "yan"}) {
+            Prefs.put(c, "owncar_src_" + side, "");
+            //noinspection ResultOfMethodCallIgnored
+            angle(c, side).delete();
+        }
     }
 
     private static String data(File f, String mime) {
