@@ -285,7 +285,12 @@ public final class ObdHub implements Obd.Listener {
         wasOk = good;
         status = t; ok = good; send(true);
     }
-    @Override public void onPid(String k, float v) { val.put(k, v); at.put(k, System.currentTimeMillis()); }
+    private volatile String pending = "", permanent = "";
+    @Override public void onPid(String k, float v) {
+        if (k.startsWith("__pending:")) { pending = k.substring(10); return; }
+        if (k.startsWith("__permanent:")) { permanent = k.substring(12); return; }
+        val.put(k, v); at.put(k, System.currentTimeMillis());
+    }
     @Override public void onDtc(String codes) { dtc = codes == null ? "" : codes; }
 
     /** rpm / pedal / speed to the engine sound (same broadcast as the CAN bridge uses). */
@@ -356,6 +361,10 @@ public final class ObdHub implements Obd.Listener {
             JSONArray d = new JSONArray();
             if (!dtc.isEmpty()) for (String c : dtc.split(",")) d.put(c);
             o.put("dtc", d);
+            JSONArray pd = new JSONArray(), pm = new JSONArray();
+            if (!pending.isEmpty()) for (String c : pending.split(",")) pd.put(c);
+            if (!permanent.isEmpty()) for (String c : permanent.split(",")) pm.put(c);
+            o.put("dtcPending", pd).put("dtcPermanent", pm);
             o.put("scan", scanning).put("target", cp().getString("obdTarget", "")).put("pin", cp().getString("obdPin", "1234"));
             JSONArray fl = new JSONArray();
             for (JSONObject f : found.values()) fl.put(f);

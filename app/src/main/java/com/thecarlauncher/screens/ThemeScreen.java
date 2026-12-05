@@ -934,48 +934,7 @@ public class ThemeScreen extends Screen {
             });
         }
 
-        // ---- Engine sound ----
-        @JavascriptInterface
-        public String engineProfiles() { return com.thecarlauncher.engine.EngineSound.get(act).profilesJson(); }
-
-        @JavascriptInterface
-        public void engineImport() {
-            ui(new Runnable() { public void run() { act.pickSoundPack(); } });
-        }
-
-        @JavascriptInterface
-        public boolean engineDelete(String id) { return com.thecarlauncher.engine.EngineSound.get(act).deletePack(id); }
-
-        @JavascriptInterface
-        public String engineConfig() {
-            com.thecarlauncher.engine.EngineSound e = com.thecarlauncher.engine.EngineSound.get(act);
-            try {
-                return new JSONObject().put("on", e.on()).put("id", e.id()).put("ex", e.exhaust()).put("vol", e.volume()).toString();
-            } catch (Exception x) {
-                return "{}";
-            }
-        }
-
-        @JavascriptInterface
-        public void engineSet(String key, String value) {
-            com.thecarlauncher.engine.EngineSound e = com.thecarlauncher.engine.EngineSound.get(act);
-            try {
-                switch (key) {
-                    case "on": e.setOn("1".equals(value)); break;
-                    case "id": e.setProfile(value); break;
-                    case "ex": e.setExhaust(Integer.parseInt(value)); break;
-                    case "vol": e.setVolume(Integer.parseInt(value)); break;
-                    default: break;
-                }
-            } catch (Exception ignored) {
-            }
-        }
-
-        @JavascriptInterface
-        public void engineRev(boolean on) { com.thecarlauncher.engine.EngineSound.get(act).rev(on); }
-
-        @JavascriptInterface
-        public String engineLive() { return com.thecarlauncher.engine.EngineSound.get(act).live(); }
+        // (the old engine-sound bridge is gone: Winulator drives MotorSesi through motorSet / motorPedal)
 
         // ---- Radio (AutoChips / HCN tuner) ----
         @JavascriptInterface
@@ -1148,6 +1107,16 @@ public class ThemeScreen extends Screen {
             act.runOnUiThread(new Runnable() { public void run() { try { MediaHub.get(act).onRadioStarting(); } catch (Throwable ignored) { } } });
             com.thecarlauncher.radio.HcnRadio.start(act);
         }
+
+        // ---- Winulator telemetry
+        @JavascriptInterface
+        public String tripList() { com.thecarlauncher.util.TripLog t = com.thecarlauncher.util.TripLog.get(); return t == null ? "[]" : t.listJson(); }
+
+        @JavascriptInterface
+        public String tripRead(String name) { com.thecarlauncher.util.TripLog t = com.thecarlauncher.util.TripLog.get(); return t == null ? "" : t.read(name); }
+
+        @JavascriptInterface
+        public String tripCsv(String name) { com.thecarlauncher.util.TripLog t = com.thecarlauncher.util.TripLog.get(); return t == null ? "Kayıt sistemi başlamadı." : t.exportCsv(name); }
 
         // ---- Araç page: fuel log and service (what the native Vehicle screen kept) ----
         @JavascriptInterface

@@ -346,6 +346,15 @@ car.on(function (s) {
   $('milT').textContent = ok || n ? n : '—';
   if (key !== lastDtc || !$('codes').children.length) { lastDtc = key; showCodes(list); }
 });
+
+// 5.14.2: the old engine cockpit of this page is retired (Winulator DRIVE shows the live values and the
+// diagnostics). This page is now only the OBD adapter: open the adapter panel straight away.
+(function () {
+  $('adpM').style.display = 'flex';
+  $('adpPin').value = (car.s && car.s.obd && car.s.obd.pin) || '1234';
+  if (!(car.s && car.s.obd && car.s.obd.devs && car.s.obd.devs.length)) call('obdScan');
+  $('adpX').onclick = function () { call('open', 'winulator'); };
+})();
 </script>
 </body>
 </html>

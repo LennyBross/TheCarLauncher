@@ -220,4 +220,47 @@ public final class TripLog {
     }
 
     public boolean recording() { return out != null; }
+
+    // ---- Winulator telemetry: list, read and export recorded drives
+    public String listJson() {
+        org.json.JSONArray a = new org.json.JSONArray();
+        for (File f : files()) if (f.getName().endsWith(".jsonl")) a.put(f.getName() + "|" + f.length());
+        return a.toString();
+    }
+
+    public String read(String name) {
+        File f = new File(dir, new File(name).getName());
+        if (!f.exists() || f.length() > 6_000_000) return "";
+        try (FileInputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[16384]; int r;
+            while ((r = in.read(buf)) > 0) b.write(buf, 0, r);
+            return b.toString("UTF-8");
+        } catch (Exception e) { return ""; }
+    }
+
+    /** Converts a drive to CSV (one row per second, the main values) and sends it to MYDS Telefon. */
+    public String exportCsv(String name) {
+        String txt = read(name);
+        if (txt.isEmpty()) return "Kayıt bulunamadı.";
+        String[] cols = {"speed", "rpm", "cool", "iat", "volt", "maf", "map", "baro", "rail", "load", "amb"};
+        StringBuilder b = new StringBuilder("t_s,gps_kmh,obd_ok,gap_ms");
+        for (String c : cols) b.append(',').append(c);
+        b.append(",events\n");
+        for (String line : txt.split("\n")) {
+            try {
+                JSONObject o = new JSONObject(line);
+                if (!o.has("t")) continue;
+                JSONObject v = o.optJSONObject("v");
+                b.append(o.optLong("t")).append(',').append(o.has("gps") ? String.valueOf(o.optInt("gps")) : "").append(',').append(o.optBoolean("obd") ? 1 : 0).append(',').append(o.optInt("gap"));
+                for (String c : cols) b.append(',').append(v != null && v.has(c) ? String.valueOf(v.optDouble(c)) : "");
+                org.json.JSONArray ev = o.optJSONArray("ev");
+                b.append(',').append(ev == null ? "" : "\"" + ev.join(" | ").replace("\"", "'") + "\"").append('\n');
+            } catch (Exception ignored) { }
+        }
+        final File f = new File(dir, new File(name).getName().replace(".jsonl", ".csv"));
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(b.toString().getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { return "Yazılamadı: " + e; }
+        if (!PhoneLink.connected()) return f.getName() + " hazır; telefon bağlanınca \"Son sürüş kaydını al\" ile değil, buradan tekrar gönder.";
+        h.post(new Runnable() { public void run() { deliver(f); f.delete(); } });
+        return f.getName() + " telefona gönderiliyor (İndirilenler › MyDS).";
+    }
 }

@@ -41,4 +41,10 @@ public class ObdParseTest {
     }
 
     @Test public void dataMissing() { assertNull(Obd.data("NO DATA", 0x05, 1)); }
+
+    @Test public void pendingAndPermanentCodes() {
+        assertEquals("P0401", Obd.codes("47 01 04 01", "47"));
+        assertEquals("", Obd.codes("4A 00", "4A"));
+        assertEquals("P0401,P2463", Obd.codes("43 02 04 01 24 63"));
+    }
 }
