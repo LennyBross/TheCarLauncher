@@ -222,6 +222,9 @@ public class ThemeScreen extends Screen {
                 else if (what.equals("night:auto")) br.setAutoNight();
                 else if (what.startsWith("night:")) br.setNight("1".equals(what.substring(6)));
                 // from the phone app (MYDS Telefon)
+                else if (what.startsWith("motorset:")) {   // phone app: volume, bass, colour, type
+                    try { com.thecarlauncher.util.MotorSesi.get(act).set(new JSONObject(what.substring(9)).toString()); } catch (Throwable ignored) { }
+                }
                 else if (what.startsWith("motor:")) {
                     try { com.thecarlauncher.util.MotorSesi.get(act).set("{\"on\":" + "1".equals(what.substring(6)) + "}"); } catch (Throwable ignored) { }
                 }
@@ -567,6 +570,8 @@ public class ThemeScreen extends Screen {
         try {
             com.thecarlauncher.util.MotorSesi ms = com.thecarlauncher.util.MotorSesi.get(act);
             JSONObject mst = new JSONObject(ms.state());
+            JSONObject cfg = new JSONObject(ms.settings());   // what the phone shows: volume, bass, colour, type
+            for (String k : new String[]{"volume", "bass", "bright", "engine"}) if (cfg.has(k)) mst.put(k, cfg.get(k));
             o.put("cpOn", ms.on());
             o.put("cpRpm", mst.optInt("rpm"));
             o.put("cpName", mst.optString("label", "Motor sesi"));
