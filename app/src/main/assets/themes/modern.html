@@ -93,6 +93,7 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 /* player */
 #pl{left:var(--g);right:var(--g);bottom:calc(var(--u)*126);height:calc(var(--u)*96);display:flex;align-items:center;padding:0 calc(var(--u)*22) 0 calc(var(--u)*14);gap:calc(var(--u)*18);overflow:hidden}
 #art{position:relative;width:calc(var(--u)*78);height:calc(var(--u)*78);border-radius:50%;background:var(--key) center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--mut);will-change:transform}
+#art:not(.has)::after{display:none}
 #art::after{content:'';position:absolute;left:50%;top:50%;width:calc(var(--u)*12);height:calc(var(--u)*12);margin:calc(var(--u)*-6) 0 0 calc(var(--u)*-6);border-radius:50%;background:var(--fg);opacity:.9}
 #art svg{width:45%;height:45%;stroke-width:2}
 #meta{flex:1;min-width:0}
@@ -156,16 +157,19 @@ body:not(.nomap) #wg{display:none}
 </div>
 
 <div class="card" id="dock">
-  <div class="t" data-o="map" id="mapB"><svg viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></svg>Harita</div>
-  <div class="t" data-o="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Müzik</div>
-  <div class="t" data-o="phone"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Telefon</div>
-  <div class="t" data-o="apps"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Uygulamalar</div>
-  <div class="t" data-o="vehicle"><svg viewBox="0 0 24 24"><path d="M3 15l2-6h14l2 6v3H3zM7 18v2M17 18v2"/></svg>Araç</div>
-  <div class="t" data-o="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ayarlar</div>
+  <div class="t" data-o="map" data-i="nav" id="mapB">Harita</div>
+  <div class="t" data-o="music" data-i="music">Müzik</div>
+  <div class="t" data-o="radio" data-i="radio">Radyo</div>
+  <div class="t" data-o="phone" data-i="phone">Telefon</div>
+  <div class="t" data-o="aa" data-i="aa">Android Auto</div>
+  <div class="t" data-o="eq" data-i="eq">Hi-Fi</div>
+  <div class="t" data-o="minimal" data-i="gauge">Sade</div>
+  <div class="t" data-o="settings" data-i="settings">Ayarlar</div></div>
 </div>
 
 <script src="common.js"></script>
 <script src="widgets.js"></script>
+<script>[].forEach.call(document.querySelectorAll('#dock .t[data-i]'), function (e) { e.insertAdjacentHTML('afterbegin', icon(e.dataset.i)); });</script>
 <script>
 var ACC = [['sari','#E8C547'],['turkuaz','#5CC8B0'],['mavi','#4C9BFF'],['turuncu','#FF8A3D'],['kirmizi','#FF5A4A'],['mor','#B48CFF'],['beyaz','#E6E6ED']];
 function setAcc(k) { document.body.dataset.acc = k; store('modern.accent', k); paintSw(); }
@@ -291,6 +295,7 @@ car.on(function (s) {
     var a = s.artId ? call('mediaArt') : '';
     $('art').style.backgroundImage = a ? 'url(' + a + ')' : '';
     $('art').firstElementChild.style.display = a ? 'none' : '';
+    $('art').classList.toggle('has', !!a);
   }
 
   $('kNight').classList.toggle('on', s.night === false);

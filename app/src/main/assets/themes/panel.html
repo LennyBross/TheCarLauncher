@@ -153,8 +153,9 @@ body.day svg.seg7 .on{filter:none}
 <script>
 // Tell-tale style pictograms for the key row (no words)
 var K = [
-  ['nav', MYDS_ICONS.nav, 'Harita'], ['srcPick', MYDS_ICONS.music, 'Müzik'], ['radio', MYDS_ICONS.radio, 'Radyo'], ['aa', MYDS_ICONS.aa, 'Android Auto'],
-  ['engine', MYDS_ICONS.engine, 'Motor sesi', 'mag'], ['eq', MYDS_ICONS.eq, 'Hi-Fi'], ['minimal', MYDS_ICONS.gauge, 'Sade mod'], ['settings', MYDS_ICONS.settings, 'Ayarlar']];
+  // the dock every theme shows: same keys, order and services
+  ['split', MYDS_ICONS.nav, 'Harita'], ['music', MYDS_ICONS.music, 'Müzik'], ['radio', MYDS_ICONS.radio, 'Radyo'], ['phone', MYDS_ICONS.phone, 'Telefon'],
+  ['aa', MYDS_ICONS.aa, 'Android Auto'], ['eq', MYDS_ICONS.eq, 'Hi-Fi'], ['minimal', MYDS_ICONS.gauge, 'Sade'], ['settings', MYDS_ICONS.settings, 'Ayarlar']];
 var hasMaps = false;
 $('mid').onclick = function () { call('open', 'vehicle'); };
 var SEG7 = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g', ' ': '' };
@@ -260,7 +261,7 @@ car.on(function (s) {
   var sv = v === null ? '---' : String(Math.round(v)); while (sv.length < 3) sv = ' ' + sv;
   $('spd').innerHTML = seg7(sv);
   cpOn = s.cp ? !!s.cpOn : null;
-  $('k-engine').classList.toggle('on', !!s.cpOn);
+  var ke = $('k-engine'); if (ke) ke.classList.toggle('on', !!s.cpOn);
   if (s.rpm) { tach(s.rpm / 7000, true); $('rpmT').textContent = s.rpm + ' D/D' + (s.coolant !== undefined ? '  ·  ' + Math.round(s.coolant) + '°C' : ''); }
   else if (s.obd && !!(s.obd.target || s.obd.mode === 'ble')) { tach(0, false); $('rpmT').textContent = '— D/D'; }
   else if (s.cpOn && s.cpRpm) { tach(s.cpRpm / (s.cpRed || 6500), true); $('rpmT').textContent = s.cpRpm + ' D/D' + (s.cpGear ? '  ·  ' + s.cpGear : ''); }
