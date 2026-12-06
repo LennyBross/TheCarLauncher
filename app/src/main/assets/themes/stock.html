@@ -363,13 +363,14 @@ var IC = {
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/><circle cx="12" cy="12" r="6.5"/>'
 };
 // the dock every theme shows: same keys, order and services
-var BTN = [['Harita', 'nav', 'split'], ['Müzik', 'music', 'music'], ['Radyo', 'radio', 'radio'], ['Telefon', 'phone', 'phone'], ['Android Auto', 'aa', 'aa'], ['Hi-Fi', 'eq', 'eq'], ['Sade', 'gauge', 'minimal'], ['Ayarlar', 'settings', 'settings']];
+var BTN = [['Harita', 'nav', 'split'], ['Müzik', 'music', 'music'], ['Radyo', 'radio', 'radio'], ['Android Auto', 'aa', 'aa'], ['Hi-Fi', 'eq', 'eq'], ['Sade', 'gauge', 'minimal'], ['Ayarlar', 'settings', 'settings']];
 var hasMaps = false;
 window.fitLabels = fitLabels;
 function fitLabels() {
   [].forEach.call(document.querySelectorAll('.bt span'), function (sp) {
     var f = 17; sp.style.fontSize = f + 'px';
-    while (sp.scrollWidth > sp.parentNode.clientWidth - 8 && f > 11) { f -= 0.5; sp.style.fontSize = f + 'px'; }
+    while (sp.scrollWidth > sp.parentNode.clientWidth - 8 && f > 13) { f -= 0.5; sp.style.fontSize = f + 'px'; }
+    if (sp.scrollWidth > sp.parentNode.clientWidth - 8) { sp.style.whiteSpace = 'normal'; sp.style.lineHeight = '1.1'; sp.style.textAlign = 'center'; }
   });
 }
 setTimeout(fitLabels, 50); addEventListener('load', fitLabels);
