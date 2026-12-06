@@ -81,6 +81,16 @@ body.day .dock button{background:linear-gradient(180deg,#FFFFFF,#F1F1F1);box-sha
 .dock button{position:relative}
 .dock button .live{position:absolute;top:1.6vh;right:1.8vh;width:1.8vh;height:1.8vh;border-radius:50%;background:#2ECC71;display:none}
 .dock button.on .live{display:block}
+/* Literatür record: half out of the media card, turning while it plays (rotation only, nothing redrawn) */
+#media{position:relative;overflow:hidden}
+#media>div:not(#ldisc){position:relative;z-index:1}
+#ldisc{position:absolute;right:-14vh;top:50%;width:36vh;height:36vh;margin-top:-18vh;z-index:0;pointer-events:none}
+#ldisc .rec{position:absolute;inset:0;border-radius:50%;will-change:transform;box-shadow:0 0 0 .35vh rgba(242,198,109,.55)}
+#ldisc .vy-grv{position:absolute;inset:0;border-radius:50%;background:center/100% 100% no-repeat}
+#ldisc .lb{position:absolute;inset:31%;border-radius:50%;background:#F2C66D center/cover no-repeat;box-shadow:0 0 0 .25vh rgba(0,0,0,.5)}
+#ldisc i{position:absolute;left:50%;top:50%;width:2.2vh;height:2.2vh;margin:-1.1vh 0 0 -1.1vh;border-radius:50%;background:#F2C66D}
+#ttl,#art{max-width:62%}
+body.day #ldisc .rec{box-shadow:0 0 0 .35vh rgba(168,115,15,.55)}
 </style>
 </head>
 <body>
@@ -94,7 +104,7 @@ body.day .dock button{background:linear-gradient(180deg,#FFFFFF,#F1F1F1);box-sha
         <div class="fact"><b id="avg">—</b><span>L/100 km</span></div>
       </div>
     </button>
-    <div class="card glass" id="media">
+    <div class="card glass" id="media"><div id="ldisc"><div class="rec"><div class="vy-grv"></div><div class="lb"></div><i></i></div></div>
       <div><div id="src">Medya</div><div id="ttl">Çalan bir şey yok</div><div id="art"></div></div>
       <div class="ctl">
         <button id="prev" aria-label="Önceki"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.2v14H6zM19 5v14L9.2 12z"/></svg></button>
@@ -107,6 +117,8 @@ body.day .dock button{background:linear-gradient(180deg,#FFFFFF,#F1F1F1);box-sha
   <div class="dock" id="dock"></div>
 </div>
 <script src="common.js"></script>
+<script src="widgets.js"></script>
+<script>var litArt;</script>
 <script>
 var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
     PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>';
@@ -156,6 +168,8 @@ car.on(function (s) {
   $('art').textContent = s.artist || '';
   $('play').innerHTML = s.playing ? PAUSE : PLAY;
   document.body.classList.toggle('playing', !!s.playing);
+  if (window.MW && MW.disc) { if (s.artId !== litArt) { litArt = s.artId; var lu = s.artId ? call('mediaArt') : ''; document.querySelector('#ldisc .lb').style.backgroundImage = lu ? 'url(' + lu + ')' : ''; }
+    MW.disc(document.getElementById('ldisc')).set(!!s.playing); }
   // phone connected to Android Auto: a green dot on its button
   var aa = document.querySelector('.dock button[data-k="aa"]'); if (aa) aa.classList.toggle('on', !!s.aaOn);
 });

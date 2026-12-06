@@ -136,6 +136,36 @@ var MYDS_FONTS = { 'Roboto': 'Roboto.ttf', 'Montserrat': null, 'Open Sans': 'Ope
   } catch (e) {}
 })();
 
+// ---- Motion (06.12): Soft Touch and Liquid Slide. Transform/opacity only (cheap on this GPU); lite mode
+// (after freezes) keeps the press scale but drops every transition and the page slide.
+(function () {
+  try {
+    var st = document.createElement('style');
+    st.textContent =
+      // Soft Touch: pressed = 4 % smaller, quick in, soft spring back on release
+      'button,.t,.kb,.ch,.wgb,.tile,.key,[data-o],[data-a],[data-k]{transition:transform .22s cubic-bezier(.34,1.56,.64,1)}' +
+      'button:active,.t:active,.kb:active,.ch:active,.wgb:active,.tile:active,.key:active,[data-o]:active,[data-a]:active,[data-k]:active{transform:scale(.96);transition:transform .07s ease-out}' +
+      // Liquid Slide: forward pages come in from the right, pages gone back to from the left, 220 ms
+      '@keyframes lsR{from{transform:translate3d(7%,0,0);opacity:.55}to{transform:none;opacity:1}}' +
+      '@keyframes lsL{from{transform:translate3d(-7%,0,0);opacity:.55}to{transform:none;opacity:1}}' +
+      'html.lsR body{animation:lsR .22s cubic-bezier(.2,.8,.2,1) both}html.lsL body{animation:lsL .22s cubic-bezier(.2,.8,.2,1) both}';
+    (document.head || document.documentElement).appendChild(st);
+    // direction: a page already in this session's trail = going back (from the left); else forward
+    var here = location.pathname.split('/').pop() || 'index', trail = [];
+    try { trail = JSON.parse(sessionStorage.getItem('myds.trail') || '[]'); } catch (e) { }
+    var at = trail.lastIndexOf(here), dir;
+    if (at >= 0) { dir = at < trail.length - 1 ? 'lsL' : ''; trail = trail.slice(0, at + 1); }
+    else { dir = trail.length ? 'lsR' : ''; trail.push(here); }
+    if (trail.length > 12) trail = trail.slice(-12);
+    try { sessionStorage.setItem('myds.trail', JSON.stringify(trail)); } catch (e) { }
+    var lite = document.documentElement.classList.contains('lite');
+    if (dir && !lite) {
+      document.documentElement.classList.add(dir);
+      setTimeout(function () { document.documentElement.classList.remove(dir); }, 260);   // no layer left behind
+    }
+  } catch (e) {}
+})();
+
 // DS4+: every page takes the noir look (grained black, frosted glass, white light).
 (function () {
   try {

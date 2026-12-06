@@ -139,7 +139,7 @@ var MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 
 var DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 var TH = +(call('theme') || 14);
 // Literatür and Panel draw a square cover; the others a round one
-var RP = TH === 11 || TH === 4 ? MW.KINDS.splayer : MW.KINDS.rplayer, mode = +(store('sademod.m') || 0), S = {};
+var RP = store('sademod.vinyl') === '1' ? MW.KINDS.vplayer : TH === 11 || TH === 4 ? MW.KINDS.splayer : MW.KINDS.rplayer, mode = +(store('sademod.m') || 0), S = {};
 function setMode(m) {
   mode = (m + 4) % 4; store('sademod.m', String(mode));
   document.body.className = document.body.className.replace(/\bm\d\b/g, '').trim() + ' m' + mode;

@@ -92,7 +92,8 @@ svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 
 /* player */
 #pl{left:var(--g);right:var(--g);bottom:calc(var(--u)*126);height:calc(var(--u)*96);display:flex;align-items:center;padding:0 calc(var(--u)*22) 0 calc(var(--u)*14);gap:calc(var(--u)*18);overflow:hidden}
-#art{width:calc(var(--u)*70);height:calc(var(--u)*70);border-radius:calc(var(--u)*16);background:var(--key) center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--mut)}
+#art{position:relative;width:calc(var(--u)*78);height:calc(var(--u)*78);border-radius:50%;background:var(--key) center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--mut);will-change:transform}
+#art::after{content:'';position:absolute;left:50%;top:50%;width:calc(var(--u)*12);height:calc(var(--u)*12);margin:calc(var(--u)*-6) 0 0 calc(var(--u)*-6);border-radius:50%;background:var(--fg);opacity:.9}
 #art svg{width:45%;height:45%;stroke-width:2}
 #meta{flex:1;min-width:0}
 #tt{font-size:calc(var(--u)*28);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -283,6 +284,7 @@ car.on(function (s) {
   T('tt', s.title || 'Çalan bir şey yok');
   T('ar', [s.artist, s.srcLabel].filter(function (x) { return x; }).join(' · ') || ' ');
   $('pp').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M8 5l11 7-11 7z"/>';
+  MW.spin($('art')).set(!!s.playing);   // the cover turns like a record while playing
   S($('bar'), 'width', Math.round(s.dur > 0 ? Math.min(100, (s.pos || 0) / s.dur * 100) : 0) + '%');
   if (s.artId !== artId) {
     artId = s.artId;

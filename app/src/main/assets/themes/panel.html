@@ -48,6 +48,14 @@ body.day .bars i.on{box-shadow:none}
 #mt{font-size:4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ma{font-size:2.6vh;color:var(--vfd2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #eq{flex:1;display:flex;gap:.6vh;align-items:flex-end;min-height:6vh}
+/* 80'digi cassette: line art in the display colour; only the two reels turn */
+#cassW{display:flex;justify-content:center;margin:.6vh 0}
+#cass{height:15vh;width:auto;overflow:visible;filter:none}
+#cass *{fill:none;stroke:var(--vfd);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+#cass .body{fill:var(--off)}#cass .lab{fill:var(--off);stroke:var(--vfd2)}#cass .win{stroke:var(--vfd2)}
+#cass .tp{fill:rgba(var(--pvr,86,242,255),.16);stroke:var(--vfd2)}#cass .hole{fill:var(--bg)}
+#cass text{fill:var(--vfd);stroke:none;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px}
+#cass .reel{transform-box:fill-box;transform-origin:center;will-change:transform}
 #eq i{flex:1;background:var(--vfd);opacity:.85;border-radius:.2vh;transition:height .15s}
 .mk{display:flex;gap:1.2vh}
 .mk button,.keys button{border:none;background:transparent;color:var(--vfd);border-radius:1.2vh;box-shadow:inset 0 0 0 1px var(--edge);display:flex;align-items:center;justify-content:center}
@@ -122,6 +130,7 @@ body.day svg.seg7 .on{filter:none}
     <div class="lbl"><svg class="ic" id="srcI" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span id="srcT"></span></div>
     <div id="mt" class="glow">---</div>
     <div id="ma"></div>
+    <div id="cassW"><svg id="cass" viewBox="0 0 200 92"><rect class="body" x="2" y="2" width="196" height="88" rx="9"/><rect class="lab" x="14" y="10" width="172" height="16" rx="3"/><text id="cassT" x="100" y="22" text-anchor="middle">---</text><rect class="win" x="40" y="26" width="120" height="28" rx="5"/><g class="reel" data-cx="64"><circle class="tp" cx="64" cy="40" r="15"/><circle cx="64" cy="40" r="7.5"/><path d="M64 40 L70.5 40.0"/><path d="M64 40 L67.2 45.6"/><path d="M64 40 L60.7 45.6"/><path d="M64 40 L57.5 40.0"/><path d="M64 40 L60.8 34.4"/><path d="M64 40 L67.3 34.4"/></g><g class="reel" data-cx="136"><circle class="tp" cx="136" cy="40" r="15"/><circle cx="136" cy="40" r="7.5"/><path d="M136 40 L142.5 40.0"/><path d="M136 40 L139.2 45.6"/><path d="M136 40 L132.7 45.6"/><path d="M136 40 L129.5 40.0"/><path d="M136 40 L132.8 34.4"/><path d="M136 40 L139.3 34.4"/></g><path class="tape" d="M64 55 L76 70 H124 L136 55"/><path class="body2" d="M52 90 L60 74 H140 L148 90"/><circle class="hole" cx="76" cy="82" r="3"/><circle class="hole" cx="124" cy="82" r="3"/></svg></div>
     <div id="eq"></div>
     <div class="mk">
       <button class="key" id="prev" aria-label="Önceki"><svg class="ic" viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5 9 12l10 7z"/></svg></button>
@@ -140,6 +149,7 @@ body.day svg.seg7 .on{filter:none}
 </div>
 <div id="veil" style="position:fixed;top:0;right:0;bottom:0;left:0;background:#000;pointer-events:none;opacity:0;z-index:25"></div>
 <script src="common.js"></script>
+<script src="widgets.js"></script>
 <script>
 // Tell-tale style pictograms for the key row (no words)
 var K = [
@@ -267,6 +277,13 @@ car.on(function (s) {
   $('srcT').textContent = (tun ? 'FM' : (s.srcLabel || '')).toLocaleUpperCase('tr-TR');
   $('mt').textContent = tun ? (s.khz / 1000).toFixed(1) + ' MHZ' : (s.title || '---').toLocaleUpperCase('tr-TR');
   $('ma').textContent = tun ? (s.rdsPs || '') : (s.artist || '').toLocaleUpperCase('tr-TR');
+  (function () {   // cassette: tape moves from the left reel to the right one as the song goes
+    var f = s.dur > 0 ? Math.min(1, (s.pos || 0) / s.dur) : 0, rl = document.querySelectorAll('#cass .reel');
+    if (!rl.length) return;
+    rl[0].querySelector('.tp').setAttribute('r', (9 + 11 * (1 - f)).toFixed(1)); rl[1].querySelector('.tp').setAttribute('r', (9 + 11 * f).toFixed(1));
+    var t = (s.title || '---').toLocaleUpperCase('tr-TR'); if (t.length > 26) t = t.slice(0, 25) + '…'; $('cassT').textContent = t;
+    if (window.MW && MW.spin) { MW.spin(rl[0]).set(!!s.playing); MW.spin(rl[1]).set(!!s.playing); }
+  })();
   $('playI').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14" stroke-width="2.4"/>' : '<path d="M8 5v14l11-7z"/>';
   [].forEach.call($('eq').children, function (e, k) { e.style.height = (s.playing || tun ? 15 + Math.random() * 80 * (1 - k / 20) : 6) + '%'; });
 });

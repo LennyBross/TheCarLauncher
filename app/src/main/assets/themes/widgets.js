@@ -177,6 +177,98 @@
         el._force = true; return true;
       } }
   };
+  // ---- Vinyl Experience: a record turning at 33⅓ rpm (200°/s) with the cover as its label, a tone arm that
+  // swings on at play and off at pause, and a soft run-down. The grooves are drawn ONCE to a picture; while
+  // playing only that one layer is rotated (no filters or shadows on it). Lite mode: the record stands still.
+  var VY = { list: [], raf: 0, last: 0, groove: '' };
+  function grooves() {
+    if (VY.groove) return VY.groove;
+    var n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n; var g = cv.getContext('2d'), c = n / 2;
+    g.fillStyle = '#0c0c0e'; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+    for (var r = c * 0.34; r < c * 0.985; r += 1.6) {           // fine grooves, a little uneven like a pressing
+      g.strokeStyle = 'rgba(255,255,255,' + (0.025 + 0.035 * Math.abs(Math.sin(r * 0.37))) + ')';
+      g.lineWidth = 0.8; g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke();
+    }
+    [0.52, 0.68, 0.84].forEach(function (f) {                   // gaps between tracks
+      g.strokeStyle = 'rgba(0,0,0,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(c, c, c * f, 0, 7); g.stroke();
+    });
+    var sh = g.createConicGradient ? g.createConicGradient(0.6, c, c) : null;   // light caught by the grooves (turns with the record)
+    if (sh) { [[0, .0], [.08, .10], [.16, 0], [.5, 0], [.58, .08], [.66, 0], [1, 0]].forEach(function (x) { sh.addColorStop(x[0], 'rgba(255,255,255,' + x[1] + ')'); });
+      g.fillStyle = sh; g.beginPath(); g.arc(c, c, c * 0.985, 0, 7); g.arc(c, c, c * 0.34, 0, 7, true); g.fill(); }
+    return (VY.groove = cv.toDataURL('image/png'));
+  }
+  function vySpin(t) {
+    VY.raf = 0;
+    var dt = VY.last ? Math.min(0.1, (t - VY.last) / 1000) : 0; VY.last = t;
+    var lite = document.documentElement.classList.contains('lite'), busy = false;
+    VY.list = VY.list.filter(function (d) { return d.el.isConnected; });
+    VY.list.forEach(function (d) {
+      var goal = d.playing && !lite ? 200 : 0;
+      d.w += (goal - d.w) * Math.min(1, dt * (goal ? 1.6 : 1.1));   // spin up in ~1 s, run down softly
+      if (Math.abs(d.w) < 0.5 && !goal) d.w = 0;
+      d.a = (d.a + d.w * dt) % 360;
+      d.rec.style.transform = 'rotate(' + d.a.toFixed(2) + 'deg)';
+      if (d.w || goal) busy = true;
+    });
+    if (busy && !document.hidden) VY.raf = requestAnimationFrame(vySpin); else VY.last = 0;
+  }
+  function vyKick() { if (!VY.raf) { VY.last = 0; VY.raf = requestAnimationFrame(vySpin); } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) vyKick(); });
+  /** Any element turned like a record while playing (spin up, 33⅓ rpm, soft run-down). */
+  MW.spin = function (host, rec) {
+    var d = VY.list.filter(function (x) { return x.host === host; })[0];
+    if (!d) { d = { host: host, el: host, rec: rec || host, a: 0, w: 0, playing: false }; VY.list.push(d); }
+    return { set: function (playing) { if (d.playing !== playing) { d.playing = playing; host.classList.toggle('on', playing); vyKick(); } } };
+  };
+  MW.vinyl = function (host) {   // turns any element holding .vy markup into a living record
+    var g = q(host, '.vy-grv'); if (g && !g.style.backgroundImage) g.style.backgroundImage = 'url(' + grooves() + ')';
+    return MW.spin(host, q(host, '.vy-rec'));
+  };
+  /** A theme's own record (any markup with .vy-grv for the grooves and .rec for the turning part). */
+  MW.disc = function (host) {
+    var g = q(host, '.vy-grv'); if (g && !g.style.backgroundImage) g.style.backgroundImage = 'url(' + grooves() + ')';
+    return MW.spin(host, q(host, '.rec'));
+  };
+  MW.vinylHtml = function () {
+    return '<div class="vy"><div class="vy-plate"></div><div class="vy-rec"><div class="vy-grv"></div><div class="vy-lbl"><div class="ph">' + svg('music') + '</div></div><i class="vy-pin"></i></div>' +
+      '<div class="vy-sheen"></div>' +
+      '<svg class="vy-arm" viewBox="0 0 100 100"><circle class="b" cx="84" cy="14" r="8"/><circle class="b2" cx="84" cy="14" r="3.2"/><path class="t" d="M84 14 L80 62 Q79 70 70 76"/><rect class="h" x="62" y="72" width="11" height="7" rx="1.5" transform="rotate(-34 67 75)"/></svg></div>';
+  };
+  K.vinyl = { name: 'Plak', sub: 'dönen plak, kapak, pikap kolu', ic: 'music', r: 1.55,
+    html: function () {
+      return '<div class="wgc wvy">' + MW.vinylHtml() + '<div class="tx"><div class="wgh" style="position:static">Plak</div><b></b><span></span>' +
+        '<div class="bt"><button class="wgb" data-a="prev">' + svg('prev') + '</button><button class="wgb pp" data-a="play">' + svg('play') + '</button><button class="wgb" data-a="next">' + svg('next') + '</button></div></div></div>';
+    },
+    update: function (el, s) {
+      txt(el, '.tx b', s.title || 'Çalan bir şey yok'); txt(el, '.tx span', s.artist || '');
+      var pp = q(el, '.pp'), k = s.playing ? 'pause' : 'play'; if (pp._k !== k) { pp._k = k; pp.innerHTML = svg(k); }
+      setArt(q(el, '.vy-lbl'), art(s));
+      MW.vinyl(q(el, '.vy')).set(!!s.playing);
+    } };
+  K.vplayer = { name: 'Plak (kare)', sub: 'sadece dönen plak; dokun: çal / duraklat', ic: 'music', r: 1,
+    html: function () { return '<div class="wvp" data-a="play">' + MW.vinylHtml() + '</div>'; },
+    update: function (el, s) { setArt(q(el, '.vy-lbl'), art(s)); MW.vinyl(q(el, '.vy')).set(!!s.playing); } };
+  // ---- Plak player: the cover as a turning disc with a spindle, half over a rounded card that holds the song,
+  // a progress line and the keys. Colours come from the theme (card, text, accent).
+  K.pplayer = { name: 'Plak player', sub: 'dönen kapak + şarkı kartı, ilerleme, düğmeler', ic: 'music', r: 1.55,
+    html: function () {
+      return '<div class="wpp"><div class="cd"><div class="tx"><b></b><span></span></div><div class="src"></div>' +
+        '<div class="pg"><i></i></div><div class="tm"><span class="p n">0:00</span><span class="d n">0:00</span></div>' +
+        '<div class="bt"><button data-a="prev">' + svg('prev') + '</button><button class="pp" data-a="play">' + svg('play') + '</button><button data-a="next">' + svg('next') + '</button></div></div>' +
+        '<div class="dk" data-a="play"><div class="ph">' + svg('music') + '</div><i class="sp"></i></div></div>';
+    },
+    layout: function (el, w, h) {   // the disc is sized by the height; the card starts under its middle
+      var d = Math.round(Math.min(h * 0.8, w * 0.42)), dk = q(el, '.dk'), cd = q(el, '.cd');
+      dk.style.width = dk.style.height = d + 'px'; dk.style.top = Math.round((h - d) / 2) + 'px';
+      cd.style.left = Math.round(d / 2) + 'px'; cd.style.paddingLeft = Math.round(d / 2 + h * 0.07) + 'px';
+    },
+    update: function (el, s) {
+      txt(el, '.tx b', s.title || 'Çalan bir şey yok'); txt(el, '.tx span', s.artist || '');
+      txt(el, '.src', s.srcLabel || ''); txt(el, '.tm .p', mmss(s.pos)); txt(el, '.tm .d', mmss(s.dur));
+      q(el, '.pg i').style.width = (s.dur > 0 ? Math.min(100, (s.pos || 0) / s.dur * 100) : 0).toFixed(1) + '%';
+      var pp = q(el, '.pp'), k = s.playing ? 'pause' : 'play'; if (pp._k !== k) { pp._k = k; pp.innerHTML = svg(k); }
+      var dk = q(el, '.dk'); setArt(dk, art(s)); MW.spin(dk).set(!!s.playing);
+    } };
   MW.KINDS = K;
 
   // ---- layout: a fixed grid of COLS columns across the widget area. A round/square widget takes 2
