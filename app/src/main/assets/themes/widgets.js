@@ -179,74 +179,147 @@
   };
   MW.KINDS = K;
 
-  var row, key, list = [], last = {}, editing = false;
+  // ---- layout: a fixed grid of COLS columns across the widget area. A round/square widget takes 2
+  // columns, a wide one 3. Each widget keeps its column, so the places stay where the driver put them.
+  var COLS = 6;
+  var row, key, list = [], last = {}, editing = false, sel = -1;
+  function span(k) { return K[k] && K[k].r > 1.2 ? 3 : 2; }
   function save() { store(key, JSON.stringify(list)); }
-  function widthOf(k) { return Math.round(row.clientHeight * (K[k] ? K[k].r : 1)); }
-  function used() { var w = 0; list.forEach(function (k) { w += widthOf(k); }); return w + Math.max(0, list.length - 1) * gap(); }
   function gap() { return parseFloat(getComputedStyle(row).columnGap || getComputedStyle(row).gap) || 16; }
-  function fits(k) { return used() + (list.length ? gap() : 0) + widthOf(k) <= row.clientWidth + 1; }
+  function colW() { return (row.clientWidth + gap()) / COLS; }
+  function occupied(skip) { var o = []; list.forEach(function (w, i) { if (i === skip) return; for (var c = w.c; c < w.c + span(w.k); c++) o[c] = true; }); return o; }
+  function freeAt(c, s, skip) { if (c < 0 || c + s > COLS) return false; var o = occupied(skip); for (var x = c; x < c + s; x++) if (o[x]) return false; return true; }
+  function firstFree(s) { for (var c = 0; c + s <= COLS; c++) if (freeAt(c, s, -1)) return c; return -1; }
+  function normalize(raw) {
+    var out = [], c = 0;
+    (raw || []).forEach(function (w) {
+      if (typeof w === 'string') w = { k: w, c: c };          // older saves: a plain list, left to right
+      if (!w || !K[w.k]) return;
+      var s = span(w.k), at = Math.max(0, Math.min(COLS - s, w.c | 0));
+      list = out;
+      if (!freeAt(at, s, -1)) at = firstFree(s);
+      if (at < 0) return;
+      out.push({ k: w.k, c: at }); c = at + s;
+    });
+    return out;
+  }
+  function place(el, w) {
+    var cw = colW();
+    el.style.left = Math.round(w.c * cw) + 'px';
+    el.style.width = Math.round(span(w.k) * cw - gap()) + 'px';
+  }
 
   function build() {
     row.innerHTML = '';
-    list.forEach(function (k, i) {
-      var d = K[k]; if (!d) return;
-      var el = document.createElement('div'); el.className = 'wgi'; el.dataset.k = k;
-      el.style.width = widthOf(k) + 'px';
-      el.innerHTML = d.html() + '<div class="wge"><button data-e="l">‹</button><button class="x" data-e="x">×</button><button data-e="r">›</button></div>';
+    var cw = colW();
+    if (editing) {   // the empty places, drawn as dashed boxes the driver can tap to add a widget there
+      for (var c = 0; c < COLS; c++) {
+        var g = document.createElement('div'); g.className = 'wgslot' + (occupied(-1)[c] ? ' full' : ''); g.dataset.c = c;
+        g.style.left = Math.round(c * cw) + 'px'; g.style.width = Math.round(cw - gap()) + 'px';
+        g.innerHTML = '<b>+</b>';
+        g.onclick = function (ev) { var c0 = +ev.currentTarget.dataset.c; if (sel >= 0) { moveTo(sel, c0); return; } picker(c0); };
+        row.appendChild(g);
+      }
+    }
+    list.forEach(function (w, i) {
+      var d = K[w.k]; if (!d) return;
+      var el = document.createElement('div'); el.className = 'wgi' + (editing && i === sel ? ' sel' : ''); el.dataset.k = w.k; el.dataset.i = i;
+      place(el, w);
+      el.innerHTML = d.html() + '<div class="wge"><button class="x" data-e="x">×</button></div>';
       el.onclick = function (ev) {
         var t = ev.target.closest('button,[data-a]');
         if (editing) {
-          if (!t || !t.dataset.e) return;
-          if (t.dataset.e === 'x') list.splice(i, 1);
-          else { var j = i + (t.dataset.e === 'l' ? -1 : 1); if (j >= 0 && j < list.length) { var tmp = list[i]; list[i] = list[j]; list[j] = tmp; } }
-          save(); build(); return;
+          if (el._dragged) { el._dragged = false; return; }
+          if (t && t.dataset.e === 'x') { list.splice(i, 1); sel = -1; save(); build(); return; }
+          sel = sel === i ? -1 : i; build(); return;   // tap = pick it up; then tap an empty place
         }
         if (t && t.dataset.a) { call('media', t.dataset.a); return; }
         if (t && t.dataset.o) { call('open', t.dataset.o); return; }
         if (t && d.act && d.act(el, t)) { setTimeout(function () { d.update(el, last); }, 300); return; }
         if (d.open) call('open', d.open);
       };
+      if (editing) drag(el, i);
       row.appendChild(el);
-      if (d.layout) d.layout(el, widthOf(k), row.clientHeight);
+      if (d.layout) d.layout(el, parseFloat(el.style.width), row.clientHeight);
       try { d.update(el, last); } catch (e) { }
     });
-    var add = document.createElement('button'); add.className = 'wgadd'; add.innerHTML = '<b>+</b>Widget ekle';
-    add.style.width = Math.round(row.clientHeight * 0.75) + 'px';
-    add.onclick = picker;
-    if (fitsAny()) row.appendChild(add);
+    var hint = document.getElementById('wghint');
+    if (hint) hint.textContent = sel >= 0 ? 'Şimdi boş bir yere dokun ya da sürükle' : 'Widget\'ı sürükle ya da dokunup boş yere dokun · boş yere dokun: ekle';
     if (window.sendRects) setTimeout(window.sendRects, 60);
   }
-  function fitsAny() { for (var k in K) if (fits(k)) return true; return false; }
 
-  function picker() {
+  /** Move widget i to start at column c (clamped). Widgets in the way move to the nearest free place;
+   *  when one has nowhere to go, nothing moves. */
+  function moveTo(i, c) {
+    var w = list[i], s = span(w.k), keep = list.map(function (o) { return o.c; });
+    w.c = Math.max(0, Math.min(COLS - s, c));
+    var ok = true;
+    list.forEach(function (o, n) {
+      if (!ok || n === i || !(w.c < o.c + span(o.k) && o.c < w.c + s)) return;
+      var best = -1, bd = 99, so = span(o.k);
+      for (var x = 0; x + so <= COLS; x++) if (freeAt(x, so, n) && Math.abs(x - keep[n]) < bd) { bd = Math.abs(x - keep[n]); best = x; }
+      if (best < 0) ok = false; else o.c = best;
+    });
+    if (!ok) list.forEach(function (o, n) { o.c = keep[n]; });
+    sel = -1; save(); build();
+  }
+
+  function drag(el, i) {
+    var x0, y0, on = false, base;
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      x0 = e.clientX; y0 = e.clientY; on = true; base = parseFloat(el.style.left);
+      try { el.setPointerCapture(e.pointerId); } catch (x) { }
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!on) return;
+      var dx = e.clientX - x0;
+      if (Math.abs(dx) > 10 || Math.abs(e.clientY - y0) > 10) { el._dragged = true; el.classList.add('drag'); }
+      if (el._dragged) el.style.left = (base + dx) + 'px';
+    });
+    function end() {
+      if (!on) return; on = false; el.classList.remove('drag');
+      if (el._dragged) moveTo(i, Math.round(parseFloat(el.style.left) / colW()));
+    }
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+
+  function picker(at) {
     var pk = document.getElementById('wgpk');
+    function fitsK(k) { var s = span(k); return at !== undefined && freeAt(Math.min(at, COLS - s), s, -1) || firstFree(s) >= 0; }
     pk.innerHTML = '<div class="box"><h2>Widget ekle</h2><div class="ls">' + Object.keys(K).map(function (k) {
-      return '<button class="wgb" data-k="' + k + '"' + (fits(k) ? '' : ' disabled') + '>' + svg(K[k].ic) + K[k].name + '<small>' + K[k].sub + (fits(k) ? '' : ' · yer yok') + '</small></button>'; }).join('') +
+      var ok = fitsK(k);
+      return '<button class="wgb" data-k="' + k + '"' + (ok ? '' : ' disabled') + '>' + svg(K[k].ic) + K[k].name + '<small>' + K[k].sub + ' · ' + (span(k) === 3 ? 'geniş' : 'kare') + (ok ? '' : ' · yer yok') + '</small></button>'; }).join('') +
       '</div><div class="ft"><button class="wgb" data-c="1">Vazgeç</button></div></div>';
     pk.classList.add('on');
     pk.onclick = function (ev) {
       var t = ev.target.closest('button');
       if (ev.target === pk || (t && t.dataset.c)) { pk.classList.remove('on'); return; }
-      if (t && t.dataset.k && !t.disabled) { list.push(t.dataset.k); save(); pk.classList.remove('on'); build(); }
+      if (t && t.dataset.k && !t.disabled) {
+        var s = span(t.dataset.k), c = at !== undefined ? Math.min(at, COLS - s) : -1;
+        if (c < 0 || !freeAt(c, s, -1)) c = firstFree(s);
+        if (c >= 0) { list.push({ k: t.dataset.k, c: c }); save(); }
+        pk.classList.remove('on'); build();
+      }
     };
   }
   function setEdit(on) {
-    editing = on; row.classList.toggle('edit', on);
+    editing = on; sel = -1; row.classList.toggle('edit', on);
+    document.body.classList.toggle('wgediting', on);
     document.getElementById('wgbar').classList.toggle('on', on);
     build();
   }
 
   MW.mount = function (el, storeKey, defaults) {
     row = el; key = storeKey;
-    try { list = JSON.parse(store(key) || 'null'); } catch (e) { list = null; }
-    if (!Array.isArray(list)) list = defaults.slice();
-    list = list.filter(function (k) { return K[k]; });
+    var raw; try { raw = JSON.parse(store(key) || 'null'); } catch (e) { raw = null; }
+    list = normalize(Array.isArray(raw) ? raw : defaults.slice());
     var bar = document.createElement('div'); bar.id = 'wgbar';
-    bar.innerHTML = '<button class="wgb" data-b="add">+ Widget ekle</button><button class="wgb" data-b="clr">Hepsini kaldır</button><button class="wgb on" data-b="ok">Bitti</button>';
-    bar.onclick = function (ev) { var t = ev.target.closest('button'); if (!t) return; if (t.dataset.b === 'add') picker(); else if (t.dataset.b === 'clr') { list = []; save(); build(); } else setEdit(false); };
+    bar.innerHTML = '<div id="wghint"></div><button class="wgb" data-b="add">+ Widget ekle</button><button class="wgb" data-b="clr">Hepsini kaldır</button><button class="wgb on" data-b="ok">Bitti</button>';
+    bar.onclick = function (ev) { var t = ev.target.closest('button'); if (!t) return; if (t.dataset.b === 'add') picker(); else if (t.dataset.b === 'clr') { list = []; sel = -1; save(); build(); } else setEdit(false); };
     document.body.appendChild(bar);
     var pk = document.createElement('div'); pk.id = 'wgpk'; document.body.appendChild(pk);
-    // long press on the row (or on the empty place it covers) opens edit mode
+    // long press on the area (or on the empty place it covers) opens edit mode
     var timer = null, x0 = 0, y0 = 0;
     function down(e) { if (editing) return; x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(function () { timer = null; setEdit(true); }, 650); }
     function move(e) { if (timer && (Math.abs(e.clientX - x0) > 12 || Math.abs(e.clientY - y0) > 12)) { clearTimeout(timer); timer = null; } }

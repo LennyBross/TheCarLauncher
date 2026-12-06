@@ -103,21 +103,26 @@
 .wmo .pm{position:absolute;left:calc(var(--u)*16);right:calc(var(--u)*16);bottom:calc(var(--u)*16);display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*10)}
 .wmo .pm .wgb{height:calc(var(--u)*72);font-size:calc(var(--u)*40);font-weight:400}
 
-/* ---- edit mode */
+/* ---- grid: widgets sit at fixed columns (absolute, set by widgets.js) */
+#wg{display:block}
+.wgi{position:absolute;top:0;bottom:0}
+/* ---- edit mode: the area becomes a solid tray with its places drawn; the rest of the screen dims */
+body.wgediting::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:4;pointer-events:none}
+#wg.edit{z-index:5;background:linear-gradient(var(--card),var(--card)),var(--bg,#14171d);border:1px solid var(--line);border-radius:calc(var(--u)*26);outline:calc(var(--u)*14) solid var(--card)}
 #wg.edit .wgi>*:not(.wge){pointer-events:none}
-#wg.edit .wgi{animation:wgw 1.6s ease-in-out infinite}
-@keyframes wgw{0%,100%{transform:rotate(-.4deg)}50%{transform:rotate(.4deg)}}
-.wge{display:none;position:absolute;left:0;right:0;bottom:calc(var(--u)*-6);justify-content:center;gap:calc(var(--u)*8);z-index:3}
+#wg.edit .wgi{cursor:grab;z-index:2}
+#wg.edit .wgi.sel{outline:calc(var(--u)*5) solid var(--a);outline-offset:calc(var(--u)*4);border-radius:var(--r,calc(var(--u)*26))}
+#wg.edit .wgi.drag{z-index:3;opacity:.85;transition:none}
+.wgslot{position:absolute;top:0;bottom:0;border:2px dashed var(--line);border-radius:calc(var(--u)*20);display:grid;place-items:center;color:var(--mut);z-index:1}
+.wgslot b{font-size:calc(var(--u)*48);font-weight:300;line-height:1;opacity:.6}
+.wgslot.full b{display:none}
+.wge{display:none;position:absolute;right:calc(var(--u)*-12);top:calc(var(--u)*-12);z-index:3}
 #wg.edit .wge{display:flex}
-.wge button{width:calc(var(--u)*60);height:calc(var(--u)*60);border-radius:50%;border:2px solid var(--bgc,#000);background:var(--fg);color:var(--card);font-size:calc(var(--u)*26);font-weight:800;display:grid;place-items:center;padding:0}
-.wge button.x{background:#E5483B;color:#fff}
-.wgadd{flex:none;height:100%;border:2px dashed var(--line);border-radius:var(--r,calc(var(--u)*26));display:none;align-items:center;justify-content:center;flex-direction:column;gap:calc(var(--u)*8);color:var(--mut);font-size:calc(var(--u)*20);font-weight:700;background:transparent}
-#wg.edit .wgadd{display:flex}
-.wgadd b{font-size:calc(var(--u)*56);font-weight:300;line-height:1}
-.wgdone{position:absolute;right:0;top:calc(var(--u)*-2);transform:translateY(-100%);display:none;height:calc(var(--u)*0)}
-#wgbar{position:fixed;left:50%;top:calc(var(--u)*124);transform:translateX(-50%);display:none;gap:calc(var(--u)*10);z-index:6;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*20);padding:calc(var(--u)*8);box-shadow:0 calc(var(--u)*8) calc(var(--u)*30) rgba(0,0,0,.4)}
+.wge button{width:calc(var(--u)*56);height:calc(var(--u)*56);border-radius:50%;border:2px solid var(--card);background:#E5483B;color:#fff;font-size:calc(var(--u)*28);font-weight:800;display:grid;place-items:center;padding:0;pointer-events:auto}
+#wgbar{position:fixed;left:var(--g,16px);right:var(--g,16px);top:var(--g,16px);display:none;align-items:center;gap:calc(var(--u)*10);z-index:6;background:linear-gradient(var(--card),var(--card)),var(--bg,#14171d);border:1px solid var(--line);border-radius:calc(var(--u)*20);padding:calc(var(--u)*10)}
 #wgbar.on{display:flex}
-#wgbar .wgb{height:calc(var(--u)*60);padding:0 calc(var(--u)*24)}
+#wghint{flex:1;padding:0 calc(var(--u)*14);color:var(--mut);font-size:calc(var(--u)*19)}
+#wgbar .wgb{height:calc(var(--u)*72);padding:0 calc(var(--u)*28);font-size:calc(var(--u)*20)}
 #wgpk{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:7}
 #wgpk.on{display:flex}
 #wgpk .box{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*26);padding:calc(var(--u)*22);width:calc(var(--u)*1000);max-width:94vw;max-height:88vh;overflow:auto}
@@ -129,5 +134,3 @@
 #wgpk .ls button svg{width:calc(var(--u)*30);height:calc(var(--u)*30);color:var(--a)}
 #wgpk .ft{display:flex;justify-content:flex-end;margin-top:calc(var(--u)*14)}
 #wgpk .ft .wgb{height:calc(var(--u)*60);padding:0 calc(var(--u)*30)}
-@media (prefers-reduced-motion:reduce){#wg.edit .wgi{animation:none}}
-body.rm #wg.edit .wgi{animation:none}
