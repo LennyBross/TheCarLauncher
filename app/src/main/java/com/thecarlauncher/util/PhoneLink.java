@@ -302,6 +302,9 @@ public final class PhoneLink {
                 break;
             case "ping":
                 break;
+            case "file":   // a picture, song or any file from the phone, in pieces (FileIn puts it where the unit's apps see it)
+                FileIn.onChunk(app, o);
+                break;
             case "carPhoto":   // the owner picked the car picture on the phone: it becomes the side view everywhere
                 try {
                     OwnCarPhoto.fromPhone(app, android.util.Base64.decode(o.optString("png"), android.util.Base64.DEFAULT));
@@ -374,11 +377,51 @@ public final class PhoneLink {
             case "eqtest": job = new Runnable() { public void run() { final com.thecarlauncher.media.Tone t = com.thecarlauncher.media.Tone.get(c); t.probe(new Runnable() { public void run() { sendDiag("MYDS Hi-Fi · EQ testi\n\n" + t.diag()); } }); } }; break;
             case "psatest": job = new Runnable() { public void run() { sendDiag(PsaDiag.probe(c)); } }; break;
             case "suphetesti": job = new Runnable() { public void run() { SuspectTest.start(c, new SuspectTest.Done() { public void accept(String r) { sendDiag(r); } }); } }; break;
+            case "tamrapor": job = new Runnable() { public void run() { sendDiag(fullReport(c)); TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
             case "surusgonder": job = new Runnable() { public void run() { TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
             default: return false;
         }
         new Thread(job, "report").start();
         return true;
+    }
+
+    /**
+     * Everything the separate report buttons gave, in one text: SENTINEL, screen freezes, sound, Hi-Fi/EQ test,
+     * and the engine ECU (a fresh PSA read only while standing still with OBD up, else the last one).
+     * The last drive log follows as its own file.
+     */
+    static String fullReport(Context c) {
+        StringBuilder r = new StringBuilder();
+        String ver = "?";
+        try { ver = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Throwable ignored) { }
+        r.append("MyDS RAPOR · ").append(ver).append(" · ")
+                .append(new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date())).append("\n");
+        section(r, "SENTINEL", new Section() { public String get() { Sentinel s = Sentinel.get(); return s == null ? "henüz başlamadı" : s.report(); } });
+        section(r, "EKRAN DONMALARI", new Section() { public String get() { String d = StallWatch.report(); return d.isEmpty() ? "donma kaydı yok" : d; } });
+        section(r, "SES", new Section() { public String get() { return AudioReport.build(c); } });
+        section(r, "HI-FI / EQ TESTİ", new Section() { public String get() throws Exception {
+            final com.thecarlauncher.media.Tone t = com.thecarlauncher.media.Tone.get(c);
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            t.probe(new Runnable() { public void run() { done.countDown(); } });
+            done.await(12, java.util.concurrent.TimeUnit.SECONDS);
+            return t.diag();
+        } });
+        section(r, "MOTOR BEYNİ (PSA, yalnız okuma)", new Section() { public String get() {
+            ObdHub h = ObdHub.get();
+            boolean parked = h != null && h.connected() && h.speed() >= 0 && h.speed() < 1;
+            if (parked) return PsaDiag.probe(c);
+            String last = PsaDiag.last();
+            return last.isEmpty() ? "yapılmadı (araç dururken ve OBD bağlıyken rapor alınca kendisi okur)" : "(son okuma)\n" + last;
+        } });
+        r.append("\nSon sürüş kaydı ayrı dosya olarak geliyor.");
+        return r.toString();
+    }
+
+    private interface Section { String get() throws Exception; }
+
+    private static void section(StringBuilder r, String title, Section s) {
+        r.append("\n\n===== ").append(title).append(" =====\n");
+        try { r.append(s.get()); } catch (Throwable e) { r.append("alınamadı: ").append(e); }
     }
 
     private static void sendDiag(String text) {

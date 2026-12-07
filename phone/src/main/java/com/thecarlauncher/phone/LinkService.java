@@ -65,15 +65,34 @@ public class LinkService extends Service {
         TX.execute(new Runnable() {
             public void run() {
                 try {
-                    OutputStream out = s.getOutputStream();
-                    out.write((o.toString() + "\n").getBytes(StandardCharsets.UTF_8));
-                    out.flush();
+                    synchronized (s) {
+                        OutputStream out = s.getOutputStream();
+                        out.write((o.toString() + "\n").getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                    }
                 } catch (Exception e) {
                     try { s.close(); } catch (Exception ignored) { }
                 }
             }
         });
         return true;
+    }
+
+    /** Sends now, on the caller's thread (big transfers: one piece in memory at a time). */
+    public static boolean sendNow(JSONObject o) {
+        Socket s = cur;
+        if (s == null) return false;
+        try {
+            synchronized (s) {
+                OutputStream out = s.getOutputStream();
+                out.write((o.toString() + "\n").getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            }
+            return true;
+        } catch (Exception e) {
+            try { s.close(); } catch (Exception ignored) { }
+            return false;
+        }
     }
 
     public static boolean open(String what) {
@@ -257,6 +276,10 @@ public class LinkService extends Service {
                     String all = recent && !prev.isEmpty() && !prev.contains(txt) ? prev + "\n\n" + txt : txt;
                     if (all.length() > 400000) all = all.substring(all.length() - 400000);
                     p.edit().putString("diag", all).putLong("diagAt", System.currentTimeMillis()).apply();
+                } else if ("fileOk".equals(t) || "fileErr".equals(t)) {
+                    FileSend.status(this, "fileOk".equals(t)
+                            ? (o.optBoolean("car") ? "Araç görseli oldu: " : "Teybe geldi: ") + o.optString("name") + "  →  " + o.optString("path").replace("/storage/emulated/0/", "")
+                            : "Teyp kaydedemedi: " + o.optString("name") + " (" + o.optString("err") + ")");
                 } else if ("trip".equals(t)) {
                     TripSave.piece(this, o.optString("name"), o.optInt("i"), o.optInt("n"), o.optString("d"));
                 } else if ("car".equals(t)) {

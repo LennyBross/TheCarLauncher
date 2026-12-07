@@ -151,11 +151,19 @@ public class MainActivity extends Activity implements LinkService.Listener {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == 72 && res == RESULT_OK && data != null) {
+            java.util.List<android.net.Uri> us = new java.util.ArrayList<>();
+            if (data.getClipData() != null) for (int k = 0; k < data.getClipData().getItemCount(); k++) us.add(data.getClipData().getItemAt(k).getUri());
+            else if (data.getData() != null) us.add(data.getData());
+            if (!us.isEmpty()) FileSend.send(this, us, pendingUse);
+        }
         if (req == 71 && res == RESULT_OK && data != null && data.getData() != null) {
             final android.net.Uri u = data.getData();
             new Thread(new Runnable() { public void run() { CarPhoto.fromPick(MainActivity.this, u); } }).start();
         }
     }
+
+    private String pendingUse = "save";
 
     /** What the pages call. Commands go to the unit; a few things are local to the phone. */
     public class Bridge {
@@ -217,6 +225,19 @@ public class MainActivity extends Activity implements LinkService.Listener {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
                 try { startActivityForResult(Intent.createChooser(i, "Araç fotoğrafı"), 71); } catch (Exception ignored) { }
             } });
+        }
+        /** Pick pictures, songs or any files to send to the unit; use = "save" or "car". */
+        @JavascriptInterface public void pickFiles(final String use, final String type) {
+            pendingUse = "car".equals(use) ? "car" : "save";
+            ui(new Runnable() { public void run() {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType(type == null || type.isEmpty() ? "*/*" : type)
+                        .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, !"car".equals(use));
+                try { startActivityForResult(Intent.createChooser(i, "Teybe gönder"), 72); } catch (Exception ignored) { }
+            } });
+        }
+        @JavascriptInterface public String fileStatus() {
+            android.content.SharedPreferences p = LinkService.prefs(MainActivity.this);
+            return System.currentTimeMillis() - p.getLong("fileAt", 0) < 10 * 60000 ? p.getString("fileSt", "") : "";
         }
         @JavascriptInterface public String diag() { return LinkService.prefs(MainActivity.this).getString("diag", ""); }
 
