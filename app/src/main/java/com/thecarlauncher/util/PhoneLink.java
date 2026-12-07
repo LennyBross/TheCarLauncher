@@ -406,6 +406,21 @@ public final class PhoneLink {
             done.await(12, java.util.concurrent.TimeUnit.SECONDS);
             return t.diag();
         } });
+        // The music on this unit may bypass Android's effects (Bluetooth / Android Auto audio goes through the
+        // head unit's own DSP). The DSP is reached through the vendor's audio API: list what it offers, and what
+        // the factory sound app calls, so the EQ can be moved onto it. Read only: nothing is called here.
+        section(r, "TEYPİN KENDİ SES İŞLEMCİSİ (DSP) — keşif", new Section() { public String get() {
+            StringBuilder d = new StringBuilder();
+            d.append(cut(RemoteSupport.classDump("android.audio.AudioEffect"), 6000)).append("\n");
+            java.util.regex.Pattern eqApp = java.util.regex.Pattern.compile("(?i)(eq|sound|audio|dsp|amp|effect)");
+            for (android.content.pm.PackageInfo pi : c.getPackageManager().getInstalledPackages(0)) {
+                String n = pi.packageName;
+                if (!(n.startsWith("com.tw.") || n.startsWith("com.android.") || n.startsWith("android.")) || !eqApp.matcher(n).find()) continue;
+                d.append("\n-- uygulama: ").append(n).append(" v").append(pi.versionName).append("\n");
+                if (n.startsWith("com.tw.")) d.append(cut(RemoteSupport.dexStrings(c, n + " (?i)(AudioEffect|setEq|setEQ|setBass|setTreble|setMid|setLoud|setTone|setBand|equaliz|dsp|subwoofer|setSound)"), 4000)).append("\n");
+            }
+            return d.toString();
+        } });
         section(r, "MOTOR BEYNİ (PSA, yalnız okuma)", new Section() { public String get() {
             ObdHub h = ObdHub.get();
             boolean parked = h != null && h.connected() && h.speed() >= 0 && h.speed() < 1;
@@ -418,6 +433,8 @@ public final class PhoneLink {
     }
 
     private interface Section { String get() throws Exception; }
+
+    private static String cut(String s, int max) { return s == null ? "" : s.length() <= max ? s : s.substring(0, max) + "\n…(kısaltıldı)"; }
 
     private static void section(StringBuilder r, String title, Section s) {
         r.append("\n\n===== ").append(title).append(" =====\n");
