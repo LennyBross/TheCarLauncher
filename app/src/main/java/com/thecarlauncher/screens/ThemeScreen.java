@@ -661,47 +661,24 @@ public class ThemeScreen extends Screen {
                 o.put("cruiseGuess", true);
                 o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, com.thecarlauncher.util.CruiseGuess.set())));
             }
-            // Engine ECU, record CC (drives of 06.12): bit 4.4 = cruise control ARMED (switched on, drops while
-            // braking; also on below 40 km/h where it cannot engage), byte 11 = the speed it was last SET to
-            // (OBD km/h: 87 when set at "90" on the dashboard). Engaged = armed, 40 km/h or more, and the
-            // speed held at the set speed. This replaces the plain guess whenever the ECU answers.
+            // Engine ECU, record CC. Drives of 06.12 and 10.12: byte 11 = the speed the cruise control was last SET
+            // to (OBD km/h; 0 → 67 → 47 exactly when the driver pressed SET). Bit 4.4 is NOT 'armed': it is 1 above
+            // ~30–50 km/h without braking, cruise or not; no 'engaged' flag was found in this record. Engaged =
+            // at 38 km/h or more, not braking, and the speed held within 3 km/h of the set speed (the held-speed
+            // check, or already engaged). This replaces the plain guess whenever the ECU answers.
             if (!o.has("cruiseState")) {
-                float arm = ob.value("engCruiseOn"), es = ob.value("engCruiseSet"), v = ob.speed();
-                if (!Float.isNaN(arm)) {
-                    boolean armed = arm > 0;
-                    boolean set = !Float.isNaN(es) && es >= 30 && es < 254;
-                    // near the set speed only by chance in town: also needs the speed held (or already engaged)
-                    boolean engaged = armed && set && v >= 40 && Math.abs(v - es) <= 3
+                float es = ob.value("engCruiseSet"), br = ob.value("engBrake"), v = ob.speed();
+                if (!Float.isNaN(es)) {
+                    boolean set = es >= 30 && es < 254;
+                    boolean braking = !Float.isNaN(br) && br > 0;
+                    boolean engaged = set && !braking && v >= 38 && Math.abs(v - es) <= 3
                             && (com.thecarlauncher.util.CruiseGuess.on() || sCruiseEngaged);
                     sCruiseEngaged = engaged;
-                    o.put("cruiseArmed", armed);
                     o.put("cruiseOn", engaged);
                     o.remove("cruiseGuess");
-                    if (set) o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, es)));
+                    if (set) { o.put("cruiseSet", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, es))); o.put("cruiseMem", Math.round(com.thecarlauncher.util.CruiseGuess.dash(act, es))); }
                     o.put("cruiseSrc", "engine");
                 }
-            }
-            JSONObject dr = new JSONObject();
-            String[][] dk = {{"psaDoorFL", "fl"}, {"psaDoorFR", "fr"}, {"psaDoorRL", "rl"}, {"psaDoorRR", "rr"}};
-            for (String[] k : dk) { float dv = ob.value(k[0]); if (!Float.isNaN(dv)) dr.put(k[1], dv > 0); }
-            float dl = ob.value("psaDoorLamp");
-            if (!Float.isNaN(dl)) dr.put("any", dl > 0);
-            if (dr.length() > 0) o.put("doors", dr);
-            float odo = ob.value("psaOdo"), sk = ob.value("psaSvcKm"), sd = ob.value("psaSvcDays"), tk = ob.value("psaTripKm"), ts = ob.value("psaTripS");
-            if (!Float.isNaN(odo) && odo > 1000 && odo < 2000000) { o.put("odo", Math.round(odo)); o.put("odoSrc", "bsi"); }
-            if (!Float.isNaN(sk) && sk >= 0 && sk < 60000) { o.put("svcKm", Math.round(sk)); if (o.has("odo")) o.put("oilKm", o.optLong("odo") + Math.round(sk)); }
-            if (!Float.isNaN(sd) && sd >= 0 && sd < 1500) o.put("svcDays", Math.round(sd));
-            if (!Float.isNaN(tk) && tk >= 0) o.put("tripKm", Math.round(tk * 10) / 10.0);
-            if (!Float.isNaN(ts) && ts >= 0) o.put("tripMin", Math.round(ts / 60));
-            JSONArray ty = new JSONArray();
-            for (String k : new String[]{"tyreFL", "tyreFR", "tyreRL", "tyreRR"}) { float tp = ob.value(k); ty.put(Float.isNaN(tp) ? JSONObject.NULL : (Object) (Math.round(tp * 100) / 100.0)); }
-            if (!Float.isNaN(ob.value("tyreFL")) || !Float.isNaN(ob.value("tyreRR"))) o.put("tyres", ty);
-            // the engine ECU's own records (PSA KWP via OBD): the real turbo pressure (no 255 kPa ceiling),
-            // cruise control / limiter, the particle filter and its additive
-            float eb = ob.value("engBoost"), ebs = ob.value("engBoostSet"), ebar = ob.value("engBaro");
-            if (!Float.isNaN(eb) && !Float.isNaN(ebar) && eb > 300 && eb < 4000 && ebar > 700 && ebar < 1200) {
-                o.put("boostReal", Math.round(Math.max(0, eb - ebar)) / 1000.0);
-                if (!Float.isNaN(ebs) && ebs > 300 && ebs < 4000) o.put("boostSet", Math.round(Math.max(0, ebs - ebar)) / 1000.0);
             }
             float soot = ob.value("dpfSoot");
             if (!Float.isNaN(soot)) {
