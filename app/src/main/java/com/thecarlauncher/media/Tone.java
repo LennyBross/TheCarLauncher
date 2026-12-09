@@ -322,7 +322,7 @@ public final class Tone {
     }
     /** Sends the whole sound state to the amplifier (Raise 0xC5, same frame as the factory EQ page). */
     public synchronized void amp() {
-        if (!bridge()) { ampSt = "CAN köprüsü yüklü değil"; return; }
+        if (!bridge()) { ampSt = ""; return; }
         double lo = (curve[0] + curve[1] + curve[2]) / 3.0, mi = (curve[4] + curve[5] + curve[6]) / 3.0, hi = (curve[7] + curve[8] + curve[9]) / 3.0;
         int bassA = amp7((bass + lo * .75) * 7 / 9.0), trebA = amp7((treble + hi * .75) * 7 / 9.0), midA = amp7((mid + mi * .75) * 7 / 9.0);
         boolean loudOn = loud > 0 || "night".equals(preset);

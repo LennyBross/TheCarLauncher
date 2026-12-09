@@ -91,9 +91,10 @@ function draw() {
   $('svc').innerHTML = [0, 1, 2, 3].map(function (n) { return '<button data-s="' + n + '" class="' + ((H.svc || 0) === n ? 'a' : '') + '">' + (n ? n : 'Kapalı') + '</button>'; }).join('');
   [].forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { H.svc = +b.dataset.s; call('hifiSvc', H.svc); draw(); }; });
   var eq = H.ok ? 'Ses işleme devrede' + (H.sessions ? ' (' + H.sessions + ')' : '') : (H.preset === 'flat' && !H.bass && !H.treble ? 'Ses işleme kapalı (ayar düz)' : 'Ses işleme devreye girmedi');
-  var amp = H.amp ? (H.ampSt || 'Denon amfisine bağlı') : 'Denon amfisine bağlantı yok: CataraPatara CAN köprüsü yüklü değil';
-  $('sub').textContent = eq + ' · ' + amp;
-  $('sub').style.color = H.amp && H.ok ? '' : 'var(--warn)';
+  // the Denon amplifier is only set from here through the CAN bridge (removed by the owner): no warning about it
+  var amp = H.amp ? (H.ampSt || 'Denon amfisine bağlı') : '';
+  $('sub').textContent = eq + (amp ? ' · ' + amp : '');
+  $('sub').style.color = H.ok ? '' : 'var(--warn)';
   $('smart').className = H.smart ? 'a' : '';
   $('smart').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 15c2-6 4-6 6 0s4 6 6 0 3-5 4-3"/><circle cx="19" cy="5" r="1.5"/></svg>Akıllı EQ · ' + (H.smart ? 'Açık' : 'Kapalı');
   function d1(x) { x = Math.round((x || 0) * 10) / 10; return (x > 0 ? '+' : '') + String(x).replace('.', ','); }

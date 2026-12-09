@@ -739,7 +739,7 @@ public class ThemeScreen extends Screen {
         com.thecarlauncher.util.ObdHub oh = com.thecarlauncher.util.ObdHub.get();
         if (oh != null && oh.connected()) return null;
         if (com.thecarlauncher.util.CanLive.range >= 0) return null;
-        if (!com.thecarlauncher.util.CanLive.installed(act, com.thecarlauncher.util.CanLive.PKG_BRIDGE)) return "CAN köprüsü yüklü değil · dokun, kur";
+        if (!com.thecarlauncher.util.CanLive.installed(act, com.thecarlauncher.util.CanLive.PKG_BRIDGE)) return null;   // the owner removed the bridge: nothing to install
         if (System.currentTimeMillis() - com.thecarlauncher.util.CanLive.bridgeAt > 10000) return "CAN köprüsü çalışmıyor · dokun, aç";
         if (com.thecarlauncher.util.CanLive.bridgeLines == 0) return "Köprü sistem kaydını okuyamıyor";
         if (com.thecarlauncher.util.CanLive.bridgeRev == 0) return "Fabrika CAN uygulaması veri yazmıyor";
