@@ -27,8 +27,11 @@ public final class StallWatch {
     /** Told on each recorded stall (from the watchdog thread). */
     public static volatile Runnable onStall;
 
+    private static Context app;
+
     public static synchronized void start(Context c) {
         if (th != null) return;
+        app = c.getApplicationContext();
         file = new File(c.getFilesDir(), "stalls.txt");
         try { if (file.exists()) last = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8"); } catch (Throwable ignored) { }
         final Handler main = new Handler(Looper.getMainLooper());
@@ -57,10 +60,21 @@ public final class StallWatch {
     /** What MyDS shows right now (theme page, live map), set by the theme screen: says where a freeze happened. */
     public static volatile String where = "";
 
+    /** Version and drawing mode at the time of a freeze (does lite help?). */
+    private static String drawMode() {
+        if (app == null) return "";
+        String v = "";
+        try { v = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Throwable ignored) { }
+        boolean lite = false;
+        try { lite = Prefs.bool(app, "ui_lite", false); } catch (Throwable ignored) { }
+        return " · " + v + (lite ? " · sade çizim açık" : " · sade çizim kapalı");
+    }
+
     private static void record(long stuck) {
         StringBuilder b = new StringBuilder();
         b.append("== ").append(new SimpleDateFormat("dd.MM HH:mm:ss", Locale.US).format(new Date()))
-                .append("  ana iş parçacığı ").append(stuck).append(" ms takıldı · ").append(where.isEmpty() ? "?" : where).append('\n');
+                .append("  ana iş parçacığı ").append(stuck).append(" ms takıldı · ").append(where.isEmpty() ? "?" : where)
+                .append(drawMode()).append('\n');
         for (StackTraceElement e : Looper.getMainLooper().getThread().getStackTrace()) b.append("  at ").append(e).append('\n');
         String rep = b.toString();
         String all = rep + "\n" + last;
