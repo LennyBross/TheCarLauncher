@@ -417,7 +417,10 @@ public final class PhoneLink {
                 String n = pi.packageName;
                 if (!(n.startsWith("com.tw.") || n.startsWith("com.android.") || n.startsWith("android.")) || !eqApp.matcher(n).find()) continue;
                 d.append("\n-- uygulama: ").append(n).append(" v").append(pi.versionName).append("\n");
-                if (n.startsWith("com.tw.")) d.append(cut(RemoteSupport.dexStrings(c, n + " (?i)(AudioEffect|setEq|setEQ|setBass|setTreble|setMid|setLoud|setTone|setBand|equaliz|dsp|subwoofer|setSound)"), 4000)).append("\n");
+                if (n.startsWith("com.tw.")) {
+                    d.append(cut(RemoteSupport.dexStrings(c, n + " (?i)(AudioEffect|setEq|setEQ|setBass|setTreble|setMid|setLoud|setTone|setBand|equaliz|dsp|subwoofer|setSound|setParameters|TWUtil|asp3702|=%d|eq_|_eq|band)"), 5000)).append("\n");
+                    d.append(cut(appClasses(c, n), 9000)).append("\n");
+                }
             }
             return d.toString();
         } });
@@ -433,6 +436,48 @@ public final class PhoneLink {
     }
 
     private interface Section { String get() throws Exception; }
+
+    /**
+     * Read-only look inside another installed app (the factory EQ): its classes whose names speak of sound,
+     * with their methods and constants. Classes are loaded WITHOUT running their code (initialize = false);
+     * only compile-time constants are read.
+     */
+    static String appClasses(Context c, String pkg) {
+        StringBuilder b = new StringBuilder();
+        try {
+            Context pc = c.createPackageContext(pkg, Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
+            ClassLoader cl = pc.getClassLoader();
+            String apk = c.getPackageManager().getApplicationInfo(pkg, 0).sourceDir;
+            @SuppressWarnings("deprecation") dalvik.system.DexFile dx = new dalvik.system.DexFile(apk);
+            java.util.regex.Pattern want = java.util.regex.Pattern.compile("(?i)(eq|dsp|asp|audio|sound|tw|util|effect|amp)");
+            java.util.Enumeration<String> en = dx.entries();
+            int shown = 0;
+            while (en.hasMoreElements() && shown < 30) {
+                String cn = en.nextElement();
+                if (!cn.startsWith(pkg) && !cn.startsWith("android.tw") && !cn.contains(".tw.")) continue;
+                if (!want.matcher(cn.substring(cn.lastIndexOf('.') + 1)).find() && !cn.contains("Util")) continue;
+                try {
+                    Class<?> k = Class.forName(cn, false, cl);
+                    b.append("\n# ").append(cn).append('\n');
+                    for (java.lang.reflect.Method m : k.getDeclaredMethods()) {
+                        StringBuilder sig = new StringBuilder("  ").append(m.getName()).append('(');
+                        Class<?>[] ps = m.getParameterTypes();
+                        for (int i = 0; i < ps.length; i++) sig.append(i > 0 ? "," : "").append(ps[i].getSimpleName());
+                        b.append(sig).append(") → ").append(m.getReturnType().getSimpleName()).append('\n');
+                    }
+                    for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                        int mo = f.getModifiers();
+                        if (!java.lang.reflect.Modifier.isStatic(mo) || !java.lang.reflect.Modifier.isFinal(mo)) continue;
+                        Class<?> t = f.getType();
+                        if (!(t.isPrimitive() || t == String.class)) continue;
+                        try { f.setAccessible(true); b.append("  = ").append(f.getName()).append(" ").append(f.get(null)).append('\n'); } catch (Throwable ignored) { }
+                    }
+                    shown++;
+                } catch (Throwable e) { b.append("\n# ").append(cn).append(" (okunamadı: ").append(e.getClass().getSimpleName()).append(")\n"); }
+            }
+        } catch (Throwable e) { b.append("sınıflar okunamadı: ").append(e); }
+        return b.toString();
+    }
 
     private static String cut(String s, int max) { return s == null ? "" : s.length() <= max ? s : s.substring(0, max) + "\n…(kısaltıldı)"; }
 
