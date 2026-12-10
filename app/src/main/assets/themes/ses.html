@@ -79,7 +79,7 @@ function status() {
   else t = 'Ünite EQ: ' + (H.devBands || []).length + ' bant · ' + (H.devBands || []).map(function (f) { return f >= 1000 ? Math.round(f / 1000) + 'k' : f; }).join(' / ') + ' Hz'
     + (H.hasBoost ? ' · bas' : '') + (H.hasWidth ? ' · sahne' : '') + (H.hasLoud ? ' · dolgunluk' : '');
   if (H.amp) t = 'Denon amfisi (CAN): bas, tiz, orta, ambiyans, loudness, subwoofer · ' + (H.ampSt || '') + ' — ' + t;
-  else t = 'Denon amfisi için CataraPatara CAN kurulu olmalı · ' + t;
+  // (no bridge: nothing about it)
   $('st').textContent = t;
 }
 function presets() {
