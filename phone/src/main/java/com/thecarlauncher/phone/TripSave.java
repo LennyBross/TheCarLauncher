@@ -28,7 +28,8 @@ final class TripSave {
             byte[] gz = android.util.Base64.decode(buf.toString(), android.util.Base64.NO_WRAP);
             byte[] txt = gunzip(gz);
             String where = save(c, n, txt);
-            LinkService.prefs(c).edit().putString("trip", n).putString("tripUri", where).putLong("tripAt", System.currentTimeMillis()).apply();
+            if (n.startsWith("MyDS-paket")) LinkService.prefs(c).edit().putString("paket", n).putString("paketUri", where).putLong("paketAt", System.currentTimeMillis()).apply();
+            else LinkService.prefs(c).edit().putString("trip", n).putString("tripUri", where).putLong("tripAt", System.currentTimeMillis()).apply();
         } catch (Exception e) {
             LinkService.prefs(c).edit().putString("trip", "HATA: " + e.getMessage()).apply();
         }

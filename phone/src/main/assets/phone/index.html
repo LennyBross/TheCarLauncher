@@ -321,8 +321,8 @@ body.t4 nav button.on{box-shadow:var(--glow)}
       <button class="app" onclick="Car.open('library')"><i class="lib"><svg viewBox="0 0 24 24"><circle cx="14.5" cy="12" r="7"/><circle cx="14.5" cy="12" r="2.2"/><rect x="2.5" y="4.5" width="11" height="15" rx="1.6" fill="#fff" stroke="none"/><path d="M5.5 15.5h5" stroke="#3A6BF0"/></svg></i>Kitaplık</button>
     </div>
     <!-- one report: SENTINEL, freezes, sound, Hi-Fi test, engine ECU (fresh when parked) + the last drive log -->
-    <button class="chip" style="margin-top:12px;width:100%;height:56px;font-weight:800" onclick="Car.send('tamrapor');this.textContent='Rapor hazırlanıyor (~20 sn; araç duruyorsa motor beyni de okunur, ~1 dk)… üstte çıkacak'">Rapor al</button>
-    <p class="note" style="margin:8px 0 0">Tek rapor: sistem durumu, donmalar, ses, Hi-Fi testi, motor beyni ve son sürüş kaydı.</p>
+    <button class="chip" style="margin-top:12px;width:100%;height:56px;font-weight:800" id="pkB" onclick="pkWait=Date.now();Car.send('tamrapor');this.textContent='Hazırlanıyor… (~1 dk) hazır olunca paylaş açılacak'">Rapor al</button>
+    <p class="note" id="pkT" style="margin:8px 0 0">Tek dosya: rapor, motor beyni, son sürüş kaydı ve Hi-Fi için EQ uygulaması. Hazır olunca paylaş ekranı kendiliğinden açılır; Claude'u seç, gönder.</p>
     <p class="note" id="perm" style="margin:12px 0 0">Telefonda çalan şarkının arabada görünmesi için <a href="#" onclick="Car.allowMedia();return false">bildirim erişimini aç</a>.</p>
   </div>
 </section>
@@ -555,6 +555,9 @@ window.updateAvail=function(v){$('upd').style.display='block';$('updT').textCont
 });
 setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
   try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
+var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
+  $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';
+  if(pkWait&&at>pkWait){pkWait=0;$('pkB').textContent='Rapor al';Car.paketShare();}}catch(e){}},1500);
 setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=st}catch(e){}},1500);
 var bt;$('br').addEventListener('input',function(){clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v)},150)});
 try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}

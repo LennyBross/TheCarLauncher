@@ -253,6 +253,19 @@ public class MainActivity extends Activity implements LinkService.Listener {
                     .putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(u)).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             runOnUiThread(new Runnable() { public void run() { try { startActivity(android.content.Intent.createChooser(i, "Sürüş kaydını gönder")); } catch (Exception ignored) { } } });
         }
+        /** The one-button package: name|time, and sharing it. */
+        @JavascriptInterface public String paket() {
+            android.content.SharedPreferences p = LinkService.prefs(MainActivity.this);
+            String n = p.getString("paket", "");
+            return n.isEmpty() ? "" : n + "|" + p.getLong("paketAt", 0);
+        }
+        @JavascriptInterface public void paketShare() {
+            String u = LinkService.prefs(MainActivity.this).getString("paketUri", "");
+            if (u.isEmpty()) return;
+            final android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(u)).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            runOnUiThread(new Runnable() { public void run() { try { startActivity(android.content.Intent.createChooser(i, "MyDS paketini gönder")); } catch (Exception ignored) { } } });
+        }
         @JavascriptInterface public void diagClear() { LinkService.prefs(MainActivity.this).edit().remove("diag").apply(); }
 
         /** Share the freeze report (WhatsApp, mail, Claude…). */

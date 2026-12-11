@@ -378,14 +378,39 @@ public final class PhoneLink {
             case "psatest": job = new Runnable() { public void run() { sendDiag(PsaDiag.probe(c)); } }; break;
             case "suphetesti": job = new Runnable() { public void run() { SuspectTest.start(c, new SuspectTest.Done() { public void accept(String r) { sendDiag(r); } }); } }; break;
             case "tamrapor": job = new Runnable() { public void run() {
-                sendDiag(fullReport(c)); TripLog t = TripLog.get(); if (t != null) t.sendLast();
-                // once: a copy of the factory EQ app, so its DSP commands can be read (Hi-Fi on the ASP3702)
-                if (t != null && !Prefs.bool(c, "eqApkSent", false)) try {
-                    java.io.File src = new java.io.File(c.getPackageManager().getApplicationInfo("com.tw.eq", 0).sourceDir);
-                    java.io.File cp = new java.io.File(c.getCacheDir(), "com.tw.eq.apk");
-                    java.nio.file.Files.copy(src.toPath(), cp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    t.sendFile(cp); Prefs.put(c, "eqApkSent", true);
-                } catch (Throwable ignored) { }
+                // ONE file with everything: the report, the last drive recording and a copy of the factory
+                // EQ app (for the Hi-Fi work). It lands in the phone's Download/MyDS and the phone opens
+                // "share" by itself, so the owner only picks where to send it.
+                TripLog t = TripLog.get();
+                java.io.File pk = new java.io.File(c.getCacheDir(), "MyDS-paket-"
+                        + new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(new java.util.Date()) + ".txt");
+                try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(pk), "UTF-8")) {
+                    w.write(fullReport(c));
+                    java.io.File lf = t == null ? null : t.lastFile();
+                    if (lf != null && lf.length() < 8_000_000) {
+                        w.write("\n\n===== SÜRÜŞ KAYDI " + lf.getName() + " =====\n");
+                        try (java.io.Reader in = new java.io.InputStreamReader(new java.io.FileInputStream(lf), "UTF-8")) {
+                            char[] b = new char[16384]; int r; while ((r = in.read(b)) > 0) w.write(b, 0, r);
+                        }
+                    }
+                    try {
+                        java.io.File src = new java.io.File(c.getPackageManager().getApplicationInfo("com.tw.eq", 0).sourceDir);
+                        if (src.length() < 15_000_000) {
+                            w.write("\n\n===== com.tw.eq.apk base64 =====\n");
+                            try (java.io.InputStream in = new java.io.FileInputStream(src)) {
+                                byte[] b = new byte[57 * 1000]; int r, n;
+                                while (true) {
+                                    n = 0; while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
+                                    if (n == 0) break;
+                                    w.write(Base64.encodeToString(b, 0, n, Base64.NO_WRAP)); w.write('\n');
+                                    if (n < b.length) break;
+                                }
+                            }
+                            w.write("\n===== son =====\n");
+                        }
+                    } catch (Throwable ignored) { }
+                } catch (Throwable e) { sendDiag(fullReport(c)); return; }
+                if (t != null) t.sendFile(pk); else sendDiag(fullReport(c));
             } }; break;
             case "surusgonder": job = new Runnable() { public void run() { TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
             default: return false;
