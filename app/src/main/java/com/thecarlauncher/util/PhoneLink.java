@@ -377,7 +377,16 @@ public final class PhoneLink {
             case "eqtest": job = new Runnable() { public void run() { final com.thecarlauncher.media.Tone t = com.thecarlauncher.media.Tone.get(c); t.probe(new Runnable() { public void run() { sendDiag("MYDS Hi-Fi · EQ testi\n\n" + t.diag()); } }); } }; break;
             case "psatest": job = new Runnable() { public void run() { sendDiag(PsaDiag.probe(c)); } }; break;
             case "suphetesti": job = new Runnable() { public void run() { SuspectTest.start(c, new SuspectTest.Done() { public void accept(String r) { sendDiag(r); } }); } }; break;
-            case "tamrapor": job = new Runnable() { public void run() { sendDiag(fullReport(c)); TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
+            case "tamrapor": job = new Runnable() { public void run() {
+                sendDiag(fullReport(c)); TripLog t = TripLog.get(); if (t != null) t.sendLast();
+                // once: a copy of the factory EQ app, so its DSP commands can be read (Hi-Fi on the ASP3702)
+                if (t != null && !Prefs.bool(c, "eqApkSent", false)) try {
+                    java.io.File src = new java.io.File(c.getPackageManager().getApplicationInfo("com.tw.eq", 0).sourceDir);
+                    java.io.File cp = new java.io.File(c.getCacheDir(), "com.tw.eq.apk");
+                    java.nio.file.Files.copy(src.toPath(), cp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    t.sendFile(cp); Prefs.put(c, "eqApkSent", true);
+                } catch (Throwable ignored) { }
+            } }; break;
             case "surusgonder": job = new Runnable() { public void run() { TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
             default: return false;
         }

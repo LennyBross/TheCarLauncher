@@ -222,6 +222,9 @@ public final class TripLog {
 
     public boolean recording() { return out != null; }
 
+    /** Any file to the phone the same way (gzip pieces); it lands in the phone's Download/MyDS. */
+    public void sendFile(final File f) { h.post(new Runnable() { public void run() { deliver(f); } }); }
+
     // ---- Winulator telemetry: list, read and export recorded drives
     public String listJson() {
         org.json.JSONArray a = new org.json.JSONArray();
