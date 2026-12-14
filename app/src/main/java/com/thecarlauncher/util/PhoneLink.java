@@ -393,22 +393,40 @@ public final class PhoneLink {
                             char[] b = new char[16384]; int r; while ((r = in.read(b)) > 0) w.write(b, 0, r);
                         }
                     }
+                    // only the code of the factory EQ app (classes*.dex), not its pictures: small enough to carry
                     try {
                         java.io.File src = new java.io.File(c.getPackageManager().getApplicationInfo("com.tw.eq", 0).sourceDir);
-                        if (src.length() < 15_000_000) {
-                            w.write("\n\n===== com.tw.eq.apk base64 =====\n");
-                            try (java.io.InputStream in = new java.io.FileInputStream(src)) {
-                                byte[] b = new byte[57 * 1000]; int r, n;
-                                while (true) {
-                                    n = 0; while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
-                                    if (n == 0) break;
-                                    w.write(Base64.encodeToString(b, 0, n, Base64.NO_WRAP)); w.write('\n');
-                                    if (n < b.length) break;
+                        w.write("\n\n===== com.tw.eq kodu · " + src.getPath() + " · " + src.length() / 1024 + " KB =====\n");
+                        int dexN = 0;
+                        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(src)) {
+                            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = z.entries();
+                            while (en.hasMoreElements()) {
+                                java.util.zip.ZipEntry e = en.nextElement();
+                                if (!e.getName().matches("classes\\d*\\.dex")) continue;
+                                dexN++;
+                                w.write("===== dex " + e.getName() + " base64 =====\n");
+                                try (java.io.InputStream in = z.getInputStream(e)) {
+                                    byte[] b = new byte[57 * 1000]; int r, n;
+                                    while (true) {
+                                        n = 0; while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
+                                        if (n == 0) break;
+                                        w.write(Base64.encodeToString(b, 0, n, Base64.NO_WRAP)); w.write('\n');
+                                        if (n < b.length) break;
+                                    }
                                 }
                             }
-                            w.write("\n===== son =====\n");
                         }
-                    } catch (Throwable ignored) { }
+                        // an odex/vdex install keeps the code beside the apk instead
+                        if (dexN == 0) {
+                            java.io.File dir = src.getParentFile(); StringBuilder l = new StringBuilder();
+                            java.io.File[] fs = dir == null ? null : dir.listFiles();
+                            if (fs != null) for (java.io.File f : fs) l.append(f.getName()).append(' ').append(f.length() / 1024).append(" KB; ");
+                            java.io.File[] sub = dir == null ? null : new java.io.File(dir, "oat").listFiles();
+                            if (sub != null) for (java.io.File d : sub) { java.io.File[] g = d.listFiles(); if (g != null) for (java.io.File f : g) l.append("oat/").append(d.getName()).append('/').append(f.getName()).append(' ').append(f.length() / 1024).append(" KB; "); }
+                            w.write("apk içinde kod yok (dex 0). Klasör: " + l + "\n");
+                        }
+                        w.write("===== son =====\n");
+                    } catch (Throwable e) { w.write("\n\n===== com.tw.eq alınamadı: " + e + " =====\n"); }
                 } catch (Throwable e) { sendDiag(fullReport(c)); return; }
                 if (t != null) t.sendFile(pk); else sendDiag(fullReport(c));
             } }; break;
