@@ -71,6 +71,7 @@ body.off #bars i{opacity:.2}
   <div id="opts">
     <div class="c"><div class="h">Bas <small>arabayı titretmeyen ayar: Normal</small></div><div class="ch" id="bass" style="grid-template-columns:repeat(3,1fr)"></div></div>
     <div class="c"><div class="h">Ses rengi <small>parlak = daha net egzoz sesi</small></div><div class="ch" id="bright" style="grid-template-columns:repeat(3,1fr)"></div></div>
+    <div class="c"><div class="h">Ses kaynağı <small>yeni teypte canlı simülasyonu dene</small></div><div class="ch" id="mode" style="grid-template-columns:repeat(2,1fr)"></div></div>
     <div class="c"><div class="h">Ses tipi</div><div class="ch" id="eng" style="grid-template-columns:repeat(4,1fr)"></div></div>
   </div>
 </div>
@@ -90,6 +91,8 @@ function cyl(n, v) { var h = ''; if (v) { for (var i = 0; i < n / 2; i++) { h +=
 var BASS = [[0.35, 'Az', 'temiz', [6, 10, 14, 18]], [0.6, 'Normal', 'önerilen', [10, 14, 16, 18]], [1.0, 'Güçlü', 'dolgun', [20, 18, 14, 10]]];
 var BRIGHT = [[0.2, 'Yumuşak', 'boğuk'], [0.6, 'Doğal', 'önerilen'], [1.0, 'Parlak', 'keskin']];
 var ENG = [['i6diesel', 'Dizel', 'aracına yakın', [6, 0]], ['i4', '4 silindir', 'sade', [4, 0]], ['v6', 'V6', 'dolgun', [6, 1]], ['v8flat', 'V8', 'kalın', [8, 1]]];
+var MODE = [['loop', 'Kayıtlı', 'hafif, hazır kayıtlar'], ['live', 'Canlı simülasyon', 'motoru anlık hesaplar']];
+function modePic(x) { return x[0] === 'live' ? '<svg viewBox="0 0 44 26"><path d="M2 13 L8 13 L11 4 L15 22 L19 8 L23 18 L27 13 L42 13"/></svg>' : '<svg viewBox="0 0 44 26"><rect class="f" x="4" y="8" width="36" height="10" rx="5"/></svg>'; }
 var S = {};
 function load() { try { S = JSON.parse(call('motorSettings') || '{}') || {}; } catch (e) { S = {}; } draw(); }
 function set(o) { for (var k in o) S[k] = o[k]; call('motorSet', JSON.stringify(o)); draw(); }
@@ -121,6 +124,8 @@ function draw() {
   ring();
   choice($('bass'), BASS, S.bass == null ? 0.6 : S.bass, function (x) { return bars(x[3]); }, 'bass');
   choice($('bright'), BRIGHT, S.bright == null ? 0.6 : S.bright, function (x) { return wave(BRIGHT.indexOf(x)); }, 'bright');
+  choice($('mode'), MODE, S.mode || 'loop', modePic, 'engine');
+  [].forEach.call($('mode').children, function (b) { b.className = (S.mode || 'loop') === b.dataset.v ? 'on' : ''; b.onclick = function () { set({ mode: b.dataset.v }); }; });
   choice($('eng'), ENG, S.engine || 'v8flat', function (x) { return cyl(x[3][0], x[3][1]); }, 'engine');
 }
 function setVol(v) { set({ volume: Math.round(Math.max(0, Math.min(1.2, v)) * 20) / 20 }); }

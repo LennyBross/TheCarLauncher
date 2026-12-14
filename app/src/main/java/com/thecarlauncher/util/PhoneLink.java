@@ -431,6 +431,12 @@ public final class PhoneLink {
         r.append("MyDS RAPOR · ").append(ver).append(" · ")
                 .append(new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date())).append("\n");
         section(r, "SENTINEL", new Section() { public String get() { Sentinel s = Sentinel.get(); return s == null ? "henüz başlamadı" : s.report(); } });
+        section(r, "MOTOR SESİ", new Section() { public String get() {
+            MotorSesi m = MotorSesi.get(c);
+            return "ayar: " + m.settings() + "\ndurum: " + m.state() + "\nçekirdek: " + Runtime.getRuntime().availableProcessors()
+                    + " · güçlü teyp: " + MotorSesi.strongUnit(c)
+                    + "\n(canlıda tickMs/tickMax ses döngüsünün ms'si; tickMax 30'u sık geçerse ses kesilir. autoLow=true ise kendini hafifletmiş)";
+        } });
         section(r, "EKRAN DONMALARI", new Section() { public String get() { String d = StallWatch.report(); return d.isEmpty() ? "donma kaydı yok" : d; } });
         section(r, "SES", new Section() { public String get() { return AudioReport.build(c); } });
         section(r, "HI-FI / EQ TESTİ", new Section() { public String get() throws Exception {
