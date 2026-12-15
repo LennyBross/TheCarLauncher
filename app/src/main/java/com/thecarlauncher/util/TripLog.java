@@ -54,6 +54,7 @@ public final class TripLog {
         t.start();
         h = new Handler(t.getLooper());
         h.postDelayed(tick, 3000);
+        h.post(new Runnable() { public void run() { try { backfill(); } catch (Throwable ignored) { } } });
     }
 
     private final Runnable tick = new Runnable() {
@@ -128,6 +129,36 @@ public final class TripLog {
     private void km(long now, ObdHub ob) {
         if (ob == null) return;
         JSONObject v; try { v = ob.json().optJSONObject("v"); } catch (Exception e) { return; }
+        double l = CanLive.l100 >= 0 && CanLive.canAt > 0 && now - CanLive.canAt < 5000 ? CanLive.l100 : -1;
+        kmAdd(now, v, l);
+    }
+
+    /** Older recordings (before 5.32.3) go into the km summary once, so 100/1000/5000 km start full. */
+    private void backfill() {
+        File f = new File(app.getFilesDir(), "km.jsonl");
+        if (f.exists() || Prefs.bool(app, "km_backfill", false)) return;
+        Prefs.put(app, "km_backfill", true);
+        File[] fs = files(); int n = 0;
+        for (int i = fs.length - 1; i >= 0; i--) {
+            if (!fs[i].getName().startsWith("surus-") || !fs[i].getName().endsWith(".jsonl")) continue;
+            if (out != null && fs[i].equals(cur)) continue;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(fs[i]), StandardCharsets.UTF_8))) {
+                long start = 0; String l;
+                while ((l = r.readLine()) != null) try {
+                    JSONObject o = new JSONObject(l);
+                    if (o.has("start")) { start = o.getLong("start"); continue; }
+                    JSONObject v = o.optJSONObject("v"); if (v == null) continue;
+                    JSONObject can = o.optJSONObject("can");
+                    kmAdd(start + o.optLong("t") * 1000, v, can != null ? can.optDouble("l100", -1) : -1);
+                } catch (Exception ignored) { }
+                n++;
+            } catch (Exception ignored) { }
+            kmDist = kmSpd = kmRpm = kmCool = kmBoost = kmL100 = 0; kmN = kmCruise = kmRpmMax = kmL100N = 0; kmSinceMin = -1; kmSoot = -1;
+        }
+        if (n > 0) EventLog.add("SYS", "info", "km özeti: eski " + n + " sürüş kaydı eklendi");
+    }
+
+    private void kmAdd(long now, JSONObject v, double l100) {
         if (v == null || !v.has("speed")) return;
         double spd = v.optDouble("speed", 0);
         if (kmN == 0) kmT0 = now;
@@ -135,7 +166,7 @@ public final class TripLog {
         kmRpmMax = Math.max(kmRpmMax, v.optInt("rpm", 0)); kmCool += v.optDouble("cool", 0);
         kmBoost = Math.max(kmBoost, v.optDouble("engBoost", 0));
         if (v.optInt("engCruiseOn", 0) == 1) kmCruise++;
-        if (CanLive.l100 >= 0 && CanLive.canAt > 0 && now - CanLive.canAt < 5000) { kmL100 += CanLive.l100; kmL100N++; }
+        if (l100 >= 0) { kmL100 += l100; kmL100N++; }
         if (v.has("dpfSinceKm")) { int sk = v.optInt("dpfSinceKm"); kmSinceMin = kmSinceMin < 0 ? sk : Math.min(kmSinceMin, sk); kmSinceLast = sk; }
         if (v.has("dpfSoot")) kmSoot = v.optDouble("dpfSoot");
         if (kmDist < 1.0) return;
@@ -162,8 +193,8 @@ public final class TripLog {
         File f = new File(c.getFilesDir(), "km.jsonl");
         java.util.List<JSONObject> km = new java.util.ArrayList<>();
         try { for (String l : java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) try { km.add(new JSONObject(l)); } catch (Exception ignored) { } } catch (Exception e) { }
-        if (km.isEmpty()) return "henüz kayıt yok (5.32.3'ten itibaren her kilometre saklanıyor)";
-        StringBuilder r = new StringBuilder("kayıtlı: " + km.size() + " km (5.32.3'ten beri)\n");
+        if (km.isEmpty()) return "henüz kayıt yok";
+        StringBuilder r = new StringBuilder("kayıtlı: " + km.size() + " km (eski sürüş kayıtları dahil)\n");
         SimpleDateFormat df = new SimpleDateFormat("dd.MM.yyyy", Locale.US);
         for (int w : new int[]{100, 1000, 5000}) {
             int n = Math.min(w, km.size());
