@@ -40,7 +40,10 @@ public final class TripLog {
     private Writer out;
     private File cur;
     private long startAt, startEl, lastEngineAt, lastEvAt, rows, engineSince;   // *El, lastEngineAt, engineSince: monotonic clock (the unit boots with its clock at 16.07.2025)
-    private volatile String pending = "";   // a finished trip not yet delivered to the phone
+    private volatile String pending = "";
+    private boolean paused;
+    private long pausedAt;
+    private static final long PAUSE_MAX = 20 * 60000L;   // a finished trip not yet delivered to the phone
 
     private TripLog(Context c) {
         app = c;
@@ -67,13 +70,19 @@ public final class TripLog {
         if (engine) { lastEngineAt = el; if (engineSince == 0) engineSince = el; } else if (out == null) engineSince = 0;
         if (out == null && engine && el - engineSince >= 5000) open(now, el);
         if (out != null) {
-            write(now, el, ob);
-            if (el - lastEngineAt > 90000) close();
+            // engine off (stop-start, fuel, a break): the recording waits instead of ending, so one
+            // journey stays one file; it ends only after 20 minutes without the engine
+            boolean off = el - lastEngineAt > 90000;
+            if (off && !paused) { paused = true; pausedAt = el; out.flush(); EventLog.add("SYS", "info", "sürüş kaydı bekliyor (motor durdu)"); }
+            if (!off && paused) { paused = false; EventLog.add("SYS", "info", "sürüş kaydı devam: " + (el - pausedAt) / 60000 + " dk ara"); }
+            if (!paused) { write(now, el, ob); km(now, ob); }
+            else if (el - pausedAt > PAUSE_MAX) close();
         }
         if (!pending.isEmpty() && PhoneLink.connected() && out == null) deliver(new File(dir, pending));
     }
 
     private void open(long now, long el) {
+        if (resume(now, el)) return;
         try {
             String name = "surus-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date(now)) + ".jsonl";
             cur = new File(dir, name);
@@ -86,6 +95,103 @@ public final class TripLog {
             EventLog.add("SYS", "info", "sürüş kaydı başladı: " + name);
             prune();
         } catch (Exception e) { out = null; }
+    }
+
+    /** MyDS or the unit restarted during a journey: carry on in the same file if it ended under 20 min ago. */
+    private boolean resume(long now, long el) {
+        try {
+            File[] fs = files(); File last = null;
+            for (File f : fs) if (f.getName().startsWith("surus-") && f.getName().endsWith(".jsonl")) { last = f; break; }
+            if (last == null) return false;
+            long ago = now - last.lastModified();
+            if (ago < 0 || ago > PAUSE_MAX) return false;
+            long lastT = 0;
+            try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(last, "r")) {
+                long len = r.length(), from = Math.max(0, len - 8192); r.seek(from);
+                byte[] b = new byte[(int) (len - from)]; r.readFully(b);
+                String[] ls = new String(b, StandardCharsets.UTF_8).split("\n");
+                for (int i = ls.length - 1; i >= 0; i--) try { lastT = new JSONObject(ls[i]).getLong("t"); break; } catch (Exception ignored) { }
+            }
+            cur = last;
+            out = new OutputStreamWriter(new FileOutputStream(cur, true), StandardCharsets.UTF_8);
+            startEl = el - (lastT * 1000 + ago); startAt = now - (el - startEl); rows = Math.max(rows, 30); lastEvAt = now - 60000;
+            if (cur.getName().equals(pending)) { pending = ""; Prefs.put(app, "trip_pending", ""); }
+            paused = false;
+            EventLog.add("SYS", "info", "sürüş kaydı devam (yeniden başlama sonrası): " + cur.getName() + " · " + ago / 60000 + " dk ara");
+            return true;
+        } catch (Exception e) { out = null; return false; }
+    }
+
+    // ---- per-kilometre summary, kept across journeys (km.jsonl, newest 6000 km) ----
+    private double kmDist, kmSpd, kmRpm, kmCool, kmBoost, kmL100; private int kmN, kmCruise, kmRpmMax, kmL100N; private long kmT0;
+    private int kmSinceMin = -1, kmSinceLast = -1; private double kmSoot = -1;
+    private void km(long now, ObdHub ob) {
+        if (ob == null) return;
+        JSONObject v; try { v = ob.json().optJSONObject("v"); } catch (Exception e) { return; }
+        if (v == null || !v.has("speed")) return;
+        double spd = v.optDouble("speed", 0);
+        if (kmN == 0) kmT0 = now;
+        kmN++; kmDist += spd / 3600.0; kmSpd += spd; kmRpm += v.optDouble("rpm", 0);
+        kmRpmMax = Math.max(kmRpmMax, v.optInt("rpm", 0)); kmCool += v.optDouble("cool", 0);
+        kmBoost = Math.max(kmBoost, v.optDouble("engBoost", 0));
+        if (v.optInt("engCruiseOn", 0) == 1) kmCruise++;
+        if (CanLive.l100 >= 0 && CanLive.canAt > 0 && now - CanLive.canAt < 5000) { kmL100 += CanLive.l100; kmL100N++; }
+        if (v.has("dpfSinceKm")) { int sk = v.optInt("dpfSinceKm"); kmSinceMin = kmSinceMin < 0 ? sk : Math.min(kmSinceMin, sk); kmSinceLast = sk; }
+        if (v.has("dpfSoot")) kmSoot = v.optDouble("dpfSoot");
+        if (kmDist < 1.0) return;
+        try {
+            JSONObject o = new JSONObject().put("at", kmT0).put("sec", (now - kmT0) / 1000)
+                    .put("spd", Math.round(kmSpd / kmN)).put("rpm", Math.round(kmRpm / kmN)).put("rpmMax", kmRpmMax)
+                    .put("cool", Math.round(kmCool / kmN)).put("boost", Math.round(kmBoost)).put("cruise", Math.round(100.0 * kmCruise / kmN));
+            if (kmL100N > 0) o.put("l100", Math.round(kmL100 / kmL100N * 10) / 10.0);
+            if (kmSinceLast >= 0) o.put("dpfSince", kmSinceLast);
+            if (kmSoot >= 0) o.put("soot", kmSoot);
+            File f = new File(app.getFilesDir(), "km.jsonl");
+            try (Writer w = new OutputStreamWriter(new FileOutputStream(f, true), StandardCharsets.UTF_8)) { w.write(o.toString() + "\n"); }
+            if (f.length() > 1_200_000) trimKm(f);
+        } catch (Exception ignored) { }
+        kmDist = kmSpd = kmRpm = kmCool = kmBoost = kmL100 = 0; kmN = kmCruise = kmRpmMax = kmL100N = 0; kmSinceMin = -1; kmSoot = -1;
+    }
+    private static void trimKm(File f) throws Exception {
+        java.util.List<String> ls = java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8);
+        if (ls.size() > 6000) java.nio.file.Files.write(f.toPath(), ls.subList(ls.size() - 6000, ls.size()), StandardCharsets.UTF_8);
+    }
+
+    /** "Last 100 / 1000 / 5000 km" for the report. */
+    public static String kmReport(Context c) {
+        File f = new File(c.getFilesDir(), "km.jsonl");
+        java.util.List<JSONObject> km = new java.util.ArrayList<>();
+        try { for (String l : java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) try { km.add(new JSONObject(l)); } catch (Exception ignored) { } } catch (Exception e) { }
+        if (km.isEmpty()) return "henüz kayıt yok (5.32.3'ten itibaren her kilometre saklanıyor)";
+        StringBuilder r = new StringBuilder("kayıtlı: " + km.size() + " km (5.32.3'ten beri)\n");
+        SimpleDateFormat df = new SimpleDateFormat("dd.MM.yyyy", Locale.US);
+        for (int w : new int[]{100, 1000, 5000}) {
+            int n = Math.min(w, km.size());
+            java.util.List<JSONObject> s = km.subList(km.size() - n, km.size());
+            long sec = 0; double rpm = 0, cool = 0, cruise = 0, l100 = 0; int l100n = 0, rpmMax = 0, boost = 0, regen = 0, prev = -1, hot = 0;
+            for (JSONObject o : s) {
+                sec += o.optLong("sec"); rpm += o.optDouble("rpm"); cool += o.optDouble("cool"); cruise += o.optDouble("cruise");
+                rpmMax = Math.max(rpmMax, o.optInt("rpmMax")); boost = Math.max(boost, o.optInt("boost"));
+                if (o.has("l100")) { l100 += o.optDouble("l100"); l100n++; }
+                if (o.optInt("cool") >= 100) hot++;
+                int ds = o.optInt("dpfSince", -1);
+                if (ds >= 0) { if (prev >= 0 && ds + 20 < prev) regen++; prev = ds; }
+            }
+            r.append("\n== son ").append(w).append(" km").append(n < w ? " (şimdilik " + n + " km var)" : "").append('\n');
+            r.append("  ").append(df.format(new Date(s.get(0).optLong("at")))).append(" → ").append(df.format(new Date(s.get(n - 1).optLong("at")))).append('\n');
+            r.append("  sürüş süresi: ").append(sec / 3600).append(" sa ").append(sec % 3600 / 60).append(" dk · ortalama hız ")
+             .append(sec > 0 ? Math.round(n * 3600.0 / sec) : 0).append(" km/s\n");
+            r.append("  devir: ortalama ").append(Math.round(rpm / n)).append(" · en yüksek ").append(rpmMax).append('\n');
+            r.append("  hız sabitleyici: sürenin %").append(Math.round(cruise / n)).append('\n');
+            r.append("  motor suyu ortalama ").append(Math.round(cool / n)).append(" °C · 100 °C üstü km: ").append(hot).append('\n');
+            r.append("  turbo en yüksek: ").append(boost).append(" mbar mutlak\n");
+            if (l100n > 0) r.append("  yakıt (araç bilgisayarı): ").append(Math.round(l100 / l100n * 10) / 10.0).append(" L/100 km\n");
+            r.append("  DPF temizliği: ").append(regen).append(" kez");
+            JSONObject a = s.get(0), b = s.get(n - 1);
+            if (a.has("soot") && b.has("soot")) r.append(" · is ").append(a.optDouble("soot")).append(" → ").append(b.optDouble("soot")).append(" g/l");
+            r.append('\n');
+        }
+        return r.toString();
     }
 
     private void write(long now, long el, ObdHub ob) throws Exception {
@@ -129,8 +235,8 @@ public final class TripLog {
 
     private void close() {
         try { out.close(); } catch (Exception ignored) { }
-        out = null;
-        long durMs = android.os.SystemClock.elapsedRealtime() - startEl;
+        out = null; boolean wasPaused = paused; paused = false;
+        long durMs = android.os.SystemClock.elapsedRealtime() - startEl - (wasPaused ? android.os.SystemClock.elapsedRealtime() - pausedAt : 0);
         long min = (durMs - 90000) / 60000;
         // the clock may have been set (network time) during the drive: name the file by the real start
         try {
@@ -182,7 +288,7 @@ public final class TripLog {
         return fs;
     }
 
-    private void prune() { File[] fs = files(); for (int i = 15; i < fs.length; i++) fs[i].delete(); }
+    private void prune() { File[] fs = files(); for (int i = 30; i < fs.length; i++) fs[i].delete(); }
 
     private String appVersion() {
         try { return app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }

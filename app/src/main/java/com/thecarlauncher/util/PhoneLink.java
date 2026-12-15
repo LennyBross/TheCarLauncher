@@ -449,6 +449,7 @@ public final class PhoneLink {
         r.append("MyDS RAPOR · ").append(ver).append(" · ")
                 .append(new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", new java.util.Locale("tr")).format(new java.util.Date())).append("\n");
         section(r, "SENTINEL", new Section() { public String get() { Sentinel s = Sentinel.get(); return s == null ? "henüz başlamadı" : s.report(); } });
+        section(r, "SON 100 / 1000 / 5000 KM", new Section() { public String get() { return TripLog.kmReport(c); } });
         section(r, "MOTOR SESİ", new Section() { public String get() {
             MotorSesi m = MotorSesi.get(c);
             return "ayar: " + m.settings() + "\ndurum: " + m.state() + "\nçekirdek: " + Runtime.getRuntime().availableProcessors()
