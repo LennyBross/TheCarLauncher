@@ -270,7 +270,7 @@ public class MainActivity extends Activity implements LinkService.Listener {
         @JavascriptInterface public String moruk() {
             try {
                 return new org.json.JSONObject().put("on", Moruk.on).put("status", Moruk.status).put("heard", Moruk.lastHeard)
-                        .put("said", Moruk.lastSaid).put("ready", Moruk.configured(MainActivity.this))
+                        .put("said", Moruk.lastSaid).put("level", Moruk.level).put("ready", Moruk.configured(MainActivity.this))
                         .put("mem", Moruk.memory(MainActivity.this).length()).toString();
             } catch (Exception e) { return "{}"; }
         }

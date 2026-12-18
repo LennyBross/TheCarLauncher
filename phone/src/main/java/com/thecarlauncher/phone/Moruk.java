@@ -45,6 +45,7 @@ public class Moruk extends Service {
     public static volatile String status = "kapalı";
     public static volatile boolean on;
     public static volatile String lastHeard = "", lastSaid = "";
+    public static volatile int level;
 
     private static final int SR = 16000;
     private static Moruk self;
@@ -190,13 +191,17 @@ public class Moruk extends Service {
     private void startAudio(final WebSocket w) {
         gate = echoGate(this);
         int min = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-        rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, SR));
+        // MIC, not VOICE_COMMUNICATION: with the car's Bluetooth / Android Auto connected, the "call" source
+        // can be routed to a headset mic that is not open, and the 18.12 test heard mostly silence.
+        rec = new AudioRecord(MediaRecorder.AudioSource.MIC, SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, SR));
         int tmin = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
         track = new AudioTrack(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
                 new AudioFormat.Builder().setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build(),
                 Math.max(tmin, SR), AudioTrack.MODE_STREAM, android.media.AudioManager.AUDIO_SESSION_ID_GENERATE);
         track.play();
         rec.startRecording();
+        try { if (android.media.audiofx.AutomaticGainControl.isAvailable()) { android.media.audiofx.AutomaticGainControl g = android.media.audiofx.AutomaticGainControl.create(rec.getAudioSessionId()); if (g != null) g.setEnabled(true); } } catch (Throwable ignored) { }
+        try { if (android.media.audiofx.NoiseSuppressor.isAvailable()) { android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor.create(rec.getAudioSessionId()); if (ns != null) ns.setEnabled(true); } } catch (Throwable ignored) { }
         micThread = new Thread(new Runnable() { public void run() {
             byte[] buf = new byte[SR / 10 * 2];   // 100 ms
             byte[] quiet = new byte[buf.length];
@@ -205,6 +210,8 @@ public class Moruk extends Service {
                 if (n <= 0) continue;
                 // Normally the phone's echo canceller lets the owner talk over Moruk (barge-in). If the car
                 // speakers are so loud that Moruk keeps hearing itself, "Yankı koruması" sends silence while it talks.
+                long sum = 0; for (int k = 0; k + 1 < n; k += 2) { int v = (short) ((buf[k] & 0xff) | (buf[k + 1] << 8)); sum += Math.abs(v); }
+                level = (int) Math.min(100, sum / Math.max(1, n / 2) / 40);
                 boolean talking = System.currentTimeMillis() < speakingUntil + 350;   // a short tail for the room echo
                 if (!talking && "konuşuyor".equals(status)) status = "dinliyor";
                 byte[] out = gate && talking ? quiet : buf;
