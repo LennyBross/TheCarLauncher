@@ -257,7 +257,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
 </div>
 
 <!-- ===================== SÜRÜŞ ===================== -->
-<div id="mrkFS"><canvas id="mrkCv"></canvas><div class="st" id="mrkFSs">Moruk</div><div class="tx" id="mrkFSt"></div><button class="x" onclick="Car.morukToggle();setTimeout(mrkPoll,300)" aria-label="Kapat">✕</button></div>
+<div id="mrkFS"><canvas id="mrkCv" onclick="Car.morukTap()"></canvas><div class="st" id="mrkFSs">Moruk</div><div class="tx" id="mrkFSt"></div><div class="st" style="opacity:.45;font-size:11px;margin-top:14px">dalgaya dokun: konuşurken susturur · dinlerken "bitti" der</div><button class="x" onclick="Car.morukToggle();setTimeout(mrkPoll,300)" aria-label="Kapat">✕</button></div>
 <section class="page on" id="p-drive">
   <div class="card" id="mrk">
     <button class="wide" id="mrkB" style="height:64px;font-size:20px;font-weight:800" onclick="Car.morukToggle();setTimeout(mrkPoll,300)">Moruk'la konuş</button>
@@ -422,6 +422,16 @@ body.t4 nav button.on{box-shadow:var(--glow)}
       <input id="mrkN" placeholder="Moruk sana ne desin? (adın)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
       <input id="mrkG" type="password" placeholder="Gemini API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
       <input id="mrkMd" placeholder="model (gemini-flash-latest)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
+      <div class="lbl" style="margin:4px 0 6px">Ses</div>
+      <select id="mrkVo" style="width:100%;height:44px;margin-bottom:8px" onchange="var v=this.value;Car.morukSetVoice(v==='phone'?'phone':'gemini',v==='phone'?'':v)">
+        <option value="Zubenelgenubi">Gemini · rahat erkek (Zubenelgenubi)</option>
+        <option value="Achird">Gemini · samimi erkek (Achird)</option>
+        <option value="Puck">Gemini · neşeli erkek (Puck)</option>
+        <option value="Fenrir">Gemini · heyecanlı erkek (Fenrir)</option>
+        <option value="Algenib">Gemini · boğuk erkek (Algenib)</option>
+        <option value="Umbriel">Gemini · sakin erkek (Umbriel)</option>
+        <option value="phone">Telefonun kendi sesi</option>
+      </select>
       <button class="wide" onclick="Car.morukOwnSave($('mrkG').value,$('mrkN').value,$('mrkMd').value);$('mrkG').value='';mrkSet();mrkPoll()">Kaydet</button>
       <div class="lbl" id="mrkOI" style="margin-top:6px"></div>
     </div>
@@ -611,7 +621,7 @@ function mrkPoll(){try{var m=JSON.parse(Car.moruk());mrkFS(m);$('mrkB').textCont
 function mrkSet(){try{var m=JSON.parse(Car.moruk()),o=JSON.parse(Car.morukOwnInfo()),own=m.engine!=='eleven';
   $('mrkEnO').className='chip'+(own?' on':'');$('mrkEnE').className='chip'+(own?'':' on');$('mrkOwn').style.display=own?'block':'none';$('mrkEl').style.display=own?'none':'block';
   $('mrkN').value=o.name||'';$('mrkMd').value=o.model||'';$('mrkOI').textContent=o.gemini?'Gemini anahtarı kayıtlı ✓':'Gemini anahtarı yok';}catch(e){}}
-mrkSet();
+mrkSet();try{var vv=JSON.parse(Car.morukVoice());$('mrkVo').value=vv.engine==='phone'?'phone':vv.name}catch(e){}
 setInterval(mrkPoll,250);try{$('mrkE').checked=Car.morukEcho();var sv=Math.round(Car.morukSpeed()*100);$('mrkV').value=sv;$('mrkVv').textContent='%'+sv}catch(e){}
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';

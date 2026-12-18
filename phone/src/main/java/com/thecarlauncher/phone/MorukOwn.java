@@ -36,7 +36,10 @@ import java.util.Locale;
  */
 public class MorukOwn extends Service {
 
+    private static MorukOwn self;
     private Handler main;
+    private volatile long heardAt, speechAt;
+    private volatile boolean speaking;
     private SpeechRecognizer ear;
     private TextToSpeech mouth;
     private volatile boolean mouthReady;
@@ -62,9 +65,26 @@ public class MorukOwn extends Service {
 
     @Override public IBinder onBind(Intent i) { return null; }
 
+    /** A tap on the wave: cut Moruk short and listen, or (while listening) say "I'm done". */
+    public static void tap() {
+        final MorukOwn m = self;
+        if (m == null) return;
+        m.main.post(new Runnable() { public void run() {
+            if (m.speaking) {
+                m.speaking = false;
+                try { if (m.mouth != null) m.mouth.stop(); } catch (Throwable ignored) { }
+                try { android.media.AudioTrack t = m.playing; if (t != null) t.pause(); } catch (Throwable ignored) { }
+                m.listen();
+            } else if (m.ear != null && m.speechAt > 0) {
+                try { m.ear.stopListening(); } catch (Throwable ignored) { }
+            }
+        } });
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         main = new Handler(Looper.getMainLooper());
+        self = this;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("moruk", "Moruk", NotificationManager.IMPORTANCE_LOW));
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "moruk") : new Notification.Builder(this);
@@ -86,8 +106,8 @@ public class MorukOwn extends Service {
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) Moruk.status = "Türkçe ses yok: Ayarlar › Metin okuma'dan Türkçe sesi indir";
                 mouth.setSpeechRate(Moruk.speed(MorukOwn.this));
                 mouth.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    @Override public void onStart(String id) { Moruk.status = "konuşuyor"; }
-                    @Override public void onDone(String id) { main.postDelayed(new Runnable() { public void run() { listen(); } }, 250); }
+                    @Override public void onStart(String id) { Moruk.status = "konuşuyor"; speaking = true; }
+                    @Override public void onDone(String id) { speaking = false; main.postDelayed(new Runnable() { public void run() { listen(); } }, 250); }
                     @Override public void onError(String id) { main.post(new Runnable() { public void run() { listen(); } }); }
                 });
                 mouthReady = true;
@@ -99,10 +119,12 @@ public class MorukOwn extends Service {
     @Override public int onStartCommand(Intent i, int f, int id) { return START_NOT_STICKY; }
 
     @Override public void onDestroy() {
+        self = null;
         Moruk.on = false;
         if (!Moruk.status.startsWith("bağlan") && !Moruk.status.contains("yok") && !Moruk.status.contains("anahtar")) Moruk.status = "kapalı";
         try { if (ear != null) { ear.cancel(); ear.destroy(); } } catch (Throwable ignored) { }
         try { if (mouth != null) { mouth.stop(); mouth.shutdown(); } } catch (Throwable ignored) { }
+        try { android.media.AudioTrack t = playing; if (t != null) t.stop(); } catch (Throwable ignored) { }
         final String t = transcript.toString();
         final Context app = getApplicationContext();
         if (t.length() > 40) new Thread(new Runnable() { public void run() { learn(app, t); } }).start();
@@ -138,9 +160,97 @@ public class MorukOwn extends Service {
         Moruk.lastSaid = clean;
         try { history.add(new JSONObject().put("role", "model").put("parts", new JSONArray().put(new JSONObject().put("text", clean)))); } catch (Exception ignored) { }
         transcript.append("Moruk: ").append(clean).append('\n');
-        if (!mouthReady) return;
+        if ("gemini".equals(voiceEngine(this))) {
+            final String txt = clean;
+            Moruk.status = "konuşuyor";
+            speaking = true;
+            new Thread(new Runnable() { public void run() {
+                try { speakGemini(txt); boolean was = speaking; speaking = false; if (was) main.postDelayed(new Runnable() { public void run() { listen(); } }, 250); return; }
+                catch (Throwable e) { Moruk.status = "Gemini sesi alınamadı (" + e.getMessage() + "), telefon sesi"; }
+                main.post(new Runnable() { public void run() { phoneSay(txt); } });
+            } }).start();
+            return;
+        }
+        phoneSay(clean);
+    }
+
+    private void phoneSay(String clean) {
+        if (!mouthReady) { listen(); return; }
         Bundle p = new Bundle();
         mouth.speak(clean, TextToSpeech.QUEUE_FLUSH, p, "m" + System.currentTimeMillis());
+    }
+
+    // ---- Gemini's own voice: natural, styled; the phone voice is the fallback ----
+
+    static String voiceEngine(Context c) { return Moruk.prefs(c).getString("voiceEngine", "gemini"); }
+    static String voiceName(Context c) { return Moruk.prefs(c).getString("voiceName", "Zubenelgenubi"); }
+    static String ttsModel(Context c) { return Moruk.prefs(c).getString("ttsModel", "gemini-3.8-flash-tts"); }
+
+    private volatile android.media.AudioTrack playing;
+
+    private void speakGemini(String text) throws Exception {
+        String style = Moruk.prefs(this).getString("voiceStyle", "İstanbul ağzıyla, samimi, rahat, gülümseyerek konuşan bir kanka; doğal duraksamalar, sunucu gibi değil");
+        JSONObject part = new JSONObject().put("text", text).put("speech_metadata", new JSONObject().put("style", style));
+        JSONObject body = new JSONObject()
+                .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray().put(part))))
+                .put("generationConfig", new JSONObject()
+                        .put("responseModalities", new JSONArray().put("AUDIO"))
+                        .put("speechConfig", new JSONObject().put("voiceConfig", new JSONObject()
+                                .put("prebuiltVoiceConfig", new JSONObject().put("voiceName", voiceName(this))))));
+        JSONObject j;
+        try { j = post(this, ttsModel(this), body); }
+        catch (Exception e) {
+            // some model versions take the voice as {voice: name}
+            body.getJSONObject("generationConfig").getJSONObject("speechConfig").put("voiceConfig", new JSONObject().put("voice", voiceName(this)));
+            j = post(this, ttsModel(this), body);
+        }
+        JSONObject inl = j.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getJSONObject("inlineData");
+        byte[] a = android.util.Base64.decode(inl.getString("data"), android.util.Base64.DEFAULT);
+        int rate = 24000, off = 0;
+        String mime = inl.optString("mimeType", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("rate=(\\d+)").matcher(mime);
+        if (m.find()) rate = Integer.parseInt(m.group(1));
+        if (a.length > 44 && a[0] == 'R' && a[1] == 'I' && a[2] == 'F' && a[3] == 'F') {
+            rate = (a[24] & 0xff) | (a[25] & 0xff) << 8 | (a[26] & 0xff) << 16 | (a[27] & 0xff) << 24;
+            for (int i = 12; i + 8 < a.length; ) {   // find the "data" chunk
+                int len = (a[i + 4] & 0xff) | (a[i + 5] & 0xff) << 8 | (a[i + 6] & 0xff) << 16 | (a[i + 7] & 0xff) << 24;
+                if (a[i] == 'd' && a[i + 1] == 'a' && a[i + 2] == 't' && a[i + 3] == 'a') { off = i + 8; break; }
+                i += 8 + len;
+            }
+        }
+        int n = (a.length - off) & ~1;
+        android.media.AudioTrack t = new android.media.AudioTrack(
+                new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build(),
+                new android.media.AudioFormat.Builder().setSampleRate(rate).setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO).setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT).build(),
+                n, android.media.AudioTrack.MODE_STATIC, android.media.AudioManager.AUDIO_SESSION_ID_GENERATE);
+        t.write(a, off, n);
+        try { t.setPlaybackParams(new android.media.PlaybackParams().setSpeed(Moruk.speed(this)).setPitch(1f)); } catch (Throwable ignored) { }
+        playing = t;
+        t.play();
+        int frames = n / 2;
+        long until = System.currentTimeMillis() + (long) (frames * 1000L / rate / Moruk.speed(this)) + 3000;
+        while (Moruk.on && speaking && System.currentTimeMillis() < until && t.getPlaybackHeadPosition() < frames - 10) Thread.sleep(40);
+        Thread.sleep(300);   // let Bluetooth / Android Auto finish before the ear opens
+        try { t.stop(); } catch (Throwable ignored) { }
+        t.release();
+        playing = null;
+    }
+
+    private static JSONObject post(Context c, String model, JSONObject body) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent").openConnection();
+        h.setConnectTimeout(10000); h.setReadTimeout(30000);
+        h.setRequestMethod("POST"); h.setDoOutput(true);
+        h.setRequestProperty("Content-Type", "application/json");
+        h.setRequestProperty("x-goog-api-key", Moruk.prefs(c).getString("gemini", ""));
+        try (OutputStream o = h.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
+        int code = h.getResponseCode();
+        InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream();
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[16384]; int r;
+        if (in != null) while ((r = in.read(b)) > 0) bo.write(b, 0, r);
+        String s = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+        if (code >= 400) throw new Exception("HTTP " + code + " " + s.substring(0, Math.min(120, s.length())));
+        return new JSONObject(s);
     }
 
     // ---- ear ----
@@ -155,22 +265,44 @@ public class MorukOwn extends Service {
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L);
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        speechAt = 0; heardAt = 0; Moruk.lastHeard = "";
         try { ear.startListening(i); } catch (Throwable t) { Moruk.status = "dinleme açılamadı: " + t; }
+        main.removeCallbacks(watch);
+        main.postDelayed(watch, 400);
     }
+
+    /** Road noise can keep the recognizer from ever hearing "silence": close the turn ourselves when
+     *  the words have not changed for 1.3 s, or after 12 s of talking. */
+    private final Runnable watch = new Runnable() { public void run() {
+        if (!Moruk.on || speaking || ear == null) return;
+        long now = System.currentTimeMillis();
+        if (speechAt > 0 && ((heardAt > 0 && now - heardAt > 1300) || now - speechAt > 12000)) {
+            try { ear.stopListening(); } catch (Throwable ignored) { }
+            return;
+        }
+        main.postDelayed(this, 300);
+    } };
 
     private final RecognitionListener listener = new RecognitionListener() {
         @Override public void onReadyForSpeech(Bundle b) { Moruk.status = "dinliyor"; }
-        @Override public void onBeginningOfSpeech() { Moruk.status = "duyuyor…"; }
+        @Override public void onBeginningOfSpeech() { Moruk.status = "duyuyor…"; speechAt = System.currentTimeMillis(); }
         @Override public void onRmsChanged(float db) { Moruk.level = (int) Math.max(0, Math.min(100, (db + 2) * 8)); }
         @Override public void onBufferReceived(byte[] b) { }
         @Override public void onEndOfSpeech() { Moruk.status = "düşünüyor…"; }
         @Override public void onPartialResults(Bundle b) {
             ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            if (r != null && !r.isEmpty()) Moruk.lastHeard = r.get(0);
+            if (r != null && !r.isEmpty() && !r.get(0).equals(Moruk.lastHeard)) { Moruk.lastHeard = r.get(0); heardAt = System.currentTimeMillis(); if (speechAt == 0) speechAt = heardAt; }
         }
         @Override public void onEvent(int t, Bundle b) { }
         @Override public void onError(int err) {
             if (!Moruk.on) return;
+            // the turn was closed by us but the recognizer had no final text: use what it heard so far
+            if (err == SpeechRecognizer.ERROR_NO_MATCH && Moruk.lastHeard != null && Moruk.lastHeard.trim().length() > 1) {
+                final String h = Moruk.lastHeard.trim();
+                Moruk.status = "düşünüyor…"; transcript.append("Sürücü: ").append(h).append('\n');
+                new Thread(new Runnable() { public void run() { think(h); } }).start();
+                return;
+            }
             // silence or nothing understood: just listen again, no nagging
             if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { Moruk.status = "mikrofon izni yok"; stopSelf(); return; }
             if (err == SpeechRecognizer.ERROR_NETWORK || err == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) Moruk.status = "konuşma tanıma interneti yok, tekrar dinliyor";
@@ -178,7 +310,9 @@ public class MorukOwn extends Service {
         }
         @Override public void onResults(Bundle b) {
             ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            final String heard = r == null || r.isEmpty() ? "" : r.get(0).trim();
+            String h0 = r == null || r.isEmpty() ? "" : r.get(0).trim();
+            if (h0.isEmpty() && Moruk.lastHeard != null) h0 = Moruk.lastHeard.trim();
+            final String heard = h0;
             if (heard.isEmpty()) { listen(); return; }
             Moruk.lastHeard = heard;
             Moruk.status = "düşünüyor…";

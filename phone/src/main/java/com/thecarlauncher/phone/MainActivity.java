@@ -300,6 +300,17 @@ public class MainActivity extends Activity implements LinkService.Listener {
         @JavascriptInterface public void morukSetSpeed(float v) { Moruk.setSpeed(MainActivity.this, v); }
         @JavascriptInterface public boolean morukEcho() { return Moruk.echoGate(MainActivity.this); }
         @JavascriptInterface public void morukSetEcho(boolean on) { Moruk.setEchoGate(MainActivity.this, on); }
+        @JavascriptInterface public void morukTap() { MorukOwn.tap(); }
+        @JavascriptInterface public String morukVoice() {
+            android.content.SharedPreferences p = Moruk.prefs(MainActivity.this);
+            try { return new org.json.JSONObject().put("engine", MorukOwn.voiceEngine(MainActivity.this)).put("name", MorukOwn.voiceName(MainActivity.this)).toString(); } catch (Exception x) { return "{}"; }
+        }
+        @JavascriptInterface public void morukSetVoice(String engine, String name) {
+            android.content.SharedPreferences.Editor e = Moruk.prefs(MainActivity.this).edit();
+            if (engine != null) e.putString("voiceEngine", "phone".equals(engine) ? "phone" : "gemini");
+            if (name != null && !name.isEmpty()) e.putString("voiceName", name);
+            e.apply();
+        }
         @JavascriptInterface public void morukForget() { Moruk.forget(MainActivity.this); }
 
         @JavascriptInterface public void diagClear() { LinkService.prefs(MainActivity.this).edit().remove("diag").apply(); }
