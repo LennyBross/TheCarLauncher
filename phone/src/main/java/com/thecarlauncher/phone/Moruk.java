@@ -185,6 +185,9 @@ public class Moruk extends Service {
 
     private boolean gate;
 
+    public static float speed(Context c) { return prefs(c).getFloat("speed", 0.93f); }
+    public static void setSpeed(Context c, float v) { prefs(c).edit().putFloat("speed", Math.max(0.7f, Math.min(1.2f, v))).apply(); }
+
     public static boolean echoGate(Context c) { return prefs(c).getBoolean("echoGate2", true); }
     public static void setEchoGate(Context c, boolean on) { prefs(c).edit().putBoolean("echoGate2", on).apply(); }
 
@@ -198,6 +201,8 @@ public class Moruk extends Service {
         track = new AudioTrack(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
                 new AudioFormat.Builder().setSampleRate(SR).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build(),
                 Math.max(tmin, SR), AudioTrack.MODE_STREAM, android.media.AudioManager.AUDIO_SESSION_ID_GENERATE);
+        // a touch slower than the voice's natural pace (owner's wish, 18.12): time-stretched, the pitch stays
+        try { track.setPlaybackParams(new android.media.PlaybackParams().setSpeed(speed(this)).setPitch(1f)); } catch (Throwable ignored) { }
         track.play();
         rec.startRecording();
         try { if (android.media.audiofx.AutomaticGainControl.isAvailable()) { android.media.audiofx.AutomaticGainControl g = android.media.audiofx.AutomaticGainControl.create(rec.getAudioSessionId()); if (g != null) g.setEnabled(true); } } catch (Throwable ignored) { }
@@ -237,7 +242,7 @@ public class Moruk extends Service {
                     JSONObject a = o.optJSONObject("audio_event");
                     if (a == null || track == null) break;
                     byte[] pcm = Base64.decode(a.optString("audio_base_64"), Base64.DEFAULT);
-                    long ms = pcm.length * 1000L / (SR * 2);
+                    long ms = (long) (pcm.length * 1000L / (SR * 2) / speed(this));
                     long now = System.currentTimeMillis();
                     // the audio of one answer arrives in many pieces: add each piece's length once (no per-piece pad)
                     speakingUntil = Math.max(speakingUntil, now) + ms;

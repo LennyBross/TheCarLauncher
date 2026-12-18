@@ -408,6 +408,8 @@ body.t4 nav button.on{box-shadow:var(--glow)}
     <input id="mrkA" placeholder="ElevenLabs ajan kimliği (agent_…)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
     <input id="mrkK" type="password" placeholder="ElevenLabs API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
     <button class="wide" onclick="Car.morukSave($('mrkA').value,$('mrkK').value);$('mrkA').value='';$('mrkK').value='';mrkPoll()">Kaydet</button>
+    <div class="lbl" style="margin-top:10px">Konuşma hızı <b id="mrkVv"></b></div>
+    <input type="range" id="mrkV" min="80" max="110" step="1" style="width:100%" oninput="$('mrkVv').textContent='%'+this.value" onchange="Car.morukSetSpeed(this.value/100)">
     <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="mrkE" onchange="Car.morukSetEcho(this.checked)"> Yankı koruması (Moruk kendi sesini duyup susuyorsa aç; açıkken sözünü kesemezsin)</label>
     <div class="lbl" id="mrkM" style="margin-top:10px"></div>
     <button class="wide" style="margin-top:8px" onclick="$('mrkMem').textContent=Car.morukMemory()||'(boş)';$('mrkMem').style.display='block'">Moruk'un hafızasını göster</button>
@@ -576,7 +578,7 @@ function mrkPoll(){try{var m=JSON.parse(Car.moruk());$('mrkB').textContent=m.on?
   $('mrkS').textContent=(m.ready?(m.on||(m.status&&m.status!=='kapalı')?m.status:'hazır'):'Ayarlar › Moruk: ajan kimliği ve API anahtarını gir')+(m.on?' · mikrofon '+'▮'.repeat(Math.round(m.level/10))+'▯'.repeat(10-Math.round(m.level/10)):'');
   $('mrkT').innerHTML=m.on&&(m.heard||m.said)?((m.heard?'<b>Sen:</b> '+m.heard.replace(/</g,'&lt;')+'<br>':'')+(m.said?'<b>Moruk:</b> '+m.said.replace(/</g,'&lt;'):'')):'';
   if($('mrkM').dataset.f!=='1')$('mrkM').textContent=(m.ready?'Kayıtlı ✓':'Kayıtlı değil')+' · hafıza '+m.mem+' harf';}catch(e){}}
-setInterval(mrkPoll,1000);try{$('mrkE').checked=Car.morukEcho()}catch(e){}
+setInterval(mrkPoll,1000);try{$('mrkE').checked=Car.morukEcho();var sv=Math.round(Car.morukSpeed()*100);$('mrkV').value=sv;$('mrkVv').textContent='%'+sv}catch(e){}
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';
   if(pkWait&&at>pkWait){pkWait=0;$('pkB').textContent='Rapor al';Car.paketShare();}}catch(e){}},1500);

@@ -284,6 +284,8 @@ public class MainActivity extends Activity implements LinkService.Listener {
         }
         @JavascriptInterface public void morukSave(String agent, String key) { Moruk.save(MainActivity.this, agent, key); }
         @JavascriptInterface public String morukMemory() { return Moruk.memory(MainActivity.this); }
+        @JavascriptInterface public float morukSpeed() { return Moruk.speed(MainActivity.this); }
+        @JavascriptInterface public void morukSetSpeed(float v) { Moruk.setSpeed(MainActivity.this, v); }
         @JavascriptInterface public boolean morukEcho() { return Moruk.echoGate(MainActivity.this); }
         @JavascriptInterface public void morukSetEcho(boolean on) { Moruk.setEchoGate(MainActivity.this, on); }
         @JavascriptInterface public void morukForget() { Moruk.forget(MainActivity.this); }

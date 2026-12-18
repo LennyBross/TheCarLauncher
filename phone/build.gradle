@@ -18,8 +18,8 @@ android {
         applicationId 'com.thecarlauncher.phone'
         minSdk 23
         targetSdk 33
-        versionCode 32
-        versionName '1.8.4'
+        versionCode 33
+        versionName '1.8.5'
     }
 
     sourceSets {
