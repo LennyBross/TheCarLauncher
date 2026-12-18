@@ -209,6 +209,14 @@ body.t8 .sc button{text-transform:uppercase;letter-spacing:.1em;font-size:10px}
 .note{font-size:12.5px;color:var(--mut);line-height:1.5}
 .chip{padding:10px 16px;border-radius:20px;border:1px solid var(--line);font-size:14px;background:var(--card2)}
 .chip.on{background:var(--a);color:#000;border-color:var(--a)}
+#mrkFS{position:fixed;inset:0;z-index:999;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center}
+#mrkFS.on{display:flex}
+#mrkCv{width:100%;height:46vh}
+#mrkFS .st{letter-spacing:.25em;font-size:14px;color:#cfd6e6;opacity:.8;margin-top:8px;text-transform:uppercase}
+#mrkFS .tx{max-width:88%;text-align:center;color:#e9edf5;font-size:17px;line-height:1.4;margin-top:22px;min-height:3em}
+#mrkFS .tx b{color:#8d95a6;font-weight:500}
+#mrkFS .x{position:absolute;bottom:42px;width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font-size:30px}
+
 #perm,#upd{display:none}
 #perm a{color:var(--a)}
 
@@ -249,6 +257,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
 </div>
 
 <!-- ===================== SÜRÜŞ ===================== -->
+<div id="mrkFS"><canvas id="mrkCv"></canvas><div class="st" id="mrkFSs">Moruk</div><div class="tx" id="mrkFSt"></div><button class="x" onclick="Car.morukToggle();setTimeout(mrkPoll,300)" aria-label="Kapat">✕</button></div>
 <section class="page on" id="p-drive">
   <div class="card" id="mrk">
     <button class="wide" id="mrkB" style="height:64px;font-size:20px;font-weight:800" onclick="Car.morukToggle();setTimeout(mrkPoll,300)">Moruk'la konuş</button>
@@ -587,7 +596,15 @@ window.updateAvail=function(v){$('upd').style.display='block';$('updT').textCont
 setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
   try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
 function confirmForget(){var b=$('mrkM');if(b.dataset.f!=='1'){b.dataset.f='1';b.textContent='Silmek için bir kez daha bas';return false}b.dataset.f='';return true}
-function mrkPoll(){try{var m=JSON.parse(Car.moruk());$('mrkB').textContent=m.on?'Moruk\'u kapat':'Moruk\'la konuş';
+var mrkW=null;
+function mrkFS(m){var fs=$('mrkFS');if(!m.on){fs.className='';return}
+  if(!mrkW&&window.MorukWave)mrkW=MorukWave.attach($('mrkCv'));
+  fs.className='on';var s=(m.status||'');
+  var st=/konuşuyor/.test(s)?'speaking':/duyuyor/.test(s)?'hearing':/dinliyor/.test(s)?'listening':/düşünüyor/.test(s)?'thinking':'idle';
+  if(mrkW)mrkW.set({state:st,level:m.level||0});
+  $('mrkFSs').textContent='Moruk · '+(st==='speaking'?'konuşuyor':st==='hearing'?'seni duyuyor':st==='listening'?'dinliyor':st==='thinking'?'düşünüyor':s);
+  $('mrkFSt').innerHTML=st==='speaking'&&m.said?m.said.replace(/</g,'&lt;'):(m.heard?'<b>'+m.heard.replace(/</g,'&lt;')+'</b>':'');}
+function mrkPoll(){try{var m=JSON.parse(Car.moruk());mrkFS(m);$('mrkB').textContent=m.on?'Moruk\'u kapat':'Moruk\'la konuş';
   $('mrkS').textContent=(m.ready?(m.on||(m.status&&m.status!=='kapalı')?m.status:'hazır'):(m.engine==='eleven'?'Ayarlar › Moruk: ajan kimliği ve API anahtarını gir':'Ayarlar › Moruk: Gemini anahtarını gir'))+(m.on?' · mikrofon '+'▮'.repeat(Math.round(m.level/10))+'▯'.repeat(10-Math.round(m.level/10)):'');
   $('mrkT').innerHTML=m.on&&(m.heard||m.said)?((m.heard?'<b>Sen:</b> '+m.heard.replace(/</g,'&lt;')+'<br>':'')+(m.said?'<b>Moruk:</b> '+m.said.replace(/</g,'&lt;'):'')):'';
   if($('mrkM').dataset.f!=='1')$('mrkM').textContent=(m.ready?'Kayıtlı ✓':'Kayıtlı değil')+' · hafıza '+m.mem+' harf';}catch(e){}}
@@ -595,7 +612,7 @@ function mrkSet(){try{var m=JSON.parse(Car.moruk()),o=JSON.parse(Car.morukOwnInf
   $('mrkEnO').className='chip'+(own?' on':'');$('mrkEnE').className='chip'+(own?'':' on');$('mrkOwn').style.display=own?'block':'none';$('mrkEl').style.display=own?'none':'block';
   $('mrkN').value=o.name||'';$('mrkMd').value=o.model||'';$('mrkOI').textContent=o.gemini?'Gemini anahtarı kayıtlı ✓':'Gemini anahtarı yok';}catch(e){}}
 mrkSet();
-setInterval(mrkPoll,1000);try{$('mrkE').checked=Car.morukEcho();var sv=Math.round(Car.morukSpeed()*100);$('mrkV').value=sv;$('mrkVv').textContent='%'+sv}catch(e){}
+setInterval(mrkPoll,250);try{$('mrkE').checked=Car.morukEcho();var sv=Math.round(Car.morukSpeed()*100);$('mrkV').value=sv;$('mrkVv').textContent='%'+sv}catch(e){}
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';
   if(pkWait&&at>pkWait){pkWait=0;$('pkB').textContent='Rapor al';Car.paketShare();}}catch(e){}},1500);
@@ -603,5 +620,6 @@ setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=
 var bt;$('br').addEventListener('input',function(){clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v)},150)});
 try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}
 </script>
+<script src="../themes/moruk-wave.js"></script>
 </body>
 </html>
