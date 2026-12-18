@@ -270,7 +270,7 @@ public class MainActivity extends Activity implements LinkService.Listener {
         @JavascriptInterface public String moruk() {
             try {
                 return new org.json.JSONObject().put("on", Moruk.on).put("status", Moruk.status).put("heard", Moruk.lastHeard)
-                        .put("said", Moruk.lastSaid).put("level", Moruk.level).put("ready", Moruk.configured(MainActivity.this))
+                        .put("said", Moruk.lastSaid).put("level", Moruk.level).put("ready", Moruk.ready(MainActivity.this)).put("engine", Moruk.engine(MainActivity.this))
                         .put("mem", Moruk.memory(MainActivity.this).length()).toString();
             } catch (Exception e) { return "{}"; }
         }
@@ -283,6 +283,18 @@ public class MainActivity extends Activity implements LinkService.Listener {
             Moruk.toggle(MainActivity.this);
         }
         @JavascriptInterface public void morukSave(String agent, String key) { Moruk.save(MainActivity.this, agent, key); }
+        @JavascriptInterface public void morukOwnSave(String gemini, String name, String model) {
+            android.content.SharedPreferences.Editor e = Moruk.prefs(MainActivity.this).edit();
+            if (gemini != null && !gemini.trim().isEmpty()) e.putString("gemini", gemini.trim());
+            if (name != null && !name.trim().isEmpty()) e.putString("name", name.trim());
+            if (model != null && !model.trim().isEmpty()) e.putString("model", model.trim());
+            e.apply();
+        }
+        @JavascriptInterface public String morukOwnInfo() {
+            android.content.SharedPreferences p = Moruk.prefs(MainActivity.this);
+            try { return new org.json.JSONObject().put("gemini", !p.getString("gemini", "").isEmpty()).put("name", p.getString("name", "")).put("model", MorukOwn.model(MainActivity.this)).toString(); } catch (Exception x) { return "{}"; }
+        }
+        @JavascriptInterface public void morukEngine(String e) { Moruk.prefs(MainActivity.this).edit().putString("engine", "eleven".equals(e) ? "eleven" : "own").apply(); }
         @JavascriptInterface public String morukMemory() { return Moruk.memory(MainActivity.this); }
         @JavascriptInterface public float morukSpeed() { return Moruk.speed(MainActivity.this); }
         @JavascriptInterface public void morukSetSpeed(float v) { Moruk.setSpeed(MainActivity.this, v); }

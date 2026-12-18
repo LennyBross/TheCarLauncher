@@ -208,6 +208,7 @@ body.t8 .sc button{text-transform:uppercase;letter-spacing:.1em;font-size:10px}
 .set input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:inherit;margin:6px 0}
 .note{font-size:12.5px;color:var(--mut);line-height:1.5}
 .chip{padding:10px 16px;border-radius:20px;border:1px solid var(--line);font-size:14px;background:var(--card2)}
+.chip.on{background:var(--a);color:#000;border-color:var(--a)}
 #perm,#upd{display:none}
 #perm a{color:var(--a)}
 
@@ -405,9 +406,21 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   </div>
   <div class="card" id="mrkSet">
     <div class="lbl" style="margin-bottom:8px">Moruk (sesli asistan)</div>
+    <div class="lbl" style="margin-bottom:6px">Motor</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="chip" id="mrkEnO" style="flex:1" onclick="Car.morukEngine('own');mrkSet()">Kendi motorumuz</button><button class="chip" id="mrkEnE" style="flex:1" onclick="Car.morukEngine('eleven');mrkSet()">ElevenLabs</button></div>
+    <div id="mrkOwn">
+      <div class="lbl" style="margin-bottom:6px">Kulak ve ses telefonun kendisi (ücretsiz). Beyin: Google Gemini, ücretsiz anahtar: aistudio.google.com › Get API key</div>
+      <input id="mrkN" placeholder="Moruk sana ne desin? (adın)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
+      <input id="mrkG" type="password" placeholder="Gemini API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
+      <input id="mrkMd" placeholder="model (gemini-flash-latest)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
+      <button class="wide" onclick="Car.morukOwnSave($('mrkG').value,$('mrkN').value,$('mrkMd').value);$('mrkG').value='';mrkSet();mrkPoll()">Kaydet</button>
+      <div class="lbl" id="mrkOI" style="margin-top:6px"></div>
+    </div>
+    <div id="mrkEl" style="margin-top:6px">
     <input id="mrkA" placeholder="ElevenLabs ajan kimliği (agent_…)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
     <input id="mrkK" type="password" placeholder="ElevenLabs API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
     <button class="wide" onclick="Car.morukSave($('mrkA').value,$('mrkK').value);$('mrkA').value='';$('mrkK').value='';mrkPoll()">Kaydet</button>
+    </div>
     <div class="lbl" style="margin-top:10px">Konuşma hızı <b id="mrkVv"></b></div>
     <input type="range" id="mrkV" min="80" max="110" step="1" style="width:100%" oninput="$('mrkVv').textContent='%'+this.value" onchange="Car.morukSetSpeed(this.value/100)">
     <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="mrkE" onchange="Car.morukSetEcho(this.checked)"> Yankı koruması (Moruk kendi sesini duyup susuyorsa aç; açıkken sözünü kesemezsin)</label>
@@ -575,9 +588,13 @@ setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}ca
   try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
 function confirmForget(){var b=$('mrkM');if(b.dataset.f!=='1'){b.dataset.f='1';b.textContent='Silmek için bir kez daha bas';return false}b.dataset.f='';return true}
 function mrkPoll(){try{var m=JSON.parse(Car.moruk());$('mrkB').textContent=m.on?'Moruk\'u kapat':'Moruk\'la konuş';
-  $('mrkS').textContent=(m.ready?(m.on||(m.status&&m.status!=='kapalı')?m.status:'hazır'):'Ayarlar › Moruk: ajan kimliği ve API anahtarını gir')+(m.on?' · mikrofon '+'▮'.repeat(Math.round(m.level/10))+'▯'.repeat(10-Math.round(m.level/10)):'');
+  $('mrkS').textContent=(m.ready?(m.on||(m.status&&m.status!=='kapalı')?m.status:'hazır'):(m.engine==='eleven'?'Ayarlar › Moruk: ajan kimliği ve API anahtarını gir':'Ayarlar › Moruk: Gemini anahtarını gir'))+(m.on?' · mikrofon '+'▮'.repeat(Math.round(m.level/10))+'▯'.repeat(10-Math.round(m.level/10)):'');
   $('mrkT').innerHTML=m.on&&(m.heard||m.said)?((m.heard?'<b>Sen:</b> '+m.heard.replace(/</g,'&lt;')+'<br>':'')+(m.said?'<b>Moruk:</b> '+m.said.replace(/</g,'&lt;'):'')):'';
   if($('mrkM').dataset.f!=='1')$('mrkM').textContent=(m.ready?'Kayıtlı ✓':'Kayıtlı değil')+' · hafıza '+m.mem+' harf';}catch(e){}}
+function mrkSet(){try{var m=JSON.parse(Car.moruk()),o=JSON.parse(Car.morukOwnInfo()),own=m.engine!=='eleven';
+  $('mrkEnO').className='chip'+(own?' on':'');$('mrkEnE').className='chip'+(own?'':' on');$('mrkOwn').style.display=own?'block':'none';$('mrkEl').style.display=own?'none':'block';
+  $('mrkN').value=o.name||'';$('mrkMd').value=o.model||'';$('mrkOI').textContent=o.gemini?'Gemini anahtarı kayıtlı ✓':'Gemini anahtarı yok';}catch(e){}}
+mrkSet();
 setInterval(mrkPoll,1000);try{$('mrkE').checked=Car.morukEcho();var sv=Math.round(Car.morukSpeed()*100);$('mrkV').value=sv;$('mrkVv').textContent='%'+sv}catch(e){}
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';

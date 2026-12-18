@@ -72,9 +72,16 @@ public class Moruk extends Service {
         e.apply();
     }
 
+    /** "own" = our own engine (phone ear + Gemini + phone voice), "eleven" = the ElevenLabs agent. */
+    public static String engine(Context c) { return prefs(c).getString("engine", "own"); }
+
     public static void toggle(Context c) {
-        if (on) { status = "kapalı"; stop(c); } else start(c);
+        boolean own = "own".equals(engine(c));
+        if (on) { status = "kapalı"; stop(c); MorukOwn.stop(c); }
+        else if (own) MorukOwn.start(c); else start(c);
     }
+
+    public static boolean ready(Context c) { return "own".equals(engine(c)) ? MorukOwn.configured(c) : configured(c); }
 
     public static void start(Context c) {
         if (on) return;
@@ -94,7 +101,7 @@ public class Moruk extends Service {
 
     public static void forget(Context c) { memFile(c).delete(); }
 
-    private static File memFile(Context c) { return new File(c.getFilesDir(), "moruk_hafiza.txt"); }
+    static File memFile(Context c) { return new File(c.getFilesDir(), "moruk_hafiza.txt"); }
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -282,7 +289,7 @@ public class Moruk extends Service {
 
     // ---- what MyDS knows about the car, in a sentence or two ----
 
-    private static String carContext() {
+    static String carContext() {
         JSONObject s = LinkService.last;
         if (s == null || s.length() == 0 || !LinkService.up) return "";
         StringBuilder b = new StringBuilder("Arabadan canlı bilgi (MyDS): ");
@@ -336,7 +343,7 @@ public class Moruk extends Service {
         }
     }
 
-    private static String tail(String s, int max) {
+    static String tail(String s, int max) {
         if (s.length() <= max) return s;
         String t = s.substring(s.length() - max);
         int nl = t.indexOf('\n');

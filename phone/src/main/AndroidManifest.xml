@@ -13,6 +13,8 @@
 
     <!-- to show the real Spotify / YouTube Music icons on the music tab -->
     <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <package android:name="com.spotify.music" />
         <package android:name="com.google.android.apps.youtube.music" />
     </queries>
@@ -36,6 +38,7 @@
 
         <service android:name=".LinkService" android:exported="false" />
         <service android:name=".Moruk" android:exported="false" android:foregroundServiceType="microphone" />
+        <service android:name=".MorukOwn" android:exported="false" android:foregroundServiceType="microphone" />
         <receiver android:name=".Updater$Done" android:exported="false" />
 
         <!-- Reads what the phone plays (Spotify, YouTube Music…) to show it on the car screen. -->
