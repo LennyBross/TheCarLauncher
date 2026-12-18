@@ -72,14 +72,17 @@ public class Moruk extends Service {
     }
 
     public static void toggle(Context c) {
-        if (on) stop(c); else start(c);
+        if (on) { status = "kapalı"; stop(c); } else start(c);
     }
 
     public static void start(Context c) {
         if (on) return;
         if (!configured(c)) { status = "önce ajan kimliği ve API anahtarı gir"; return; }
-        Intent i = new Intent(c, Moruk.class);
-        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        status = "başlatılıyor…";
+        try {
+            Intent i = new Intent(c, Moruk.class);
+            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+        } catch (Throwable t) { status = "başlatılamadı: " + t; }
     }
 
     public static void stop(Context c) { c.stopService(new Intent(c, Moruk.class)); }
@@ -101,8 +104,10 @@ public class Moruk extends Service {
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("moruk", "Moruk", NotificationManager.IMPORTANCE_LOW));
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "moruk") : new Notification.Builder(this);
         Notification n = b.setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("Moruk dinliyor").setOngoing(true).build();
-        if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
-        else startForeground(7, n);
+        try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            else startForeground(7, n);
+        } catch (Throwable t) { status = "başlatılamadı: " + t; stopSelf(); return; }
         on = true;
         status = "bağlanıyor…";
         new Thread(new Runnable() { public void run() { connect(); } }).start();
@@ -112,7 +117,8 @@ public class Moruk extends Service {
 
     @Override public void onDestroy() {
         on = false;
-        status = "kapalı";
+        // keep an error message on screen; only a normal end shows "kapalı"
+        if ("dinliyor".equals(status) || "konuşuyor".equals(status) || "bitti".equals(status) || "bağlanıyor…".equals(status)) status = "kapalı";
         try { if (ws != null) ws.close(1000, "bitti"); } catch (Exception ignored) { }
         ws = null;
         if (micThread != null) micThread.interrupt();
@@ -139,11 +145,12 @@ public class Moruk extends Service {
             ws = http.newWebSocket(new Request.Builder().url(url).build(), new WebSocketListener() {
                 @Override public void onOpen(WebSocket w, Response r) { opened(w); }
                 @Override public void onMessage(WebSocket w, String text) { message(w, text); }
-                @Override public void onClosed(WebSocket w, int code, String reason) { closed("bitti"); }
-                @Override public void onFailure(WebSocket w, Throwable t, Response r) { closed("bağlantı koptu: " + t.getMessage()); }
+                @Override public void onClosed(WebSocket w, int code, String reason) { closed(code == 1000 ? "bitti" : "kapandı: " + code + " " + reason); }
+                @Override public void onClosing(WebSocket w, int code, String reason) { w.close(code, reason); }
+                @Override public void onFailure(WebSocket w, Throwable t, Response r) { closed("bağlantı koptu: " + t + (r != null ? " (HTTP " + r.code() + ")" : "")); }
             });
         } catch (Exception e) {
-            status = "bağlanamadı: " + e.getMessage();
+            status = "bağlanamadı: " + e;
             stopSelf();
         }
     }
@@ -161,7 +168,7 @@ public class Moruk extends Service {
             w.send(init.toString());
         } catch (Exception ignored) { }
         status = "dinliyor";
-        startAudio(w);
+        try { startAudio(w); } catch (Throwable t) { status = "mikrofon açılamadı: " + t; stopSelf(); return; }
         ctxThread = new Thread(new Runnable() { public void run() {
             String prev = "";
             while (on && !Thread.currentThread().isInterrupted()) {
@@ -321,7 +328,7 @@ public class Moruk extends Service {
         byte[] b = new byte[8192]; int r;
         if (in != null) while ((r = in.read(b)) > 0) bo.write(b, 0, r);
         String body = new String(bo.toByteArray(), StandardCharsets.UTF_8);
-        if (code >= 400) throw new Exception("HTTP " + code + (code == 401 ? " (API anahtarı geçersiz)" : code == 404 ? " (ajan bulunamadı)" : ""));
+        if (code >= 400) throw new Exception("HTTP " + code + (code == 401 ? " (API anahtarı geçersiz ya da Agents izni yok)" : code == 403 ? " (anahtarda ElevenLabs Agents izni yok)" : code == 404 ? " (ajan bulunamadı)" : "") + " " + body.substring(0, Math.min(160, body.length())));
         return body;
     }
 }
