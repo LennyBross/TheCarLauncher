@@ -184,8 +184,8 @@ public class Moruk extends Service {
 
     private boolean gate;
 
-    public static boolean echoGate(Context c) { return prefs(c).getBoolean("echoGate", false); }
-    public static void setEchoGate(Context c, boolean on) { prefs(c).edit().putBoolean("echoGate", on).apply(); }
+    public static boolean echoGate(Context c) { return prefs(c).getBoolean("echoGate2", true); }
+    public static void setEchoGate(Context c, boolean on) { prefs(c).edit().putBoolean("echoGate2", on).apply(); }
 
     private void startAudio(final WebSocket w) {
         gate = echoGate(this);
@@ -205,7 +205,9 @@ public class Moruk extends Service {
                 if (n <= 0) continue;
                 // Normally the phone's echo canceller lets the owner talk over Moruk (barge-in). If the car
                 // speakers are so loud that Moruk keeps hearing itself, "Yankı koruması" sends silence while it talks.
-                byte[] out = gate && System.currentTimeMillis() < speakingUntil ? quiet : buf;
+                boolean talking = System.currentTimeMillis() < speakingUntil + 350;   // a short tail for the room echo
+                if (!talking && "konuşuyor".equals(status)) status = "dinliyor";
+                byte[] out = gate && talking ? quiet : buf;
                 try { w.send(new JSONObject().put("user_audio_chunk", Base64.encodeToString(out, 0, n, Base64.NO_WRAP)).toString()); } catch (Exception ignored) { }
             }
         } });
@@ -230,7 +232,8 @@ public class Moruk extends Service {
                     byte[] pcm = Base64.decode(a.optString("audio_base_64"), Base64.DEFAULT);
                     long ms = pcm.length * 1000L / (SR * 2);
                     long now = System.currentTimeMillis();
-                    speakingUntil = Math.max(speakingUntil, now) + ms + 250;
+                    // the audio of one answer arrives in many pieces: add each piece's length once (no per-piece pad)
+                    speakingUntil = Math.max(speakingUntil, now) + ms;
                     status = "konuşuyor";
                     track.write(pcm, 0, pcm.length);
                     break;
