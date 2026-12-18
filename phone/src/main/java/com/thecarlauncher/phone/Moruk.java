@@ -56,7 +56,7 @@ public class Moruk extends Service {
     private AudioTrack track;
     private Thread micThread, ctxThread;
     private volatile String convId;
-    private volatile long speakingUntil;
+    private volatile long speakingUntil, written, lastPlaying;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("moruk", 0); }
 
@@ -217,7 +217,14 @@ public class Moruk extends Service {
                 // speakers are so loud that Moruk keeps hearing itself, "Yankı koruması" sends silence while it talks.
                 long sum = 0; for (int k = 0; k + 1 < n; k += 2) { int v = (short) ((buf[k] & 0xff) | (buf[k + 1] << 8)); sum += Math.abs(v); }
                 level = (int) Math.min(100, sum / Math.max(1, n / 2) / 40);
-                boolean talking = System.currentTimeMillis() < speakingUntil + 350;   // a short tail for the room echo
+                // Moruk is "talking" while the track still has unplayed audio (by its play head, not by arrival
+                // time) and for 1.2 s after: Bluetooth / Android Auto add up to a second before the car speakers
+                // actually sound, and that late echo was heard as the owner speaking.
+                long now = System.currentTimeMillis();
+                AudioTrack t = track;
+                long head = t == null ? 0 : (t.getPlaybackHeadPosition() & 0xffffffffL);
+                if (written > head + SR / 100) lastPlaying = now;
+                boolean talking = now - lastPlaying < 1200 || now < speakingUntil;
                 if (!talking && "konuşuyor".equals(status)) status = "dinliyor";
                 byte[] out = gate && talking ? quiet : buf;
                 try { w.send(new JSONObject().put("user_audio_chunk", Base64.encodeToString(out, 0, n, Base64.NO_WRAP)).toString()); } catch (Exception ignored) { }
@@ -245,14 +252,17 @@ public class Moruk extends Service {
                     long ms = (long) (pcm.length * 1000L / (SR * 2) / speed(this));
                     long now = System.currentTimeMillis();
                     // the audio of one answer arrives in many pieces: add each piece's length once (no per-piece pad)
-                    speakingUntil = Math.max(speakingUntil, now) + ms;
+                    speakingUntil = now + 300;
                     status = "konuşuyor";
+                    lastPlaying = System.currentTimeMillis();
                     track.write(pcm, 0, pcm.length);
+                    written += pcm.length / 2;
                     break;
                 }
                 case "interruption":
                     if (track != null) { track.pause(); track.flush(); track.play(); }
                     speakingUntil = 0;
+                    if (track != null) written = track.getPlaybackHeadPosition() & 0xffffffffL;
                     break;
                 case "user_transcript": {
                     JSONObject u = o.optJSONObject("user_transcription_event");
