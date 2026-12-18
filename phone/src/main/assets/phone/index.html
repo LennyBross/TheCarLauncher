@@ -208,15 +208,6 @@ body.t8 .sc button{text-transform:uppercase;letter-spacing:.1em;font-size:10px}
 .set input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font:inherit;margin:6px 0}
 .note{font-size:12.5px;color:var(--mut);line-height:1.5}
 .chip{padding:10px 16px;border-radius:20px;border:1px solid var(--line);font-size:14px;background:var(--card2)}
-.chip.on{background:var(--a);color:#000;border-color:var(--a)}
-#mrkFS{position:fixed;inset:0;z-index:999;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center}
-#mrkFS.on{display:flex}
-#mrkCv{width:100%;height:46vh}
-#mrkFS .st{letter-spacing:.25em;font-size:14px;color:#cfd6e6;opacity:.8;margin-top:8px;text-transform:uppercase}
-#mrkFS .tx{max-width:88%;text-align:center;color:#e9edf5;font-size:17px;line-height:1.4;margin-top:22px;min-height:3em}
-#mrkFS .tx b{color:#8d95a6;font-weight:500}
-#mrkFS .x{position:absolute;bottom:42px;width:76px;height:76px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;font-size:30px}
-
 #perm,#upd{display:none}
 #perm a{color:var(--a)}
 
@@ -257,13 +248,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
 </div>
 
 <!-- ===================== SÜRÜŞ ===================== -->
-<div id="mrkFS"><canvas id="mrkCv" onclick="Car.morukTap()"></canvas><div class="st" id="mrkFSs">Moruk</div><div class="tx" id="mrkFSt"></div><div class="st" style="opacity:.45;font-size:11px;margin-top:14px">dalgaya dokun: konuşurken susturur · dinlerken "bitti" der</div><button class="x" onclick="Car.morukToggle();setTimeout(mrkPoll,300)" aria-label="Kapat">✕</button></div>
 <section class="page on" id="p-drive">
-  <div class="card" id="mrk">
-    <button class="wide" id="mrkB" style="height:64px;font-size:20px;font-weight:800" onclick="Car.morukToggle();setTimeout(mrkPoll,300)">Moruk'la konuş</button>
-    <div class="lbl" id="mrkS" style="margin-top:8px;text-align:center"></div>
-    <div id="mrkT" style="margin-top:6px;font-size:14px;opacity:.85"></div>
-  </div>
   <div class="card" id="veh">
     <div class="vt"><b>Citroën DS4</b><small id="vehSub">1.6 e-HDi</small></div>
     <img id="carImg" alt="Citroën DS4" style="display:none"><button class="chip" id="carPick" onclick="Car.pickCar()" style="display:none;margin:10px auto 0">Araç fotoğrafını seç</button>
@@ -412,41 +397,6 @@ body.t4 nav button.on{box-shadow:var(--glow)}
     <div class="lbl" style="margin-bottom:8px">Teybin ekran ışığı</div>
     <div class="slider"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg><input type="range" id="br2" min="10" max="100" step="5" value="100"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
     <button class="wide" style="margin-top:10px" onclick="Car.setBrightness(100);$('br2').value=100">Ekranı tam aç</button>
-  </div>
-  <div class="card" id="mrkSet">
-    <div class="lbl" style="margin-bottom:8px">Moruk (sesli asistan)</div>
-    <div class="lbl" style="margin-bottom:6px">Motor</div>
-    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="chip" id="mrkEnO" style="flex:1" onclick="Car.morukEngine('own');mrkSet()">Kendi motorumuz</button><button class="chip" id="mrkEnE" style="flex:1" onclick="Car.morukEngine('eleven');mrkSet()">ElevenLabs</button></div>
-    <div id="mrkOwn">
-      <div class="lbl" style="margin-bottom:6px">Kulak ve ses telefonun kendisi (ücretsiz). Beyin: Google Gemini, ücretsiz anahtar: aistudio.google.com › Get API key</div>
-      <input id="mrkN" placeholder="Moruk sana ne desin? (adın)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
-      <input id="mrkG" type="password" placeholder="Gemini API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
-      <input id="mrkMd" placeholder="model (gemini-flash-latest)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
-      <div class="lbl" style="margin:4px 0 6px">Ses</div>
-      <select id="mrkVo" style="width:100%;height:44px;margin-bottom:8px" onchange="var v=this.value;Car.morukSetVoice(v==='phone'?'phone':'gemini',v==='phone'?'':v)">
-        <option value="Zubenelgenubi">Gemini · rahat erkek (Zubenelgenubi)</option>
-        <option value="Achird">Gemini · samimi erkek (Achird)</option>
-        <option value="Puck">Gemini · neşeli erkek (Puck)</option>
-        <option value="Fenrir">Gemini · heyecanlı erkek (Fenrir)</option>
-        <option value="Algenib">Gemini · boğuk erkek (Algenib)</option>
-        <option value="Umbriel">Gemini · sakin erkek (Umbriel)</option>
-        <option value="phone">Telefonun kendi sesi</option>
-      </select>
-      <button class="wide" onclick="Car.morukOwnSave($('mrkG').value,$('mrkN').value,$('mrkMd').value);$('mrkG').value='';mrkSet();mrkPoll()">Kaydet</button>
-      <div class="lbl" id="mrkOI" style="margin-top:6px"></div>
-    </div>
-    <div id="mrkEl" style="margin-top:6px">
-    <input id="mrkA" placeholder="ElevenLabs ajan kimliği (agent_…)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
-    <input id="mrkK" type="password" placeholder="ElevenLabs API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
-    <button class="wide" onclick="Car.morukSave($('mrkA').value,$('mrkK').value);$('mrkA').value='';$('mrkK').value='';mrkPoll()">Kaydet</button>
-    </div>
-    <div class="lbl" style="margin-top:10px">Konuşma hızı <b id="mrkVv"></b></div>
-    <input type="range" id="mrkV" min="80" max="110" step="1" style="width:100%" oninput="$('mrkVv').textContent='%'+this.value" onchange="Car.morukSetSpeed(this.value/100)">
-    <label style="display:flex;align-items:center;gap:10px;margin-top:10px"><input type="checkbox" id="mrkE" onchange="Car.morukSetEcho(this.checked)"> Yankı koruması (Moruk kendi sesini duyup susuyorsa aç; açıkken sözünü kesemezsin)</label>
-    <div class="lbl" id="mrkM" style="margin-top:10px"></div>
-    <button class="wide" style="margin-top:8px" onclick="$('mrkMem').textContent=Car.morukMemory()||'(boş)';$('mrkMem').style.display='block'">Moruk'un hafızasını göster</button>
-    <pre id="mrkMem" style="display:none;white-space:pre-wrap;font-size:13px;max-height:260px;overflow:auto"></pre>
-    <button class="wide" style="margin-top:8px" onclick="if(confirmForget()){Car.morukForget();mrkPoll()}">Hafızayı sil</button>
   </div>
   <div id="setList"><div class="card"><span class="lbl">Teybe bağlanınca ayarlar burada görünür</span></div></div>
 </section>
@@ -605,24 +555,6 @@ window.updateAvail=function(v){$('upd').style.display='block';$('updT').textCont
 });
 setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
   try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
-function confirmForget(){var b=$('mrkM');if(b.dataset.f!=='1'){b.dataset.f='1';b.textContent='Silmek için bir kez daha bas';return false}b.dataset.f='';return true}
-var mrkW=null;
-function mrkFS(m){var fs=$('mrkFS');if(!m.on){fs.className='';return}
-  if(!mrkW&&window.MorukWave)mrkW=MorukWave.attach($('mrkCv'));
-  fs.className='on';var s=(m.status||'');
-  var st=/konuşuyor/.test(s)?'speaking':/duyuyor/.test(s)?'hearing':/dinliyor/.test(s)?'listening':/düşünüyor/.test(s)?'thinking':'idle';
-  if(mrkW)mrkW.set({state:st,level:m.level||0});
-  $('mrkFSs').textContent='Moruk · '+(st==='speaking'?'konuşuyor':st==='hearing'?'seni duyuyor':st==='listening'?'dinliyor':st==='thinking'?'düşünüyor':s);
-  $('mrkFSt').innerHTML=st==='speaking'&&m.said?m.said.replace(/</g,'&lt;'):(m.heard?'<b>'+m.heard.replace(/</g,'&lt;')+'</b>':'');}
-function mrkPoll(){try{var m=JSON.parse(Car.moruk());mrkFS(m);$('mrkB').textContent=m.on?'Moruk\'u kapat':'Moruk\'la konuş';
-  $('mrkS').textContent=(m.ready?(m.on||(m.status&&m.status!=='kapalı')?m.status:'hazır'):(m.engine==='eleven'?'Ayarlar › Moruk: ajan kimliği ve API anahtarını gir':'Ayarlar › Moruk: Gemini anahtarını gir'))+(m.on?' · mikrofon '+'▮'.repeat(Math.round(m.level/10))+'▯'.repeat(10-Math.round(m.level/10)):'');
-  $('mrkT').innerHTML=m.on&&(m.heard||m.said)?((m.heard?'<b>Sen:</b> '+m.heard.replace(/</g,'&lt;')+'<br>':'')+(m.said?'<b>Moruk:</b> '+m.said.replace(/</g,'&lt;'):'')):'';
-  if($('mrkM').dataset.f!=='1')$('mrkM').textContent=(m.ready?'Kayıtlı ✓':'Kayıtlı değil')+' · hafıza '+m.mem+' harf';}catch(e){}}
-function mrkSet(){try{var m=JSON.parse(Car.moruk()),o=JSON.parse(Car.morukOwnInfo()),own=m.engine!=='eleven';
-  $('mrkEnO').className='chip'+(own?' on':'');$('mrkEnE').className='chip'+(own?'':' on');$('mrkOwn').style.display=own?'block':'none';$('mrkEl').style.display=own?'none':'block';
-  $('mrkN').value=o.name||'';$('mrkMd').value=o.model||'';$('mrkOI').textContent=o.gemini?'Gemini anahtarı kayıtlı ✓':'Gemini anahtarı yok';}catch(e){}}
-mrkSet();try{var vv=JSON.parse(Car.morukVoice());$('mrkVo').value=vv.engine==='phone'?'phone':vv.name}catch(e){}
-setInterval(mrkPoll,250);try{$('mrkE').checked=Car.morukEcho();var sv=Math.round(Car.morukSpeed()*100);$('mrkV').value=sv;$('mrkVv').textContent='%'+sv}catch(e){}
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';
   if(pkWait&&at>pkWait){pkWait=0;$('pkB').textContent='Rapor al';Car.paketShare();}}catch(e){}},1500);
@@ -630,6 +562,5 @@ setInterval(function(){try{var st=Car.updateState();if(st)$('updT').textContent=
 var bt;$('br').addEventListener('input',function(){clearTimeout(bt);var v=this.value;bt=setTimeout(function(){Car.setBrightness(+v)},150)});
 try{var lp=JSON.parse(Car.linkPrefs());$('ip').value=lp.ip||'';$('code').value=lp.code||''}catch(e){}
 </script>
-<script src="../themes/moruk-wave.js"></script>
 </body>
 </html>

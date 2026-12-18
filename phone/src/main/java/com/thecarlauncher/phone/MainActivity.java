@@ -266,53 +266,6 @@ public class MainActivity extends Activity implements LinkService.Listener {
                     .putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(u)).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             runOnUiThread(new Runnable() { public void run() { try { startActivity(android.content.Intent.createChooser(i, "MyDS paketini gönder")); } catch (Exception ignored) { } } });
         }
-        // ---- Moruk, the voice assistant ----
-        @JavascriptInterface public String moruk() {
-            try {
-                return new org.json.JSONObject().put("on", Moruk.on).put("status", Moruk.status).put("heard", Moruk.lastHeard)
-                        .put("said", Moruk.lastSaid).put("level", Moruk.level).put("ready", Moruk.ready(MainActivity.this)).put("engine", Moruk.engine(MainActivity.this))
-                        .put("mem", Moruk.memory(MainActivity.this).length()).toString();
-            } catch (Exception e) { return "{}"; }
-        }
-        @JavascriptInterface public void morukToggle() {
-            if (!Moruk.on && Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                runOnUiThread(new Runnable() { public void run() { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9); } });
-                Moruk.status = "mikrofon izni ver, sonra tekrar bas";
-                return;
-            }
-            Moruk.toggle(MainActivity.this);
-        }
-        @JavascriptInterface public void morukSave(String agent, String key) { Moruk.save(MainActivity.this, agent, key); }
-        @JavascriptInterface public void morukOwnSave(String gemini, String name, String model) {
-            android.content.SharedPreferences.Editor e = Moruk.prefs(MainActivity.this).edit();
-            if (gemini != null && !gemini.trim().isEmpty()) e.putString("gemini", gemini.trim());
-            if (name != null && !name.trim().isEmpty()) e.putString("name", name.trim());
-            if (model != null && !model.trim().isEmpty()) e.putString("model", model.trim());
-            e.apply();
-        }
-        @JavascriptInterface public String morukOwnInfo() {
-            android.content.SharedPreferences p = Moruk.prefs(MainActivity.this);
-            try { return new org.json.JSONObject().put("gemini", !p.getString("gemini", "").isEmpty()).put("name", p.getString("name", "")).put("model", MorukOwn.model(MainActivity.this)).toString(); } catch (Exception x) { return "{}"; }
-        }
-        @JavascriptInterface public void morukEngine(String e) { Moruk.prefs(MainActivity.this).edit().putString("engine", "eleven".equals(e) ? "eleven" : "own").apply(); }
-        @JavascriptInterface public String morukMemory() { return Moruk.memory(MainActivity.this); }
-        @JavascriptInterface public float morukSpeed() { return Moruk.speed(MainActivity.this); }
-        @JavascriptInterface public void morukSetSpeed(float v) { Moruk.setSpeed(MainActivity.this, v); }
-        @JavascriptInterface public boolean morukEcho() { return Moruk.echoGate(MainActivity.this); }
-        @JavascriptInterface public void morukSetEcho(boolean on) { Moruk.setEchoGate(MainActivity.this, on); }
-        @JavascriptInterface public void morukTap() { MorukOwn.tap(); }
-        @JavascriptInterface public String morukVoice() {
-            android.content.SharedPreferences p = Moruk.prefs(MainActivity.this);
-            try { return new org.json.JSONObject().put("engine", MorukOwn.voiceEngine(MainActivity.this)).put("name", MorukOwn.voiceName(MainActivity.this)).toString(); } catch (Exception x) { return "{}"; }
-        }
-        @JavascriptInterface public void morukSetVoice(String engine, String name) {
-            android.content.SharedPreferences.Editor e = Moruk.prefs(MainActivity.this).edit();
-            if (engine != null) e.putString("voiceEngine", "phone".equals(engine) ? "phone" : "gemini");
-            if (name != null && !name.isEmpty()) e.putString("voiceName", name);
-            e.apply();
-        }
-        @JavascriptInterface public void morukForget() { Moruk.forget(MainActivity.this); }
-
         @JavascriptInterface public void diagClear() { LinkService.prefs(MainActivity.this).edit().remove("diag").apply(); }
 
         /** Share the freeze report (WhatsApp, mail, Claude…). */

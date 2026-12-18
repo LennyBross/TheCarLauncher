@@ -18,8 +18,8 @@ android {
         applicationId 'com.thecarlauncher.phone'
         minSdk 23
         targetSdk 33
-        versionCode 37
-        versionName '1.9.2'
+        versionCode 38
+        versionName '1.9.3'
     }
 
     sourceSets {
@@ -50,9 +50,4 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-}
-
-dependencies {
-    // WebSocket for the Moruk voice assistant (Apache-2.0)
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }
