@@ -175,7 +175,13 @@ public class Moruk extends Service {
         ctxThread.start();
     }
 
+    private boolean gate;
+
+    public static boolean echoGate(Context c) { return prefs(c).getBoolean("echoGate", false); }
+    public static void setEchoGate(Context c, boolean on) { prefs(c).edit().putBoolean("echoGate", on).apply(); }
+
     private void startAudio(final WebSocket w) {
+        gate = echoGate(this);
         int min = AudioRecord.getMinBufferSize(SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         rec = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, SR));
         int tmin = AudioTrack.getMinBufferSize(SR, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -190,8 +196,9 @@ public class Moruk extends Service {
             while (on && !Thread.currentThread().isInterrupted()) {
                 int n = rec.read(buf, 0, buf.length);
                 if (n <= 0) continue;
-                // the car speakers are loud: while Moruk talks, send silence so it does not hear itself
-                byte[] out = System.currentTimeMillis() < speakingUntil ? quiet : buf;
+                // Normally the phone's echo canceller lets the owner talk over Moruk (barge-in). If the car
+                // speakers are so loud that Moruk keeps hearing itself, "Yankı koruması" sends silence while it talks.
+                byte[] out = gate && System.currentTimeMillis() < speakingUntil ? quiet : buf;
                 try { w.send(new JSONObject().put("user_audio_chunk", Base64.encodeToString(out, 0, n, Base64.NO_WRAP)).toString()); } catch (Exception ignored) { }
             }
         } });
