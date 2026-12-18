@@ -266,6 +266,26 @@ public class MainActivity extends Activity implements LinkService.Listener {
                     .putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse(u)).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             runOnUiThread(new Runnable() { public void run() { try { startActivity(android.content.Intent.createChooser(i, "MyDS paketini gönder")); } catch (Exception ignored) { } } });
         }
+        // ---- Moruk, the voice assistant ----
+        @JavascriptInterface public String moruk() {
+            try {
+                return new org.json.JSONObject().put("on", Moruk.on).put("status", Moruk.status).put("heard", Moruk.lastHeard)
+                        .put("said", Moruk.lastSaid).put("ready", Moruk.configured(MainActivity.this))
+                        .put("mem", Moruk.memory(MainActivity.this).length()).toString();
+            } catch (Exception e) { return "{}"; }
+        }
+        @JavascriptInterface public void morukToggle() {
+            if (!Moruk.on && Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() { public void run() { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9); } });
+                Moruk.status = "mikrofon izni ver, sonra tekrar bas";
+                return;
+            }
+            Moruk.toggle(MainActivity.this);
+        }
+        @JavascriptInterface public void morukSave(String agent, String key) { Moruk.save(MainActivity.this, agent, key); }
+        @JavascriptInterface public String morukMemory() { return Moruk.memory(MainActivity.this); }
+        @JavascriptInterface public void morukForget() { Moruk.forget(MainActivity.this); }
+
         @JavascriptInterface public void diagClear() { LinkService.prefs(MainActivity.this).edit().remove("diag").apply(); }
 
         /** Share the freeze report (WhatsApp, mail, Claude…). */

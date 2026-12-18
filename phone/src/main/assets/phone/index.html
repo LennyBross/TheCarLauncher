@@ -249,6 +249,11 @@ body.t4 nav button.on{box-shadow:var(--glow)}
 
 <!-- ===================== SÜRÜŞ ===================== -->
 <section class="page on" id="p-drive">
+  <div class="card" id="mrk">
+    <button class="wide" id="mrkB" style="height:64px;font-size:20px;font-weight:800" onclick="Car.morukToggle();setTimeout(mrkPoll,300)">Moruk'la konuş</button>
+    <div class="lbl" id="mrkS" style="margin-top:8px;text-align:center"></div>
+    <div id="mrkT" style="margin-top:6px;font-size:14px;opacity:.85"></div>
+  </div>
   <div class="card" id="veh">
     <div class="vt"><b>Citroën DS4</b><small id="vehSub">1.6 e-HDi</small></div>
     <img id="carImg" alt="Citroën DS4" style="display:none"><button class="chip" id="carPick" onclick="Car.pickCar()" style="display:none;margin:10px auto 0">Araç fotoğrafını seç</button>
@@ -397,6 +402,16 @@ body.t4 nav button.on{box-shadow:var(--glow)}
     <div class="lbl" style="margin-bottom:8px">Teybin ekran ışığı</div>
     <div class="slider"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg><input type="range" id="br2" min="10" max="100" step="5" value="100"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></div>
     <button class="wide" style="margin-top:10px" onclick="Car.setBrightness(100);$('br2').value=100">Ekranı tam aç</button>
+  </div>
+  <div class="card" id="mrkSet">
+    <div class="lbl" style="margin-bottom:8px">Moruk (sesli asistan)</div>
+    <input id="mrkA" placeholder="ElevenLabs ajan kimliği (agent_…)" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
+    <input id="mrkK" type="password" placeholder="ElevenLabs API anahtarı" autocomplete="off" style="width:100%;height:44px;margin-bottom:8px;box-sizing:border-box">
+    <button class="wide" onclick="Car.morukSave($('mrkA').value,$('mrkK').value);$('mrkA').value='';$('mrkK').value='';mrkPoll()">Kaydet</button>
+    <div class="lbl" id="mrkM" style="margin-top:10px"></div>
+    <button class="wide" style="margin-top:8px" onclick="$('mrkMem').textContent=Car.morukMemory()||'(boş)';$('mrkMem').style.display='block'">Moruk'un hafızasını göster</button>
+    <pre id="mrkMem" style="display:none;white-space:pre-wrap;font-size:13px;max-height:260px;overflow:auto"></pre>
+    <button class="wide" style="margin-top:8px" onclick="if(confirmForget()){Car.morukForget();mrkPoll()}">Hafızayı sil</button>
   </div>
   <div id="setList"><div class="card"><span class="lbl">Teybe bağlanınca ayarlar burada görünür</span></div></div>
 </section>
@@ -555,6 +570,12 @@ window.updateAvail=function(v){$('upd').style.display='block';$('updT').textCont
 });
 setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
   try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
+function confirmForget(){var b=$('mrkM');if(b.dataset.f!=='1'){b.dataset.f='1';b.textContent='Silmek için bir kez daha bas';return false}b.dataset.f='';return true}
+function mrkPoll(){try{var m=JSON.parse(Car.moruk());$('mrkB').textContent=m.on?'Moruk\'u kapat':'Moruk\'la konuş';
+  $('mrkS').textContent=m.ready?(m.on?m.status:'hazır'):'Ayarlar › Moruk: ajan kimliği ve API anahtarını gir';
+  $('mrkT').innerHTML=m.on&&(m.heard||m.said)?((m.heard?'<b>Sen:</b> '+m.heard.replace(/</g,'&lt;')+'<br>':'')+(m.said?'<b>Moruk:</b> '+m.said.replace(/</g,'&lt;'):'')):'';
+  if($('mrkM').dataset.f!=='1')$('mrkM').textContent=(m.ready?'Kayıtlı ✓':'Kayıtlı değil')+' · hafıza '+m.mem+' harf';}catch(e){}}
+setInterval(mrkPoll,1000);
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';
   if(pkWait&&at>pkWait){pkWait=0;$('pkB').textContent='Rapor al';Car.paketShare();}}catch(e){}},1500);
