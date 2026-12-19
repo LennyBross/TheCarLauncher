@@ -7,99 +7,145 @@
 <link rel="stylesheet" href="common.css">
 <link rel="stylesheet" href="tema.css">
 <style>
-/* MyDS "Motor sesi": a volume dial you turn with a finger, a live strip that shows the sound
-   following the engine, and three plain choices (Bas, Ses rengi, Ses tipi) as picture tiles.
-   Keys at the bottom, Geri on the right (the steering wheel hides the left edge). Theme tokens. */
+/* MyDS "Motor sesi" 5.34: the car being imitated is the page. A large line drawing of that kind of car
+   (supercar for the flat-plane V8, muscle car for the cross-plane, pickup for the diesel …) with the
+   chosen exhaust's tips, a flame on every real exhaust pop and a live waveform under it. Exhausts,
+   pops and tone on the right; volume in the top bar. Generic silhouettes only: no real car's design,
+   no brand marks. Theme tokens throughout; Geri on the right (the steering wheel hides the left). */
 *{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
 body{display:flex;flex-direction:column;gap:calc(var(--u)*12);padding:calc(var(--u)*14) calc(var(--u)*16);user-select:none}
 svg{fill:none;stroke-linecap:round;stroke-linejoin:round}
-button{border:0;background:var(--chip);color:var(--fg);font-family:var(--font);border-radius:calc(var(--r)*.8);font-weight:700;text-transform:var(--case);letter-spacing:var(--ls);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*10)}
+button{border:0;background:var(--chip);color:var(--fg);font-family:var(--font);border-radius:calc(var(--r)*.8);font-weight:700;text-transform:var(--case);letter-spacing:var(--ls);display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*8)}
 button.on{background:var(--a);color:var(--aFg)}
 button:active{transform:scale(.97)}
-#main{flex:1;min-height:0;display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:auto 1fr;gap:calc(var(--u)*12)}
-.c{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:calc(var(--u)*14) calc(var(--u)*18);min-height:0}
-.h{font-size:calc(var(--u)*15);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:calc(var(--u)*8)}
+.c{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);min-height:0}
+.h{font-size:calc(var(--u)*13);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:calc(var(--u)*8)}
 .h small{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
-/* status strip: on/off + the sound following the engine */
-#live{grid-column:1/3;display:flex;align-items:center;gap:calc(var(--u)*18);padding:calc(var(--u)*10) calc(var(--u)*14)}
-#power{width:calc(var(--u)*200);height:calc(var(--u)*76);font-size:calc(var(--u)*24);flex:none}
-#power svg{width:calc(var(--u)*32);height:calc(var(--u)*32);stroke:currentColor;stroke-width:2.4}
-#bars{flex:1;height:calc(var(--u)*60);display:flex;align-items:flex-end;gap:calc(var(--u)*4)}
-#bars i{flex:1;border-radius:calc(var(--u)*3);background:var(--a);opacity:.85;height:8%;transition:height .12s}
-body.off #bars i{opacity:.2}
-#st{width:calc(var(--u)*230);flex:none;text-align:right}
-#st b{display:block;font-size:calc(var(--u)*34);line-height:1}
-#st span{font-size:calc(var(--u)*15);color:var(--mut)}
-/* volume dial */
-#volC{display:flex;flex-direction:column}
-#dial{position:relative;flex:1;min-height:0;touch-action:none}
-#dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#dial .v{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:calc(var(--u)*86);line-height:1}
-#dial .v small{font-size:calc(var(--u)*30);color:var(--mut);margin-left:calc(var(--u)*4)}
-#dial .hint{position:absolute;left:0;right:0;top:66%;text-align:center;font-size:calc(var(--u)*15);color:var(--mut)}
-.pm{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*12)}
-.pm button{height:calc(var(--u)*84);font-size:calc(var(--u)*52);font-weight:400}
-/* choices */
-#opts{display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0}
-#opts .c{flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*8)}
-.ch{flex:1;display:grid;gap:calc(var(--u)*8);min-height:0}
-.ch button{flex-direction:column;gap:calc(var(--u)*4);font-size:calc(var(--u)*18);padding:calc(var(--u)*4)}
-.ch button small{font-size:calc(var(--u)*13);font-weight:500;opacity:.75;text-transform:none;letter-spacing:0}
-.ch button svg{width:calc(var(--u)*44);height:calc(var(--u)*26)}
-.ch button svg *{stroke:currentColor;stroke-width:2.2}
-.ch button svg .f{fill:currentColor;stroke:none}
-/* bottom keys */
-#keys{display:flex;gap:calc(var(--u)*10);height:calc(var(--u)*80);flex:none}
-#keys button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*20)}
-#keys button svg{width:calc(var(--u)*28);height:calc(var(--u)*28);stroke:currentColor;stroke-width:2}
-#keys #back{flex:.5}
-#opts{gap:calc(var(--u)*8)}
-#opts .c{padding:calc(var(--u)*8) calc(var(--u)*14)}
-#opts .c{display:flex;flex-direction:column;gap:calc(var(--u)*6);overflow:hidden}
-#opts .h{font-size:calc(var(--u)*13)}
-#opts .ch{grid-template-rows:minmax(0,1fr)}
-#opts .ch button{flex-direction:row;gap:calc(var(--u)*8);font-size:calc(var(--u)*17)}
-#opts .ch button small{display:none}
-#opts .ch button svg{width:calc(var(--u)*34);height:calc(var(--u)*22)}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*14);flex:1;min-height:0}
+
+/* top bar: power · volume · rpm */
+#top{display:flex;align-items:center;gap:calc(var(--u)*18);height:calc(var(--u)*78);flex:none;padding:0 calc(var(--u)*12)}
+#power{width:calc(var(--u)*170);height:calc(var(--u)*58);font-size:calc(var(--u)*22);flex:none}
+#power svg{width:calc(var(--u)*28);height:calc(var(--u)*28);stroke:currentColor;stroke-width:2.4}
+#vol{flex:1;display:flex;align-items:center;gap:calc(var(--u)*12)}
+#vol .h{flex:none}
+#vol button{width:calc(var(--u)*58);height:calc(var(--u)*52);font-size:calc(var(--u)*34);font-weight:400;flex:none}
+#track{position:relative;flex:1;height:calc(var(--u)*52);touch-action:none;display:flex;align-items:center}
+#track i{position:absolute;left:0;right:0;height:calc(var(--u)*10);border-radius:99px;background:var(--chip)}
+#track b{position:absolute;left:0;height:calc(var(--u)*10);border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 35%,transparent),var(--a))}
+#track em{position:absolute;width:calc(var(--u)*30);height:calc(var(--u)*30);margin-left:calc(var(--u)*-15);border-radius:50%;background:var(--fg);border:calc(var(--u)*4) solid var(--card);box-shadow:0 0 calc(var(--u)*14) color-mix(in srgb,var(--a) 60%,transparent)}
+#volV{width:calc(var(--u)*76);text-align:right;font-size:calc(var(--u)*26);font-weight:700;flex:none}
+#rpm{width:calc(var(--u)*210);text-align:right;flex:none}
+#rpm b{display:block;font-size:calc(var(--u)*40);line-height:1;font-weight:300;letter-spacing:-.02em}
+#rpm span{font-size:calc(var(--u)*13);color:var(--mut)}
+
+#main{flex:1;min-height:0;display:grid;grid-template-rows:1.08fr 1fr;gap:calc(var(--u)*10)}
+
+/* hero: the imitated car, a cinematic card (motorart/*.webp, rendered from our own drawings) */
+#hero{overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:calc(var(--u)*18) calc(var(--u)*22) calc(var(--u)*14);background:#05060a;border:0}
+#car{position:absolute;inset:0;width:100%;height:100%}
+#shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.55) 30%,rgba(0,0,0,0) 58%),linear-gradient(0deg,rgba(0,0,0,.7) 0%,rgba(0,0,0,0) 30%)}
+#hero>*:not(#car):not(#shade){position:relative}
+#hero .h{color:#fff;opacity:.75}
+#name{font-family:'Archivo',var(--font);font-stretch:68%;font-size:calc(var(--u)*60);font-weight:800;line-height:.95;margin-top:calc(var(--u)*6);text-transform:uppercase;color:#fff;letter-spacing:.005em}
+#sub{font-size:calc(var(--u)*17);color:rgba(255,255,255,.78);margin-top:calc(var(--u)*6)}
+#engB{position:absolute!important;top:calc(var(--u)*16);right:calc(var(--u)*16);height:calc(var(--u)*52);padding:0 calc(var(--u)*18);font-size:calc(var(--u)*16);background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+#engB svg{width:calc(var(--u)*18);height:calc(var(--u)*18);stroke:currentColor;stroke-width:2.4}
+.flame{transform-box:fill-box;transform-origin:left center;opacity:0}
+.flame.go{animation:fl .4s ease-out}
+@keyframes fl{0%{opacity:0;transform:scaleX(.2)}18%{opacity:1;transform:scaleX(1.15)}60%{opacity:.85;transform:scaleX(.9)}100%{opacity:0;transform:scaleX(.4)}}
+#foot{display:flex;flex-direction:column;gap:calc(var(--u)*6)}
+#wave{height:calc(var(--u)*40);width:40%;display:block}
+#tags{display:flex;gap:calc(var(--u)*8);flex-wrap:wrap}
+#tags span{font-size:calc(var(--u)*13);padding:calc(var(--u)*5) calc(var(--u)*11);border-radius:99px;background:rgba(0,0,0,.45);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}
+#tags span.a{color:#fff;border-color:rgba(255,255,255,.5)}
+
+/* right side */
+#side{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:calc(var(--u)*10);min-height:0}
+.col{display:flex;flex-direction:column;gap:calc(var(--u)*10);min-height:0}
+#exC{display:flex;flex-direction:column;gap:calc(var(--u)*8);padding:calc(var(--u)*12) calc(var(--u)*14)}
+#exG{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:calc(var(--u)*7);min-height:0}
+#exG button{overflow:hidden;min-height:0;flex-direction:column;gap:calc(var(--u)*3);font-size:calc(var(--u)*14);padding:calc(var(--u)*4);line-height:1.1;text-align:center}
+#exG button svg{width:calc(var(--u)*50);height:calc(var(--u)*28)}
+#exG button svg .bp{stroke:currentColor;stroke-width:1.6;opacity:.55}
+#exG button svg .tp{stroke:currentColor;stroke-width:2}
+#exD{font-size:calc(var(--u)*14);color:var(--mut);min-height:calc(var(--u)*18)}
+#exD b{color:var(--fg)}
+.row{flex:1;display:flex;flex-direction:column;gap:calc(var(--u)*6);padding:calc(var(--u)*8) calc(var(--u)*14);min-height:0}
+.seg{flex:1;display:grid;gap:calc(var(--u)*6);min-height:0}
+.seg button{font-size:calc(var(--u)*16);gap:calc(var(--u)*7)}
+.seg button svg{width:calc(var(--u)*30);height:calc(var(--u)*20)}
+.seg button svg *{stroke:currentColor;stroke-width:2}
+.seg button svg .f{fill:currentColor;stroke:none}
+.pair{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*14);min-height:0}
 .pair>div{display:flex;flex-direction:column;gap:calc(var(--u)*6);min-height:0}
-#engB{flex:1;flex-direction:row;justify-content:flex-start;padding:0 calc(var(--u)*16);font-size:calc(var(--u)*22);gap:calc(var(--u)*14)}
-#engB svg{width:calc(var(--u)*56);height:calc(var(--u)*34)}
-#engB svg *{stroke:currentColor;stroke-width:2.2}
-#engB small{font-size:calc(var(--u)*14);font-weight:500;opacity:.75;text-transform:none;letter-spacing:0;margin-left:auto}
+body.loop #exC{opacity:.55}
+
+#keys{display:flex;gap:calc(var(--u)*10);height:calc(var(--u)*72);flex:none}
+#keys button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*19)}
+#keys button svg{width:calc(var(--u)*26);height:calc(var(--u)*26);stroke:currentColor;stroke-width:2}
+#keys #back{flex:.5}
+
+/* engine picker: cinematic cards */
 #pick{position:fixed;inset:0;z-index:5;background:var(--bg);display:none;flex-direction:column;gap:calc(var(--u)*12);padding:calc(var(--u)*14) calc(var(--u)*16)}
 #pick.show{display:flex}
-#pick .ch{grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr}
-#pick .ch button{font-size:calc(var(--u)*20)}
-#pick .ch button svg{width:calc(var(--u)*52);height:calc(var(--u)*30)}
-#pick #pkClose{height:calc(var(--u)*72);flex:none;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*20);margin-left:auto;width:35%}
+#pick .top{display:flex;align-items:center;gap:calc(var(--u)*14)}
+#pick .top b{font-family:'Archivo',var(--font);font-stretch:68%;font-size:calc(var(--u)*38);font-weight:800;text-transform:uppercase}
+#pick .top span{color:var(--mut);font-size:calc(var(--u)*15)}
+#pkG{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:calc(var(--u)*10);min-height:0}
+#pkG button{position:relative;overflow:hidden;display:block;text-align:left;padding:0;border-radius:calc(var(--r)*.8);background:#05060a center/cover no-repeat;border:2px solid transparent}
+#pkG button::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 75%)}
+#pkG button.on{border-color:var(--a);box-shadow:0 0 0 2px var(--a),0 0 calc(var(--u)*22) color-mix(in srgb,var(--a) 50%,transparent)}
+#pkG button b,#pkG button small{position:absolute;left:calc(var(--u)*14);color:#fff;text-transform:uppercase}
+#pkG button b{bottom:calc(var(--u)*30);font-family:'Archivo',var(--font);font-stretch:68%;font-size:calc(var(--u)*30);font-weight:800;line-height:1}
+#pkG button small{bottom:calc(var(--u)*11);font-size:calc(var(--u)*13);font-weight:500;color:rgba(255,255,255,.78);text-transform:none;letter-spacing:0}
+#pkG button i{position:absolute;right:calc(var(--u)*10);top:calc(var(--u)*10);font-style:normal;font-size:calc(var(--u)*12);padding:calc(var(--u)*3) calc(var(--u)*9);border-radius:99px;background:var(--a);color:var(--aFg);font-weight:700}
+#pkClose{width:calc(var(--u)*220);height:calc(var(--u)*60);margin-left:auto;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*19)}
 </style>
 </head>
 <body>
+<div class="c" id="top">
+  <button id="power"></button>
+  <div id="vol">
+    <div class="h">Ses</div>
+    <button data-d="-1">−</button>
+    <div id="track"><i></i><b></b><em></em></div>
+    <button data-d="1">+</button>
+    <div id="volV" class="n"></div>
+  </div>
+  <div id="rpm"><b class="n" id="rpmV">—</b><span id="stT"></span></div>
+</div>
 <div id="main">
-  <div class="c" id="live">
-    <button id="power"></button>
-    <div id="bars"></div>
-    <div id="st"><b class="n" id="rpmV">—</b><span id="stT"></span></div>
+  <div class="c" id="hero">
+    <svg id="car" viewBox="0 0 1280 540" preserveAspectRatio="xMidYMid slice"></svg>
+    <div id="shade"></div>
+    <div><div class="h">Taklit edilen</div><div id="name"></div><div id="sub"></div></div>
+    <button id="engB"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Motoru değiştir</button>
+    <div id="foot"><canvas id="wave"></canvas><div id="tags"></div></div>
   </div>
-  <div class="c" id="volC">
-    <div class="h">Ses seviyesi <small>halkayı parmakla çevir</small></div>
-    <div id="dial"><svg id="dS" viewBox="0 0 200 170"></svg><div class="v n" id="volV">—</div><div class="hint">motor sesi · müziğin üstünde</div></div>
-    <div class="pm"><button data-d="-1">−</button><button data-d="1">+</button></div>
-  </div>
-  <div id="opts">
-    <div class="c"><div class="h">Bas <small>arabayı titretmeyen ayar: Normal</small></div><div class="ch" id="bass" style="grid-template-columns:repeat(3,1fr)"></div></div>
-    <div class="c"><div class="h">Ses rengi <small>parlak = daha net egzoz sesi</small></div><div class="ch" id="bright" style="grid-template-columns:repeat(3,1fr)"></div></div>
-    <div class="c"><div class="h">Patlama <small>gaz bırakınca egzoz patlaması</small></div><div class="ch" id="pop" style="grid-template-columns:repeat(4,1fr)"></div></div>
-    <div class="c"><div class="pair">
-      <div><div class="h">Dinleme yeri</div><div class="ch" id="view" style="grid-template-columns:repeat(2,1fr)"></div></div>
-      <div><div class="h">Ses kaynağı</div><div class="ch" id="mode" style="grid-template-columns:repeat(2,1fr)"></div></div>
-    </div></div>
-    <div class="c"><div class="h">Ses tipi <small>16 motor</small></div><button id="engB"></button></div>
+  <div id="side">
+    <div class="c" id="exC">
+      <div class="h">Egzoz <small id="exHint">karakter seç</small></div>
+      <div id="exG"></div>
+      <div id="exD"></div>
+    </div>
+    <div class="col">
+      <div class="c row"><div class="h">Patlama <small>gaz bırakınca</small></div><div class="seg" id="pop" style="grid-template-columns:repeat(4,1fr)"></div></div>
+      <div class="c row"><div class="h">Bas</div><div class="seg" id="bass" style="grid-template-columns:repeat(3,1fr)"></div></div>
+    </div>
+    <div class="col">
+      <div class="c row"><div class="h">Ses rengi</div><div class="seg" id="bright" style="grid-template-columns:repeat(3,1fr)"></div></div>
+      <div class="c row"><div class="pair">
+        <div><div class="h">Dinleme</div><div class="seg" id="view" style="grid-template-columns:1fr"></div></div>
+        <div><div class="h">Kaynak</div><div class="seg" id="mode" style="grid-template-columns:1fr"></div></div>
+      </div></div>
+    </div>
   </div>
 </div>
-<div id="pick"><div class="h">Ses tipi seç</div><div class="ch" id="eng"></div><button id="pkClose">Kapat</button></div>
+<div id="pick">
+  <div class="top"><b>Hangi motoru taklit edelim?</b><span>16 motor · ses aracının devrini takip eder</span><button id="pkClose">Kapat</button></div>
+  <div id="pkG"></div>
+</div>
 <div id="keys">
   <button id="adv"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Gelişmiş ayarlar (Winulator)</button>
   <button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Geri</button>
@@ -109,104 +155,156 @@ body.off #bars i{opacity:.2}
 {
 document.body.classList.add('th' + (+(call('theme') || 14)));
 function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
-// little pictures for the choices: bass = bar heights, colour = wave sharpness, type = cylinders
-function bars(h) { return '<svg viewBox="0 0 44 26">' + h.map(function (v, i) { return '<rect class="f" x="' + (i * 9 + 2) + '" y="' + (24 - v) + '" width="6" height="' + v + '" rx="1.5"/>'; }).join('') + '</svg>'; }
-function wave(k) { var d = k === 0 ? 'M2 13 C8 4 14 4 20 13 S32 22 42 13' : k === 1 ? 'M2 13 L8 6 L14 18 L20 6 L26 18 L32 6 L38 18 L42 13' : 'M2 13 L5 4 L8 22 L11 4 L14 22 L17 4 L20 22 L23 4 L26 22 L29 4 L32 22 L35 4 L38 22 L42 13'; return '<svg viewBox="0 0 44 26"><path d="' + d + '"/></svg>'; }
-function cyl(n, v) { var h = ''; if (v === 3) return '<svg viewBox="0 0 44 26"><path d="M22 3 L36 22 L8 22 Z"/><circle cx="22" cy="15" r="3"/></svg>'; if (v === 2) { for (var b = 0; b < n / 2; b++) { h += '<rect x="' + (6 + b * 11) + '" y="3" width="8" height="6" rx="2"/><rect x="' + (6 + b * 11) + '" y="17" width="8" height="6" rx="2"/>'; } return '<svg viewBox="0 0 44 26">' + h + '</svg>'; } if (n > 8) { for (var k = 0; k < n / 2; k++) { h += '<circle cx="' + (4 + k * (36 / (n / 2 - 1))) + '" cy="7" r="2.6"/><circle cx="' + (4 + k * (36 / (n / 2 - 1))) + '" cy="19" r="2.6"/>'; } return '<svg viewBox="0 0 44 26">' + h + '</svg>'; } if (v) { for (var i = 0; i < n / 2; i++) { h += '<circle cx="' + (8 + i * 9) + '" cy="7" r="3.2"/><circle cx="' + (8 + i * 9) + '" cy="19" r="3.2"/>'; } } else for (var j = 0; j < n; j++) h += '<circle cx="' + (6 + j * (32 / Math.max(1, n - 1))) + '" cy="13" r="3.2"/>'; return '<svg viewBox="0 0 44 26">' + h + '</svg>'; }
-var BASS = [[0.35, 'Az', 'temiz', [6, 10, 14, 18]], [0.6, 'Normal', 'önerilen', [10, 14, 16, 18]], [1.0, 'Güçlü', 'dolgun', [20, 18, 14, 10]]];
-var BRIGHT = [[0.2, 'Yumuşak', 'boğuk'], [0.6, 'Doğal', 'önerilen'], [1.0, 'Parlak', 'keskin']];
-var ENG = [
-  ['i6diesel', 'Dizel 6', 'aracına yakın', [6, 0]], ['i3', '3 silindir', 'küçük, hırıltılı', [3, 0]], ['i4', '4 silindir', 'sade', [4, 0]], ['i5', '5 silindir', 'kendine has', [5, 0]],
-  ['i6', 'Sıralı 6', 'pürüzsüz', [6, 0]], ['boxer4', 'Boxer 4', 'takırtılı', [4, 2]], ['flat6', 'Boxer 6', 'sert, tiz', [6, 2]], ['v6', 'V6', 'dolgun', [6, 1]],
-  ['v6tt', 'V6 turbo', 'ıslıklı', [6, 1]], ['v8cross', 'V8 Amerikan', 'gürleyen', [8, 1]], ['v8flat', 'V8 yarış', 'çığlık atan', [8, 1]], ['v8tt', 'V8 turbo', 'kalın + turbo', [8, 1]],
-  ['v10', 'V10', 'yarış arabası', [10, 1]], ['v12', 'V12', 'asil', [12, 1]], ['rotary2', 'Rotary', 'vızıltılı', [0, 3]], ['vtwin', 'V2 motor', 'motosiklet', [2, 1]]];
-var MODE = [['loop', 'Kayıtlı', 'hafif'], ['live', 'Canlı', 'anlık hesap']];
-var VIEW = [['ext', 'Dışarıdan', 'net, egzoz'], ['int', 'İçeriden', 'kabin, boğuk']];
-var POPS = [[0, 'Yok', 'sessiz'], [1, 'Az', 'ara sıra'], [2, 'Orta', 'önerilen'], [3, 'Bol', 'çatara patara']];
-function popPic(x) { var h = '<svg viewBox="0 0 44 26">'; for (var i = 0; i < 4; i++) h += i < x[0] ? '<path d="M' + (5 + i * 11) + ' 13l2.5-6 1 4.5 3-2-2 5 3 1.5-4 1 .5 4-3-3.5-3 2.5 1-4-3-1z" class="f"/>' : '<circle cx="' + (9 + i * 11) + '" cy="13" r="2"/>'; return h + '</svg>'; }
-function viewPic(x) { return x[0] === 'ext' ? '<svg viewBox="0 0 44 26"><path d="M4 18h22l4-6h-9l-3-4H9L6 12H4z"/><path d="M32 15c3 0 5-2 8-1M32 19c3 0 5 1 8 2"/></svg>' : '<svg viewBox="0 0 44 26"><path d="M6 20V9l6-5h20l6 5v11z"/><circle cx="22" cy="14" r="4"/></svg>'; }
-function modePic(x) { return x[0] === 'live' ? '<svg viewBox="0 0 44 26"><path d="M2 13 L8 13 L11 4 L15 22 L19 8 L23 18 L27 13 L42 13"/></svg>' : '<svg viewBox="0 0 44 26"><rect class="f" x="4" y="8" width="36" height="10" rx="5"/></svg>'; }
+
+var ART = {"i6diesel":{"ex":[1092,392],"wet":0.55,"accent":"#ff9a2e","scene":"port","box":[443,220,1106,428]},"i3":{"ex":[1037,392],"wet":0.3,"accent":"#ffc08a","scene":"sea","box":[502,246,1038,438]},"i4":{"ex":[1028,390],"wet":0.5,"accent":"#e8f1ff","scene":"garage","box":[510,252,1029,438]},"i5":{"ex":[1066,388],"wet":0.05,"accent":"#ffd58a","scene":"forest","box":[474,261,1075,438]},"i6":{"ex":[1066,388],"wet":0.4,"accent":"#ffb547","scene":"highway","box":[474,261,1067,438]},"boxer4":{"ex":[1066,388],"wet":0.05,"accent":"#ffd58a","scene":"forest","box":[474,261,1075,438]},"flat6":{"ex":[1086,388],"wet":0.35,"accent":"#9cc4ff","scene":"alpine","box":[453,266,1087,438]},"v6":{"ex":[1086,388],"wet":0.75,"accent":"#ff4fd8","scene":"neon","box":[453,266,1087,438]},"v6tt":{"ex":[1102,388],"wet":0.3,"accent":"#ffb070","scene":"coast","box":[439,261,1103,438]},"v8cross":{"ex":[1110,388],"wet":0.25,"accent":"#ffad5c","scene":"desert","box":[430,261,1111,438]},"v8flat":{"ex":[1117,380],"wet":0.6,"accent":"#ff8c3a","scene":"citynight","box":[425,262,1118,438]},"v8tt":{"ex":[1102,388],"wet":0.45,"accent":"#ffb347","scene":"tunnel","box":[439,261,1103,438]},"v10":{"ex":[1117,380],"wet":0.25,"accent":"#ffad5c","scene":"desert","box":[425,262,1118,438]},"v12":{"ex":[1102,388],"wet":0.35,"accent":"#9cc4ff","scene":"alpine","box":[439,261,1103,438]},"rotary2":{"ex":[1086,388],"wet":0.85,"accent":"#9fd2ff","scene":"rain","box":[453,266,1087,438]},"vtwin":{"ex":[959,321],"wet":0.45,"accent":"#ffb347","scene":"tunnel","box":[543,238,991,429]}};
+// engine id → [name, kind of car, car, cylinders, layout]
+var ENG = {
+  i6diesel: ['Dizel 6', 'Arazi kamyoneti', 'pickup', '6 silindir sıralı · dizel'],
+  i3: ['3 silindir', 'Şehir arabası', 'city', '3 silindir sıralı'],
+  i4: ['4 silindir', 'Hot hatch', 'hatch', '4 silindir sıralı'],
+  i5: ['5 silindir', 'Ralli sedanı', 'sedan', '5 silindir sıralı'],
+  i6: ['Sıralı 6', 'Spor sedan', 'sedan', '6 silindir sıralı'],
+  boxer4: ['Boxer 4', 'Ralli sedanı', 'sedan', '4 silindir boxer'],
+  flat6: ['Boxer 6', 'Arkadan motorlu coupe', 'coupe', '6 silindir boxer'],
+  v6: ['V6', 'Spor coupe', 'coupe', '6 silindir V'],
+  v6tt: ['V6 turbo', 'Twin-turbo GT', 'gt', '6 silindir V · çift turbo'],
+  v8cross: ['V8 Amerikan', 'Muscle car', 'muscle', '8 silindir V · çapraz krank'],
+  v8flat: ['V8 yarış', 'Orta motorlu süper spor', 'super', '8 silindir V · düz krank'],
+  v8tt: ['V8 turbo', 'Twin-turbo GT', 'gt', '8 silindir V · çift turbo'],
+  v10: ['V10', 'Süper spor', 'super', '10 silindir V'],
+  v12: ['V12', 'Grand tourer', 'gt', '12 silindir V'],
+  rotary2: ['Rotary', 'JDM coupe', 'coupe', 'çift rotorlu Wankel'],
+  vtwin: ['V2 motor', 'Motosiklet', 'bike', '2 silindir V'],
+};
+var ORDER = ['i6diesel', 'i3', 'i4', 'i5', 'i6', 'boxer4', 'flat6', 'v6', 'v6tt', 'v8cross', 'v8flat', 'v8tt', 'v10', 'v12', 'rotary2', 'vtwin'];
+// exhaust id → [name, style of, character, tips seen from behind, side-view tip]
+//   tips: list of [x, y, r] on a 50×28 rear bumper; ti = titanium blue heat tint
+var EXH = {
+  oem:      ['Orijinal', '', 'fabrika susturucusu, dengeli', [[38, 19, 3.2]], { n: 1, r: 4 }],
+  titanium: ['Titanyum', 'Akrapovič tarzı', 'keskin, metalik, yüksek devirde pürüzsüz', [[12, 19, 4], [38, 19, 4]], { n: 2, r: 5, ti: 1 }],
+  f1:       ['Valfli F1', 'IPE / Capristo tarzı', 'valfler açık: tiz, çığlık atan', [[19, 18, 3.4], [25, 18, 3.4], [31, 18, 3.4]], { n: 2, r: 4.5, ti: 1 }],
+  crackle:  ['Patırtılı', 'Armytrix tarzı', 'çok yüksek, bol patlama ve çıtırtı', [[9, 19, 4], [17, 19, 4], [33, 19, 4], [41, 19, 4]], { n: 2, r: 5.5 }],
+  american: ['Derin Amerikan', 'Borla tarzı', 'derin, gürleyen, kaslı', [[11, 19, 5.2], [39, 19, 5.2]], { n: 2, r: 6.5 }],
+  euro:     ['Tok Avrupa', 'Remus / Milltek tarzı', 'dolgun, bas ağırlıklı, rafine', [[12, 19, 4.6], [38, 19, 4.6]], { n: 2, r: 5.5, oval: 1 }],
+  nodrone:  ['Uğultusuz', 'Corsa / AWE tarzı', 'gazda yırtıcı, sabit hızda uğultu yok', [[12, 19, 4], [38, 19, 4]], { n: 2, r: 5 }],
+  jdm:      ['JDM turbo', 'HKS / Tomei tarzı', 'tiz, ham, turbo hissi', [[38, 18, 6.8]], { n: 1, r: 8, ti: 1 }],
+  straight: ['Düz boru', 'susturucusuz', 'en ham, en yüksek', [[38, 19, 3.6]], { n: 1, r: 4, raw: 1 }],
+  track:    ['Pist', 'yarış kolektörü', 'yarış arabası gibi açık ve sert', [[25, 17, 5]], { n: 1, r: 6, center: 1 }],
+};
+var EXO = ['oem', 'titanium', 'f1', 'crackle', 'american', 'euro', 'nodrone', 'jdm', 'straight', 'track'];
+
+// the hero: the engine's card, framed so the car sits right and the text has room on the left;
+// a flame drawn at its tailpipe (ART[eng].ex, card pixels) on each pop
+function heroSvg(eng) {
+  var m = ART[eng] || ART.v8flat, r = $('hero').getBoundingClientRect(), A = r.width / Math.max(1, r.height);
+  var vw = Math.min(1280, 540 * A), vh = 540, x = 0, y = 0;
+  if (vw >= 1280) { vh = 1280 / A; y = Math.max(0, Math.min(540 - vh, m.box[3] + 70 - vh)); vw = 1280; }
+  else x = Math.max(0, Math.min(1280 - vw, m.box[2] + 50 - vw));
+  $('car').setAttribute('viewBox', x.toFixed(0) + ' ' + y.toFixed(0) + ' ' + vw.toFixed(0) + ' ' + vh.toFixed(0));
+  var fx = m.ex[0], fy = m.ex[1];
+  return '<defs><radialGradient id="gFl" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".35" stop-color="#ffb21f"/><stop offset=".7" stop-color="#ff4d1a"/><stop offset="1" stop-color="#ff2a00" stop-opacity="0"/></radialGradient>'
+    + '<filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>'
+    + '<image href="motorart/' + eng + '.webp" width="1280" height="540"/>'
+    + '<g class="flame" id="flame"><path filter="url(#fGlow)" d="M' + fx + ' ' + fy + 'c14-13 38-17 64-9-14 2-23 6-26 9 17-3 32 0 43 7-14 2-26 5-32 9 12 2 20 6 26 13-23-6-43-7-60-9-9-1-15-9-15-20z" fill="url(#gFl)"/>'
+    + '<path d="M' + fx + ' ' + fy + 'c9-6 20-7 32-3-9 1-12 4-13 6 9 0 14 3 19 6-12 1-20 3-38-9z" fill="#fff6c0" opacity=".9"/></g>';
+}
+function tipsIcon(ex) {
+  var h = '<svg viewBox="0 0 50 28"><path class="bp" d="M2 8h46M2 8c0 8 2 14 6 16h34c4-2 6-8 6-16"/>';
+  EXH[ex][3].forEach(function (c) { h += EXH[ex][4].oval ? '<ellipse class="tp" cx="' + c[0] + '" cy="' + c[1] + '" rx="' + (c[2] * 1.35) + '" ry="' + c[2] + '"/>' : '<circle class="tp" cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"/>'; });
+  return h + '</svg>';
+}
+function popPic(n) { var h = '<svg viewBox="0 0 30 20">'; for (var i = 0; i < 3; i++) h += i < n ? '<path class="f" d="M' + (3 + i * 9) + ' 10l2-5 1 4 3-2-2 4 3 1-4 1 1 4-3-3-2 3 1-4-3-1z"/>' : '<circle class="f" cx="' + (7 + i * 9) + '" cy="10" r="1.6" opacity=".5"/>'; return h + '</svg>'; }
+
 var S = {};
 function load() { try { S = JSON.parse(call('motorSettings') || '{}') || {}; } catch (e) { S = {}; } draw(); }
 function set(o) { for (var k in o) S[k] = o[k]; call('motorSet', JSON.stringify(o)); draw(); }
-function near(a, b) { return Math.abs(a - b) < 0.05; }
 function vol() { return S.volume == null ? 0.9 : S.volume; }
-function choice(el, list, cur, pic, key) {
-  el.innerHTML = list.map(function (x) { return '<button data-v="' + x[0] + '" class="' + (key === 'engine' ? (cur === x[0] ? 'on' : '') : (near(cur, x[0]) ? 'on' : '')) + '">' + pic(x) + x[1] + '<small>' + x[2] + '</small></button>'; }).join('');
-  [].forEach.call(el.children, function (b) { b.onclick = function () { var o = {}; o[key] = key === 'engine' ? b.dataset.v : +b.dataset.v; set(o); }; });
+function seg(el, list, cur, key, pic) {
+  el.innerHTML = list.map(function (x) { return '<button data-v="' + x[0] + '" class="' + (String(cur) === String(x[0]) ? 'on' : '') + '">' + (pic ? pic(x) : '') + x[1] + '</button>'; }).join('');
+  [].forEach.call(el.children, function (b) { b.onclick = function () { var o = {}, v = b.dataset.v; o[key] = isNaN(+v) ? v : +v; if (key === 'popLvl') o.pops = [0, 0.35, 0.7, 1][+v]; set(o); }; });
 }
-// volume ring: 270°, 0 … 120 %
-var CX = 100, CY = 92, R = 70, A0 = -135, SW = 270;
-function P(a, r) { a = (a - 90) * Math.PI / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; }
-function arc(a0, a1, r) { var p0 = P(a0, r), p1 = P(a1, r); return 'M' + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + 'A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1); }
-function ring() {
-  var f = Math.max(0, Math.min(1, vol() / 1.2)), a = A0 + SW * f, h = '';
-  h += '<defs><linearGradient id="gV" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="' + css('--a') + '" stop-opacity=".3"/><stop offset="1" stop-color="' + css('--a') + '"/></linearGradient></defs>';
-  h += '<path d="' + arc(A0, A0 + SW, R) + '" stroke="' + css('--chip') + '" stroke-width="16"/>';
-  for (var i = 0; i <= 12; i++) { var p1 = P(A0 + SW * i / 12, R + 13), p2 = P(A0 + SW * i / 12, R + (i % 3 ? 17 : 20)); h += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="' + css('--mut') + '" stroke-width="' + (i % 3 ? 1 : 2) + '"/>'; }
-  if (f > 0.005) h += '<path d="' + arc(A0, a, R) + '" stroke="url(#gV)" stroke-width="16"/>';
-  var k = P(a, R); h += '<circle cx="' + k[0].toFixed(1) + '" cy="' + k[1].toFixed(1) + '" r="13" fill="' + css('--fg') + '" stroke="' + css('--card') + '" stroke-width="4"/>';
-  $('dS').innerHTML = h;
-  $('volV').innerHTML = Math.round(vol() * 100) + '<small>%</small>';
-}
+var drawnCar = '';
 function draw() {
-  var on = !!S.on;
+  var on = !!S.on, eng = ENG[S.engine] ? S.engine : 'v8flat', ex = EXH[S.exh] ? S.exh : 'oem', e = ENG[eng], x = EXH[ex], live = S.mode === 'live';
   document.body.classList.toggle('off', !on);
+  document.body.classList.toggle('loop', !live);
   $('power').className = on ? 'on' : '';
   $('power').innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></svg>' + (on ? 'Açık' : 'Kapalı');
-  ring();
-  choice($('bass'), BASS, S.bass == null ? 0.6 : S.bass, function (x) { return bars(x[3]); }, 'bass');
-  choice($('bright'), BRIGHT, S.bright == null ? 0.6 : S.bright, function (x) { return wave(BRIGHT.indexOf(x)); }, 'bright');
-  choice($('mode'), MODE, S.mode || 'loop', modePic, 'engine');
-  [].forEach.call($('mode').children, function (b) { b.className = (S.mode || 'loop') === b.dataset.v ? 'on' : ''; b.onclick = function () { set({ mode: b.dataset.v }); }; });
-  choice($('pop'), POPS, S.popLvl == null ? 2 : S.popLvl, popPic, 'popLvl');
-  // Patlama also drives the recorded voice's pops (0 … 1)
-  [].forEach.call($('pop').children, function (b) { b.onclick = function () { var v = +b.dataset.v; set({ popLvl: v, pops: [0, 0.35, 0.7, 1][v] }); }; });
-  var vw = S.view === 'int' ? 'int' : 'ext';
-  $('view').innerHTML = VIEW.map(function (x) { return '<button data-v="' + x[0] + '" class="' + (vw === x[0] ? 'on' : '') + '">' + viewPic(x) + x[1] + '<small>' + x[2] + '</small></button>'; }).join('');
-  [].forEach.call($('view').children, function (b) { b.onclick = function () { set({ view: b.dataset.v }); }; });
-  var cur = S.engine || 'v8flat', e = ENG.filter(function (x) { return x[0] === cur; })[0] || ENG[10];
-  $('engB').innerHTML = cyl(e[3][0], e[3][1]) + e[1] + '<small>' + e[2] + ' · değiştir ›</small>';
-  choice($('eng'), ENG, cur, function (x) { return cyl(x[3][0], x[3][1]); }, 'engine');
-  [].forEach.call($('eng').children, function (b) { b.onclick = function () { set({ engine: b.dataset.v }); $('pick').classList.remove('show'); }; });
+  var f = Math.max(0, Math.min(1, vol() / 1.2));
+  $('track').children[1].style.width = (f * 100) + '%'; $('track').children[2].style.left = (f * 100) + '%';
+  $('volV').textContent = Math.round(vol() * 100) + '%';
+  $('name').textContent = e[0];
+  $('sub').textContent = e[1] + ' · ' + e[3];
+  if (drawnCar !== eng) { $('car').innerHTML = heroSvg(eng); drawnCar = eng; }
+  $('tags').innerHTML = '<span class="a">' + x[0] + (x[1] ? ' · ' + x[1] : '') + '</span><span>' + ['patlama yok', 'az patlama', 'orta patlama', 'bol patlama'][S.popLvl == null ? 2 : S.popLvl] + '</span><span>' + (S.view === 'int' ? 'kabinden' : 'dışarıdan') + '</span><span>' + (live ? 'canlı simülasyon' : 'kayıtlı ses') + '</span>';
+  $('exG').innerHTML = EXO.map(function (k) { return '<button data-v="' + k + '" class="' + (k === ex ? 'on' : '') + '">' + tipsIcon(k) + EXH[k][0] + '</button>'; }).join('');
+  [].forEach.call($('exG').children, function (b) { b.onclick = function () { set({ exh: b.dataset.v }); }; });
+  $('exD').innerHTML = '<b>' + x[0] + '</b>' + (x[1] ? ' · ' + x[1] : '') + ' — ' + x[2];
+  $('exHint').textContent = live ? 'karakter seç' : 'canlı simülasyonda çalışır';
+  seg($('pop'), [[0, 'Yok'], [1, 'Az'], [2, 'Orta'], [3, 'Bol']], S.popLvl == null ? 2 : S.popLvl, 'popLvl', function (x) { return popPic(x[0]); });
+  seg($('bass'), [[0.35, 'Az'], [0.6, 'Normal'], [1, 'Güçlü']], S.bass == null ? 0.6 : S.bass, 'bass');
+  seg($('bright'), [[0.2, 'Yumuşak'], [0.6, 'Doğal'], [1, 'Parlak']], S.bright == null ? 0.6 : S.bright, 'bright');
+  seg($('view'), [['ext', 'Dışarıdan'], ['int', 'İçeriden']], S.view === 'int' ? 'int' : 'ext', 'view');
+  seg($('mode'), [['loop', 'Kayıtlı'], ['live', 'Canlı']], live ? 'live' : 'loop', 'mode');
+  $('pkG').innerHTML = ORDER.map(function (k) { return '<button data-v="' + k + '" class="' + (k === eng ? 'on' : '') + '" style="background-image:url(motorart/' + k + '.webp);background-position:' + Math.round(((ART[k].box[0] + ART[k].box[2]) / 2 - 330) / 950 * 100) + '% 65%"><b>' + ENG[k][0] + '</b><small>' + ENG[k][1] + '</small>' + (k === eng ? '<i>SEÇİLİ</i>' : '') + '</button>'; }).join('');
+  [].forEach.call($('pkG').children, function (b) { b.onclick = function () { set({ engine: b.dataset.v }); $('pick').classList.remove('show'); }; });
 }
 $('engB').onclick = function () { $('pick').classList.add('show'); };
 $('pkClose').onclick = function () { $('pick').classList.remove('show'); };
 function setVol(v) { set({ volume: Math.round(Math.max(0, Math.min(1.2, v)) * 20) / 20 }); }
 [].forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { setVol(vol() + 0.05 * b.dataset.d); }; });
-// turn the ring with a finger: the angle around the centre sets the volume
 (function () {
-  var d = $('dial'), down = false;
-  function at(e) {
-    var r = $('dS').getBoundingClientRect(), sx = r.width / 200, sy = r.height / 170, s = Math.min(sx, sy);
-    var cx = r.left + r.width / 2, cy = r.top + (r.height - 170 * s) / 2 + CY * s;
-    var a = Math.atan2(e.clientX - cx, -(e.clientY - cy)) * 180 / Math.PI;   // 0 = up, clockwise
-    if (a < A0 - 20 || a > A0 + SW + 20) return;
-    setVol((Math.max(A0, Math.min(A0 + SW, a)) - A0) / SW * 1.2);
-  }
-  d.addEventListener('pointerdown', function (e) { down = true; at(e); });
+  var t = $('track'), down = false;
+  function at(e) { var r = t.getBoundingClientRect(); setVol((e.clientX - r.left) / r.width * 1.2); }
+  t.addEventListener('pointerdown', function (e) { down = true; at(e); });
   addEventListener('pointermove', function (e) { if (down) at(e); });
   addEventListener('pointerup', function () { down = false; });
 })();
 $('power').onclick = function () { set({ on: !S.on }); };
 $('back').onclick = function () { call('open', 'themehome'); };
 $('adv').onclick = function () { call('open', 'winulator'); };
-// live strip: bars that move with the engine, rpm and where it comes from
-var N = 28, B = $('bars'), rpm = 0, tgt = 0;
-B.innerHTML = new Array(N + 1).join('<i></i>');
+
+// ---- live: rpm, wheels, waveform, flames
+var rpm = 0, tgt = 0, lastPop = -1, prevR = [], spin = 0;
+function flame() { var f = $('flame'); if (!f) return; f.classList.remove('go'); void f.getBoundingClientRect(); f.classList.add('go'); }
 setInterval(function () {
   var r = String(call('rpmNow') || '').split(','), m = {};
-  if (+r[0] >= 0) tgt = +r[0]; else { try { m = JSON.parse(call('motorState') || '{}') || {}; } catch (e) {} tgt = m.carRpm || 0; }
-}, 100);
+  try { m = JSON.parse(call('motorState') || '{}') || {}; } catch (e) {}
+  tgt = +r[0] >= 0 ? +r[0] : (m.carRpm || 0);
+  // a real pop from the simulation, or (recorded voice) a quick fall in rpm after revving
+  if (m.popN != null) { if (lastPop >= 0 && m.popN > lastPop && S.on) flame(); lastPop = m.popN; }
+  else if (S.on && (S.popLvl == null ? 2 : S.popLvl) > 0) {
+    prevR.push(tgt); if (prevR.length > 4) prevR.shift();
+    if (prevR.length === 4 && prevR[0] > 2300 && prevR[0] - tgt > 350 && Math.random() < 0.6) { flame(); prevR = []; }
+  }
+}, 120);
+addEventListener('resize', function () { drawnCar = ''; draw(); });
+var cv = $('wave'), cx = cv.getContext('2d');
 (function tick() {
-  rpm += (tgt - rpm) * 0.2;
-  var f = Math.max(0.04, Math.min(1, rpm / 4500)), t = Date.now() / 140;
-  [].forEach.call(B.children, function (b, i) { var w = 0.55 + 0.45 * Math.sin(t + i * 0.7) * Math.sin(t * 0.37 + i); b.style.height = Math.max(6, f * 100 * (0.35 + 0.65 * Math.abs(w)) * (1 - i / (N * 1.6))) + '%'; });
+  rpm += (tgt - rpm) * 0.18;
   $('rpmV').textContent = rpm > 50 ? Math.round(rpm / 10) * 10 : '—';
-  $('stT').textContent = !S.on ? 'kapalı' : rpm > 50 ? 'd/d · araçla birlikte' : 'araçtan devir bekleniyor';
-  setTimeout(tick, 60);
+  $('stT').textContent = !S.on ? 'motor sesi kapalı' : rpm > 50 ? 'd/d · araçla birlikte' : 'araçtan devir bekleniyor';
+  // wheels turn with the rpm
+  spin = (spin + rpm / 60) % 360;
+  // waveform: firing pulses whose rate and height follow the rpm
+  var W = cv.clientWidth * devicePixelRatio, H = cv.clientHeight * devicePixelRatio;
+  if (cv.width !== W) { cv.width = W; cv.height = H; }
+  cx.clearRect(0, 0, W, H);
+  var on = S.on && rpm > 50, amp = on ? 0.18 + 0.7 * Math.min(1, rpm / 4500) : 0.04, fr = 3 + rpm / 260, t = Date.now() / 1000, ac = '#ffffff';
+  for (var pass = 0; pass < 2; pass++) {
+    cx.beginPath();
+    for (var x = 0; x <= W; x += 3) {
+      var u = x / W, env = Math.sin(Math.PI * u);
+      var v = Math.sin((u * fr + t * 2.2) * Math.PI * 2) * 0.6 + Math.sin((u * fr * 2.03 + t * 3.1) * Math.PI * 2) * 0.28 * (pass ? -1 : 1) + Math.sin((u * fr * 0.5 - t) * Math.PI * 2) * 0.22;
+      var y = H / 2 + v * env * amp * H / 2;
+      if (x) cx.lineTo(x, y); else cx.moveTo(x, y);
+    }
+    cx.strokeStyle = ac; cx.globalAlpha = pass ? 0.35 : 0.95; cx.lineWidth = (pass ? 1.5 : 2.4) * devicePixelRatio; cx.stroke();
+  }
+  cx.globalAlpha = 1;
+  setTimeout(tick, 40);
 })();
-if (window.car && car.on) car.on(function (s) { var d = s && s.night === false; if (document.body.classList.contains('day') !== d) { document.body.classList.toggle('day', d); ring(); } });
+if (window.car && car.on) car.on(function (s) { var d = s && s.night === false; if (document.body.classList.contains('day') !== d) { document.body.classList.toggle('day', d); drawnCar = ''; draw(); } });
 load();
 }
 </script>

@@ -31,7 +31,7 @@ function report(extra) {
   let avg = 0, mx = 0; tickLog.forEach(v => { avg += v; mx = Math.max(mx, v); }); avg = tickLog.length ? avg / tickLog.length : 0;
   MotorCar.report(JSON.stringify(Object.assign({ on: S.on && !!sim, engine: S.engine, follow: S.follow, carRpm: Math.round(carRpm), carThr: carThr, err: err,
     tickMs: Math.round(avg), tickMax: Math.round(mx), clock: tick && performance.now() - lastTickMsg < 300 ? 'audio' : 'timer', sr: ctx ? ctx.sampleRate : 0, autoLow: autoLow,
-    lite: ctxLite, view: S.view === 'int' ? 'int' : 'ext', popLvl: popLvl() }, st, extra || {})));
+    lite: ctxLite, view: S.view === 'int' ? 'int' : 'ext', popLvl: popLvl(), exh: exhApplied, popN: popN }, st, extra || {})));
 }
 
 async function build() {
@@ -67,6 +67,10 @@ async function build() {
     if (sim) { try { sim.dispose(); } catch (e) {} sim = null; }
     // wavetable source (no JavaScript on the audio thread): half the cost of the combustion worklet
     sim = new EngineSim(ctx, { engine: S.engine, vehicle: S.vehicle, wavetables: S.wt !== false });
+    baseProfile = JSON.parse(JSON.stringify(sim.profile));
+    exhApplied = 'oem';
+    countPops();
+    applyExhaust();
     await sim.start();
     if (S.short !== false && lite) {
       // unit profile: skip the stage-by-stage mastering (3-band compressor, EQ, room, stereo widener,
@@ -92,14 +96,15 @@ async function build() {
 function apply() {
   if (!sim) return;
   try {
-    sim.setVolume(S.volume);
+    applyExhaust();                // first: a new pipe rebuilds the voices (and the pop send)
+    sim.setVolume(S.volume * (exh().gain || 1));
     // Dinleme yeri: outside behind the exhaust (clear, default) or inside the cabin (the cabin is a
     // 1 kHz low-pass with a +6.5 dB boom: realistic, but dull and bass-heavy through the car's speakers)
     sim.setPerspective(S.view === 'int' ? 'interior' : 'exterior');
-    const t = toneFrom();
+    const t = toneFrom(), X = exh();
     sim.setTone(t.tone);
-    sim.setEQ(t.eq);
-    sim.setPopDepth(POP[popLvl()].depth);
+    sim.setEQ(t.eq.map((g, i) => Math.max(-12, Math.min(12, g + X.eq[i]))));
+    sim.setPopDepth(Math.min(2, POP[popLvl()].depth * X.pop));
     if (S.turbo !== null) sim.setTurbo(S.turbo);
     sim.setAutoShift(true);
   } catch (e) { err = String(e.message || e); }
@@ -118,6 +123,65 @@ function toneFrom() {
 // Patlama: how often and how hard the exhaust pops and crackles when you lift off.
 // A diesel at 2000 rpm never heats the virtual pipe enough to pop on its own, so above "Yok" the
 // pipe is kept hot (egt floor), lift-offs load it with raw fuel and an extra bang is fired.
+// Egzoz: exhaust systems in the style of well-known kinds of aftermarket exhaust. Each one rebuilds
+// the simulated pipe (header and collector length, wall damping, open-end reflection, muffler
+// chambers) from the engine's own stock pipe, then adds an EQ trim and scales the pops.
+//   pipe: bank/collector length ×, damping × (lower = brighter, rings longer), reflection ×,
+//         muffler: chamber length × (shorter = less low cancellation, brighter packing) or [m…]
+//   gain: level trim, measured so the loud pipes stay only 2-4 dB above stock
+const EXH = {
+  oem:      { pipe: {},                                                                       eq: [0, 0, 0, 0, 0],         pop: 1.0, gain: 1 },
+  titanium: { pipe: { damping: 0.7, reflection: 1.1, muffler: 0.5, collector: 0.9 },         eq: [-1.5, -0.5, 1, 3, 3],    pop: 1.3, gain: 0.68 },   // Akrapovič-style: sharp, metallic
+  f1:       { pipe: { damping: 0.58, reflection: 1.2, muffler: 0.4, collector: 0.72, bank: 0.85 }, eq: [-2.5, -1.5, 1.5, 4, 3.5], pop: 1.2, gain: 0.68 }, // IPE / Capristo-style valved scream
+  crackle:  { pipe: { damping: 0.7, reflection: 1.16, muffler: 0.6 },                         eq: [1, 0.5, 1, 2, 1.5],      pop: 2.0, gain: 0.84 },   // Armytrix-style: loud, pops and crackles
+  american: { pipe: { damping: 1.0, reflection: 1.16, muffler: 1.25, collector: 1.3, bank: 1.15 }, eq: [3, 1.5, -1, -1, -1.5], pop: 0.9, gain: 1 }, // Borla-style: deep, muscular
+  euro:     { pipe: { damping: 1.1, reflection: 1.08, muffler: 0.9, collector: 1.12 },        eq: [2, 1.5, 0, -0.5, -1],    pop: 0.8, gain: 0.76 },   // Remus / Milltek-style: full, refined
+  nodrone:  { pipe: { damping: 0.85, reflection: 1.1, muffler: 0.75 },                        eq: [0, 0, 0.5, 1.5, 1],      pop: 1.0, gain: 0.92, drone: true }, // Corsa / AWE-style: no cruise drone
+  jdm:      { pipe: { damping: 0.7, reflection: 1.1, muffler: [0.09, 0.05], collector: 0.7, bank: 0.85 }, eq: [-2, -1, 3, 3, 1], pop: 1.25, gain: 0.52 }, // HKS / Tomei-style
+  straight: { pipe: { damping: 0.6, reflection: 1.2, muffler: [0.06] },                       eq: [0.5, 0, 1.5, 3, 2],      pop: 1.6, gain: 0.52 },
+  track:    { pipe: { damping: 0.65, reflection: 1.15, muffler: 0.4, collector: 0.8 },        eq: [0, 0, 1, 2, 3],          pop: 1.5, gain: 0.57 },
+};
+// Uğultusuz (drone: true): cruising on a light throttle, the 60-200 Hz boom is pulled down 6-7 dB; it
+// opens again with the throttle, the way a drone-cancelling exhaust is quiet at a steady speed.
+let droneCut = 0;
+function droneAssist(dt, thr) {
+  const X = exh();
+  const want = X.drone && thr < 0.35 ? 1 : 0;
+  droneCut += (want - droneCut) * Math.min(1, dt * (want ? 1.2 : 6));
+  if (!X.drone && droneCut < 0.01) return;
+  const t = toneFrom();
+  try { sim.setEQBand(0, t.eq[0] + X.eq[0] - 6 * droneCut); sim.setEQBand(1, t.eq[1] + X.eq[1] - 7 * droneCut); } catch (e) {}
+}
+let baseProfile = null, exhApplied = 'oem';
+function exh() { return EXH[S.exh] || EXH.oem; }
+function applyExhaust() {
+  if (!sim || !baseProfile) return;
+  const id = EXH[S.exh] ? S.exh : 'oem';
+  if (id === exhApplied) return;
+  const pr = JSON.parse(JSON.stringify(baseProfile)), e = pr.exhaust || (pr.exhaust = {}), d = EXH[id].pipe;
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+  if (d.damping) e.damping = clampN((e.damping || 0.4) * d.damping, 0.08, 1.5);
+  if (d.reflection) e.reflection = clampN((e.reflection || 0.5) * d.reflection, 0.1, 0.78);
+  if (d.collector) e.collector = clampN((e.collector || 1) * d.collector, 0.3, 2.5);
+  if (d.bank) e.bank = clampN((e.bank || 1) * d.bank, 0.3, 2.5);
+  if (d.bank && e.bankB) e.bankB = clampN(e.bankB * d.bank, 0.3, 2.5);
+  if (Array.isArray(d.muffler)) e.muffler = d.muffler.slice();
+  else if (d.muffler) e.muffler = (e.muffler || [0.3, 0.2, 0.13]).map(L => clampN(L * d.muffler, 0.03, 1.2));
+  try { sim._applyEngine(pr); exhApplied = id; } catch (x) { err = 'exh: ' + (x.message || x); }
+}
+// exhaust pops seen by the page (motorses.html draws a flame on each)
+let popN = 0, lastPopReport = 0;
+function countPops() {
+  const ph = sim.physics, fe = ph.fireEvent.bind(ph);
+  ph.fireEvent = (n, m) => {
+    if (n === 'pop' && m > 0.12 && m > (ph.ev[n] || 0)) {
+      popN++;
+      const t = performance.now();
+      if (t - lastPopReport > 90) { lastPopReport = t; setTimeout(() => report(), 0); }
+    }
+    return fe(n, m);
+  };
+}
 const POP = [
   { depth: 0.0, egt: 0,    charge: 0,   p: 0,    amp: 0 },     // Yok
   { depth: 0.9, egt: 0.55, charge: 0.6, p: 0.45, amp: 0.45 },  // Az
@@ -127,7 +191,8 @@ const POP = [
 function popLvl() { const v = S.popLvl == null ? 2 : +S.popLvl; return Math.max(0, Math.min(3, v | 0)); }
 let thrPeak = 0, prevThr = 0, burst = [];
 function popAssist(dt, thr, simRpm) {
-  const P = POP[popLvl()], ph = sim.physics, now = performance.now();
+  const P0 = POP[popLvl()], X = exh(), ph = sim.physics, now = performance.now();
+  const P = { egt: P0.egt, charge: P0.charge * X.pop, p: Math.min(1, P0.p * X.pop), amp: Math.min(1, P0.amp * Math.sqrt(X.pop)) };
   thrPeak = Math.max(thr, thrPeak - dt / 0.8);
   if (P.p > 0 && thr > 0.3) ph.egt = Math.max(ph.egt || 0, P.egt * Math.min(1, thr / 0.6));   // working the engine heats the pipe
   if (P.p > 0 && prevThr >= 0.06 && thr < 0.06 && thrPeak > 0.22 && simRpm > 2300) {
@@ -143,6 +208,7 @@ function popAssist(dt, thr, simRpm) {
     }
   }
   prevThr = thr;
+  droneAssist(dt, thr);
   for (let i = burst.length - 1; i >= 0; i--) if (burst[i].at <= now) { ph.fireEvent('pop', burst[i].amp); burst.splice(i, 1); }
 }
 
