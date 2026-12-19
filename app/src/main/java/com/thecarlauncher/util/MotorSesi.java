@@ -36,7 +36,7 @@ public final class MotorSesi {
         if (!p.getBoolean("prof_ds4", false)) {
             try {
                 JSONObject cur = new JSONObject(settings());
-                cur.put("mode", "loop").put("engine", "v8flat").put("carIdle", 780).put("carMax", 4300)
+                cur.put("mode", "loop").put("engine", "v8flat").put("carIdle", 756).put("carMax", 3450)
                    .put("curve", 0.85).put("profile", "ds4");
                 p.edit().putString("cfg", cur.toString()).putBoolean("prof_ds4", true).apply();
             } catch (Exception ignored) { }
@@ -59,9 +59,9 @@ public final class MotorSesi {
     public String settings() {
         String def = strong
                 ? "{\"on\":false,\"mode\":\"loop\",\"engine\":\"v8flat\",\"vehicle\":\"supercar\",\"follow\":true,\"profile\":\"ds4\",\"curve\":0.85,"
-                  + "\"carIdle\":780,\"carMax\":4300,\"lat\":0.08,\"volume\":0.9,\"interior\":true,\"pops\":0.7,\"lite\":false}"
+                  + "\"carIdle\":756,\"carMax\":3450,\"lat\":0.08,\"volume\":0.9,\"interior\":true,\"pops\":0.7,\"lite\":false}"
                 : "{\"on\":false,\"mode\":\"loop\",\"engine\":\"v8flat\",\"follow\":true,\"profile\":\"ds4\",\"curve\":0.85,"
-                  + "\"carIdle\":780,\"carMax\":4300,\"volume\":0.9,\"pops\":0.7}";
+                  + "\"carIdle\":756,\"carMax\":3450,\"volume\":0.9,\"pops\":0.7}";
         return p.getString("cfg", def);
     }
 

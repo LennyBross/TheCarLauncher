@@ -126,7 +126,10 @@ final class MotorLoops {
             while (run) {
                 if (++tick % 20 == 0) c = cfg();   // settings changes reach the voice within 0.2 s
                 boolean follow = c.optBoolean("follow", true);
-                float carIdle = (float) c.optDouble("carIdle", 780), carMax = (float) c.optDouble("carMax", 4300);
+                float carIdle = (float) c.optDouble("carIdle", 756), carMax = (float) c.optDouble("carMax", 3450);
+                // the old 780-4300 default → this car's band from its drive logs (see host.html)
+                if (carIdle == 780f) carIdle = 756f;
+                if (carMax == 4300f) carMax = 3450f;
                 float wantVol = (float) c.optDouble("volume", 0.8);
                 float carRpm = 0, carThr = 0;
                 long now = System.currentTimeMillis();
