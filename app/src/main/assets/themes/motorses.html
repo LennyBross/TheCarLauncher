@@ -117,7 +117,7 @@ body.loop #exC{opacity:.55}
 </div>
 <div id="main">
   <div class="c" id="hero">
-    <svg id="car" viewBox="0 0 1280 540" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg id="car" viewBox="0 0 1280 540" preserveAspectRatio="xMidYMid meet"></svg>
     <div id="shade"></div>
     <div><div class="h">Taklit edilen</div><div id="name"></div><div id="sub"></div></div>
     <button id="engB"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Motoru değiştir</button>
@@ -156,7 +156,7 @@ body.loop #exC{opacity:.55}
 document.body.classList.add('th' + (+(call('theme') || 14)));
 function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
 
-var ART = {"i6diesel":{"ex":[1092,392],"wet":0.55,"accent":"#ff9a2e","scene":"port","box":[443,220,1106,428]},"i3":{"ex":[1037,392],"wet":0.3,"accent":"#ffc08a","scene":"sea","box":[502,246,1038,438]},"i4":{"ex":[1028,390],"wet":0.5,"accent":"#e8f1ff","scene":"garage","box":[510,252,1029,438]},"i5":{"ex":[1066,388],"wet":0.05,"accent":"#ffd58a","scene":"forest","box":[474,261,1075,438]},"i6":{"ex":[1066,388],"wet":0.4,"accent":"#ffb547","scene":"highway","box":[474,261,1067,438]},"boxer4":{"ex":[1066,388],"wet":0.05,"accent":"#ffd58a","scene":"forest","box":[474,261,1075,438]},"flat6":{"ex":[1086,388],"wet":0.35,"accent":"#9cc4ff","scene":"alpine","box":[453,266,1087,438]},"v6":{"ex":[1086,388],"wet":0.75,"accent":"#ff4fd8","scene":"neon","box":[453,266,1087,438]},"v6tt":{"ex":[1102,388],"wet":0.3,"accent":"#ffb070","scene":"coast","box":[439,261,1103,438]},"v8cross":{"ex":[1110,388],"wet":0.25,"accent":"#ffad5c","scene":"desert","box":[430,261,1111,438]},"v8flat":{"ex":[1117,380],"wet":0.6,"accent":"#ff8c3a","scene":"citynight","box":[425,262,1118,438]},"v8tt":{"ex":[1102,388],"wet":0.45,"accent":"#ffb347","scene":"tunnel","box":[439,261,1103,438]},"v10":{"ex":[1117,380],"wet":0.25,"accent":"#ffad5c","scene":"desert","box":[425,262,1118,438]},"v12":{"ex":[1102,388],"wet":0.35,"accent":"#9cc4ff","scene":"alpine","box":[439,261,1103,438]},"rotary2":{"ex":[1086,388],"wet":0.85,"accent":"#9fd2ff","scene":"rain","box":[453,266,1087,438]},"vtwin":{"ex":[959,321],"wet":0.45,"accent":"#ffb347","scene":"tunnel","box":[543,238,991,429]}};
+var ART = {"v8flat":{"ex":[1117,406],"box":[197,220,1124,463]},"v8cross":{"ex":[1117,433],"box":[169,201,1124,469]},"i6diesel":{"ex":[1147,437],"box":[182,144,1158,460]},"v6":{"ex":[1128,425],"box":[178,220,1134,460]},"i4":{"ex":[1064,412],"box":[210,163,1072,444]},"i3":{"ex":[1121,412],"box":[178,153,1128,444]},"boxer4":{"ex":[1079,425],"box":[202,163,1091,450]},"v12":{"ex":[1124,425],"box":[174,182,1134,450]},"flat6":{"ex":[1154,383],"box":[127,214,1171,437]},"v6tt":{"ex":[1171,394],"box":[127,163,1184,444]},"rotary2":{"ex":[1147,412],"box":[122,191,1166,437]},"v10":{"ex":[1199,402],"box":[66,144,1218,437]},"i5":{"ex":[1098,406],"box":[135,67,1124,460]},"i6":{"ex":[1209,394],"box":[81,115,1222,440]},"v8tt":{"ex":[1171,402],"box":[122,86,1184,450]},"vtwin":{"ex":[1165,278],"box":[0,16,1211,532]}};
 // engine id → [name, kind of car, car, cylinders, layout]
 var ENG = {
   i6diesel: ['Dizel 6', 'Arazi kamyoneti', 'pickup', '6 silindir sıralı · dizel'],
@@ -197,14 +197,19 @@ var EXO = ['oem', 'titanium', 'f1', 'crackle', 'american', 'euro', 'nodrone', 'j
 // a flame drawn at its tailpipe (ART[eng].ex, card pixels) on each pop
 function heroSvg(eng) {
   var m = ART[eng] || ART.v8flat, r = $('hero').getBoundingClientRect(), A = r.width / Math.max(1, r.height);
-  var vw = Math.min(1280, 540 * A), vh = 540, x = 0, y = 0;
-  if (vw >= 1280) { vh = 1280 / A; y = Math.max(0, Math.min(540 - vh, m.box[3] + 70 - vh)); vw = 1280; }
-  else x = Math.max(0, Math.min(1280 - vw, m.box[2] + 50 - vw));
+  // the whole car with some air above and below, right-aligned; on a wide banner the picture is
+  // narrower than the banner and its left edge melts into the dark behind the text
+  var vh = Math.min(540, (m.box[3] - m.box[1]) * 1.32 + 40), vw = vh * A;
+  if (vw <= 1280) { vh = Math.min(540, vh); }
+  var x = vw > 1280 ? 1280 - vw : Math.max(0, Math.min(1280 - vw, m.box[2] + 0.06 * vw - vw));
+  var y = Math.max(0, Math.min(540 - vh, (m.box[1] + m.box[3]) / 2 - vh * 0.47));
   $('car').setAttribute('viewBox', x.toFixed(0) + ' ' + y.toFixed(0) + ' ' + vw.toFixed(0) + ' ' + vh.toFixed(0));
+  var fade = '<linearGradient id="gFade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".28" stop-color="#fff" stop-opacity="1"/></linearGradient>'
+    + '<mask id="mFade" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="540"><rect width="1280" height="540" fill="url(#gFade)"/></mask>';
   var fx = m.ex[0], fy = m.ex[1];
   return '<defs><radialGradient id="gFl" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".35" stop-color="#ffb21f"/><stop offset=".7" stop-color="#ff4d1a"/><stop offset="1" stop-color="#ff2a00" stop-opacity="0"/></radialGradient>'
-    + '<filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>'
-    + '<image href="motorart/' + eng + '.webp" width="1280" height="540"/>'
+    + '<filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>' + fade + '</defs>'
+    + '<image href="motorart/' + eng + '.webp" width="1280" height="540"' + (x < 0 ? ' mask="url(#mFade)"' : '') + '/>'
     + '<g class="flame" id="flame"><path filter="url(#fGlow)" d="M' + fx + ' ' + fy + 'c14-13 38-17 64-9-14 2-23 6-26 9 17-3 32 0 43 7-14 2-26 5-32 9 12 2 20 6 26 13-23-6-43-7-60-9-9-1-15-9-15-20z" fill="url(#gFl)"/>'
     + '<path d="M' + fx + ' ' + fy + 'c9-6 20-7 32-3-9 1-12 4-13 6 9 0 14 3 19 6-12 1-20 3-38-9z" fill="#fff6c0" opacity=".9"/></g>';
 }
