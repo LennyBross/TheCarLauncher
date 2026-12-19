@@ -81,7 +81,7 @@ public final class StallWatch {
         if (all.length() > 12000) all = all.substring(0, 12000);
         last = all;
         try (FileOutputStream o = new FileOutputStream(file)) { o.write(all.getBytes("UTF-8")); } catch (Throwable ignored) { }
-        try { PhoneLink.send(new JSONObject().put("t", "diag").put("text", rep)); } catch (Throwable ignored) { }
+        // kept for the one report (EKRAN DONMALARI); no separate report to the phone any more
         EventLog.add("UI", "error", "ekran " + stuck + " ms dondu · " + (where.isEmpty() ? "?" : where));
         Runnable r = onStall;
         if (r != null) try { r.run(); } catch (Throwable ignored) { }

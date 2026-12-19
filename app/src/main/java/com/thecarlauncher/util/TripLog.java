@@ -362,6 +362,14 @@ public final class TripLog {
     /** Any file to the phone the same way (gzip pieces); it lands in the phone's Download/MyDS. */
     public void sendFile(final File f) { h.post(new Runnable() { public void run() { deliver(f); } }); }
 
+    /** Drive recordings changed in the last {@code ms}, oldest first (for the one report). */
+    public java.util.List<File> recentFiles(long ms) {
+        java.util.List<File> l = new java.util.ArrayList<>();
+        long since = System.currentTimeMillis() - ms;
+        for (File f : files()) if (f.getName().startsWith("surus-") && f.getName().endsWith(".jsonl") && f.lastModified() >= since) l.add(0, f);
+        return l;
+    }
+
     /** The newest drive recording (null when there is none). */
     public File lastFile() { File[] fs = files(); for (File f : fs) if (f.getName().endsWith(".jsonl")) return f; return fs.length > 0 ? fs[0] : null; }
 

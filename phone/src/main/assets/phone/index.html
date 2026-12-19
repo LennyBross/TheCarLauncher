@@ -188,6 +188,46 @@ body.t8 .keys button svg{transform:skewX(10deg)}
 .seg button{flex:1;padding:13px 0;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:5px}
 .seg button.on{background:var(--a);color:var(--aFg)}
 .mvol{display:flex;align-items:center;gap:12px;margin-top:4px}
+/* Motor sesi (as on the unit): the vehicle as a cinematic card, then exhaust, pops and tone */
+@font-face{font-family:'Archivo';src:url(../themes/fonts/Archivo.ttf);font-weight:100 900;font-stretch:62% 125%}
+body{--disp:'Archivo',var(--font);--dispW:68%;--dispI:normal}
+body.t8{--disp:'Montserrat',sans-serif;--dispW:100%;--dispI:italic}
+body.t7{--disp:'Space Grotesk','Archivo',sans-serif;--dispW:100%}
+body.t4{--disp:'Share Tech Mono',monospace;--dispW:100%}
+#motC{padding:0}
+#motHero{position:relative;height:190px;background:var(--card) right center/cover no-repeat;display:flex;flex-direction:column;justify-content:space-between;padding:14px 16px}
+#motHero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--card) 0%,color-mix(in srgb,var(--card) 60%,transparent) 42%,transparent 75%),linear-gradient(0deg,color-mix(in srgb,var(--card) 85%,transparent),transparent 45%)}
+#motHero>*{position:relative}
+#motHero .lbl{color:var(--a)}
+#motName{font-family:var(--disp);font-stretch:var(--dispW);font-style:var(--dispI);font-weight:800;font-size:34px;line-height:.95;text-transform:uppercase;margin-top:4px}
+#motSub{font-size:12px;color:var(--mut);margin-top:4px}
+#motHero .row{display:flex;align-items:center;gap:8px}
+#motHero .sw{flex:none}
+#motPick{margin-left:auto;padding:9px 14px;border-radius:20px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 65%,transparent);font-size:13px;font-weight:600}
+#motFl{position:absolute;width:70px;height:28px;opacity:0;pointer-events:none;transform-origin:left center}
+#motFl.go{animation:mfl .4s ease-out}
+@keyframes mfl{0%{opacity:0;transform:scaleX(.2)}18%{opacity:1;transform:scaleX(1.15)}100%{opacity:0;transform:scaleX(.4)}}
+#motBody{padding:14px 16px 16px}
+#motBody .seg button{padding:11px 0}
+#motEx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#motEx button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:var(--rk);background:var(--card2);border:1px solid var(--line);font-size:10.5px;font-weight:600;color:var(--mut);line-height:1.1;text-align:center}
+#motEx button.on{background:var(--a);color:var(--aFg);border-color:var(--a)}
+#motEx svg{width:34px;height:19px;fill:none;stroke:currentColor;stroke-width:2}
+#motExD{font-size:12px;color:var(--mut);margin-top:8px;min-height:16px}
+#motExD b{color:var(--fg)}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* vehicle list: full-screen, cards like a garage */
+#vehS{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 20px);display:none}
+#vehS.on{display:block}
+#vehS .top{display:flex;align-items:center;gap:10px;margin:2px 2px 12px}
+#vehS .top b{font-family:var(--disp);font-stretch:var(--dispW);font-style:var(--dispI);font-weight:800;font-size:26px;text-transform:uppercase;flex:1}
+#vehL button{display:block;position:relative;width:100%;height:118px;margin-bottom:10px;border-radius:var(--r);overflow:hidden;background:var(--card) right center/cover no-repeat;border:2px solid transparent;text-align:left}
+#vehL button:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--card) 0%,color-mix(in srgb,var(--card) 55%,transparent) 45%,transparent 80%)}
+#vehL button.on{border-color:var(--a);box-shadow:var(--glow)}
+#vehL b,#vehL small,#vehL i{position:absolute;left:14px}
+#vehL b{bottom:34px;font-family:var(--disp);font-stretch:var(--dispW);font-style:var(--dispI);font-weight:800;font-size:28px;line-height:1;text-transform:uppercase;color:var(--fg)}
+#vehL small{bottom:14px;font-size:12px;color:var(--mut)}
+#vehL i{top:10px;left:auto;right:10px;font-style:normal;font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px;background:var(--a);color:var(--aFg)}
 .mvol .chip{width:64px;height:56px;font-size:28px;display:flex;align-items:center;justify-content:center}
 .mvol div{flex:1;text-align:center}.mvol b{display:block;font-size:34px;font-weight:600;line-height:1.1}
 .slider{display:flex;align-items:center;gap:12px;margin-top:16px;color:var(--mut)}
@@ -322,7 +362,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
     </div>
     <!-- one report: SENTINEL, freezes, sound, Hi-Fi test, engine ECU (fresh when parked) + the last drive log -->
     <button class="chip" style="margin-top:12px;width:100%;height:56px;font-weight:800" id="pkB" onclick="pkWait=Date.now();Car.send('tamrapor');this.textContent='Hazırlanıyor… (~1 dk) hazır olunca paylaş açılacak'">Rapor al</button>
-    <p class="note" id="pkT" style="margin:8px 0 0">Tek dosya: rapor, motor beyni, son sürüş kaydı ve Hi-Fi için EQ uygulaması. Hazır olunca paylaş ekranı kendiliğinden açılır; Claude'u seç, gönder.</p>
+    <p class="note" id="pkT" style="margin:8px 0 0">Tek dosya, her şey içinde: ses, motor sesi, SENTINEL, donmalar, Hi-Fi, motor beyni, 100/1000/5000 km özeti, son 24 saatin bütün sürüşleri ve Hi-Fi için EQ uygulaması. Hazır olunca paylaş ekranı kendiliğinden açılır; Claude'u seç, gönder.</p>
     <p class="note" id="perm" style="margin:12px 0 0">Telefonda çalan şarkının arabada görünmesi için <a href="#" onclick="Car.allowMedia();return false">bildirim erişimini aç</a>.</p>
   </div>
 </section>
@@ -360,11 +400,18 @@ body.t4 nav button.on{box-shadow:var(--glow)}
     <p class="note" id="fileSt" style="margin:10px 0 0">Fotoğraflar teybin galerisine, şarkılar müzik uygulamalarına, diğerleri İndirilenler › MYDS klasörüne gider. Tek dosya en çok 200 MB.</p>
   </div>
   <div class="card" id="motC">
-    <div class="tg" style="border:0;padding-top:0">Motor sesi<button class="sw" id="mot" onclick="motSet({on:!this.classList.contains('on')});this.classList.toggle('on')"></button></div>
-    <div class="mvol"><button class="chip" onclick="motVol(-1)">−</button><div><b id="motVol">—</b><span class="lbl">ses seviyesi</span></div><button class="chip" onclick="motVol(1)">+</button></div>
-    <div class="lbl" style="margin:12px 0 6px">Bas · arabayı titretmeyen: Normal</div><div class="seg" id="motBass"></div>
-    <div class="lbl" style="margin:12px 0 6px">Ses rengi</div><div class="seg" id="motBright"></div>
-    <div class="lbl" style="margin:12px 0 6px">Ses tipi</div><div class="seg" id="motEng"></div>
+    <div id="motHero">
+      <div><div class="lbl">Motor sesi</div><div id="motName">—</div><div id="motSub"></div></div>
+      <div class="row"><button class="sw" id="mot" onclick="motSet({on:!this.classList.contains('on')})"></button><span class="lbl" id="motOnT">kapalı</span><button id="motPick" onclick="vehOpen()">Aracı değiştir ›</button></div>
+      <svg id="motFl" viewBox="0 0 70 28"><defs><radialGradient id="mFl" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#fff6c0"/><stop offset=".35" stop-color="#ffb21f"/><stop offset=".7" stop-color="#ff4d1a"/><stop offset="1" stop-color="#ff2a00" stop-opacity="0"/></radialGradient></defs><path d="M0 14c10-9 26-12 44-6-10 1-16 4-18 6 12-2 22 0 30 5-10 1-18 3-22 6 8 1 14 4 18 9-16-4-30-5-42-6-6-1-10-6-10-14z" fill="url(#mFl)"/></svg>
+    </div>
+    <div id="motBody">
+      <div class="mvol"><button class="chip" onclick="motVol(-1)">−</button><div><b id="motVol">—</b><span class="lbl">ses seviyesi</span></div><button class="chip" onclick="motVol(1)">+</button></div>
+      <div class="lbl" style="margin:14px 0 6px">Egzoz <span id="motExHint" style="text-transform:none;letter-spacing:0;font-weight:500"></span></div><div id="motEx"></div><div id="motExD"></div>
+      <div class="lbl" style="margin:12px 0 6px">Patlama · gaz bırakınca</div><div class="seg" id="motPop"></div>
+      <div class="mrow"><div><div class="lbl" style="margin:12px 0 6px">Bas</div><div class="seg" id="motBass"></div></div><div><div class="lbl" style="margin:12px 0 6px">Ses rengi</div><div class="seg" id="motBright"></div></div></div>
+      <div class="mrow"><div><div class="lbl" style="margin:12px 0 6px">Dinleme</div><div class="seg" id="motView"></div></div><div><div class="lbl" style="margin:12px 0 6px">Kaynak</div><div class="seg" id="motMode"></div></div></div>
+    </div>
   </div>
   <div class="card">
     <div class="lbl" style="margin-bottom:12px">Araç ekranında aç</div>
@@ -401,6 +448,7 @@ body.t4 nav button.on{box-shadow:var(--glow)}
   <div id="setList"><div class="card"><span class="lbl">Teybe bağlanınca ayarlar burada görünür</span></div></div>
 </section>
 
+<div id="vehS"><div class="top"><b>Hangi aracı taklit edelim?</b><button class="chip" onclick="vehClose()">Kapat</button></div><div id="vehL"></div></div>
 <nav>
   <button class="on" data-p="drive" aria-label="Sürüş"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Sürüş</button>
   <button data-p="music" aria-label="Müzik"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Müzik</button>
@@ -516,7 +564,6 @@ window.car={update:function(s){
   $('prog').firstChild.style.width=(s.dur>0?Math.min(100,(s.pos||0)/s.dur*100):0)+'%';
   var dm=s.night===true?1:s.night===false?0:2;
   [].forEach.call(document.querySelectorAll('#dn button'),function(b){b.classList.toggle('on',+b.dataset.m===dm)});
-  $('mot').classList.toggle('on',!!s.cpOn);
   motDraw(s.motor||{});
   setDraw(s.prefs);
   if(s.bright>0&&document.activeElement!==$('br2')){$('br2').value=s.bright;if(document.activeElement!==$('br'))$('br').value=s.bright}
@@ -535,16 +582,47 @@ function setDraw(list){if(!list||Date.now()-setT<2500)return;var sig=JSON.string
     else if(el.dataset.t==='i'){el.oninput=function(){$('sv_'+el.dataset.k).textContent=el.value};el.onchange=function(){setT=Date.now();Car.send('pref:'+el.dataset.k+'='+el.value)}}
     else el.onclick=function(){[].forEach.call(el.parentNode.children,function(b){b.classList.toggle('on',b===el)});setT=Date.now();Car.send('pref:'+el.dataset.k+'='+el.dataset.v)}})}
 var bt2;$('br2').addEventListener('input',function(){clearTimeout(bt2);var v=this.value;bt2=setTimeout(function(){Car.setBrightness(+v)},150)});
-// ---- Motor sesi from the phone: on/off, volume, bass, colour, type (the unit keeps the settings)
-var MOT={},MB=[[0.35,'Az'],[0.6,'Normal'],[1,'Güçlü']],MR=[[0.2,'Yumuşak'],[0.6,'Doğal'],[1,'Parlak']],ME=[['i6diesel','Dizel'],['i4','4 sil.'],['v6','V6'],['v8flat','V8']];
+// ---- Motor sesi from the phone, the same choices as on the unit (the unit keeps the settings)
+var ENGN={i6diesel:['Dizel 6','Arazi kamyoneti'],i3:['3 silindir','Şehir arabası'],i4:['4 silindir','Hot hatch'],i5:['5 silindir','Ralli sedanı'],i6:['Sıralı 6','Spor sedan'],
+  boxer4:['Boxer 4','Ralli sedanı'],flat6:['Boxer 6','Arkadan motorlu coupe'],v6:['V6','Spor coupe'],v6tt:['V6 turbo','Twin-turbo GT'],v8cross:['V8 Amerikan','Muscle car'],
+  v8flat:['V8 yarış','Orta motorlu süper spor'],v8tt:['V8 turbo','Twin-turbo GT'],v10:['V10','Süper spor'],v12:['V12','Grand tourer'],rotary2:['Rotary','JDM coupe'],vtwin:['V2 motor','Motosiklet']};
+var MORE={jeep:['Arazi Jeep','v6',null],roadster:['Klasik roadster','v8cross','american'],fastback:['Fastback','v8cross','crackle'],oldpickup:['Klasik pikap','v8cross','oem'],
+  city500:['Minik İtalyan','vtwin','oem'],bus:['Klasik minibüs','boxer4','oem'],vintage:['Klasik coupe','i6','oem'],buggy:['Çöl buggy','v6tt','straight'],f1:['F1 yarış','v10','track']};
+var VORD=['i6diesel','i3','i4','i5','i6','boxer4','flat6','v6','v6tt','v8cross','v8flat','v8tt','v10','v12','rotary2','vtwin','f1','fastback','roadster','jeep','buggy','oldpickup','bus','city500','vintage'];
+var EXH=[['oem','Orijinal','','fabrika susturucusu, dengeli',[[38,19,3.2]]],['titanium','Titanyum','Akrapovič tarzı','keskin, metalik, yüksek devirde pürüzsüz',[[12,19,4],[38,19,4]]],
+  ['f1','Valfli F1','IPE / Capristo tarzı','valfler açık: tiz, çığlık atan',[[19,18,3.4],[25,18,3.4],[31,18,3.4]]],['crackle','Patırtılı','Armytrix tarzı','çok yüksek, bol patlama ve çıtırtı',[[9,19,4],[17,19,4],[33,19,4],[41,19,4]]],
+  ['american','Amerikan','Borla tarzı','derin, gürleyen, kaslı',[[11,19,5.2],[39,19,5.2]]],['euro','Tok Avrupa','Remus / Milltek tarzı','dolgun, bas ağırlıklı, rafine',[[12,19,4.6],[38,19,4.6]]],
+  ['nodrone','Uğultusuz','Corsa / AWE tarzı','gazda yırtıcı, sabit hızda uğultu yok',[[12,19,4],[38,19,4]]],['jdm','JDM turbo','HKS / Tomei tarzı','tiz, ham, turbo hissi',[[38,18,6.8]]],
+  ['straight','Düz boru','susturucusuz','en ham, en yüksek',[[38,19,3.6]]],['track','Pist','yarış kolektörü','yarış arabası gibi açık ve sert',[[25,17,5]]]];
+function veh(id){if(MORE[id])return{id:id,name:MORE[id][0],eng:MORE[id][1],kind:ENGN[MORE[id][1]][0]+' sesi'};var e=ENGN[id]?id:'v8flat';return{id:e,name:ENGN[e][0],eng:e,kind:ENGN[e][1]}}
+var MOT={},motT=0,motPop=-1;
+function motCur(){return MOT.car&&MORE[MOT.car]&&MORE[MOT.car][1]===MOT.engine?MOT.car:(ENGN[MOT.engine]?MOT.engine:'v8flat')}
 function motSet(o){for(var x in o)MOT[x]=o[x];Car.send('motorset:'+JSON.stringify(o));motDraw(MOT,true)}
 function motVol(d){var v=MOT.volume==null?0.9:MOT.volume;motSet({volume:Math.round(Math.max(0,Math.min(1.2,v+d*0.05))*20)/20})}
-function motSeg(el,list,cur,key){var h=list.map(function(x){var on=key==='engine'?cur===x[0]:Math.abs(cur-x[0])<0.05;return '<button class="'+(on?'on':'')+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('');
-  if(el._h===h)return;el._h=h;el.innerHTML=h;[].forEach.call(el.children,function(b){b.onclick=function(){var o={};o[key]=key==='engine'?b.dataset.v:+b.dataset.v;motSet(o)}})}
-var motT=0;
+function motSeg(el,list,cur,key){var h=list.map(function(x){return '<button class="'+(String(cur)===String(x[0])?'on':'')+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('');
+  if(el._h===h)return;el._h=h;el.innerHTML=h;[].forEach.call(el.children,function(b){b.onclick=function(){var o={},v=b.dataset.v;o[key]=isNaN(+v)?v:+v;if(key==='popLvl')o.pops=[0,.35,.7,1][+v];motSet(o)}})}
+function tips(t){return '<svg viewBox="0 0 50 28"><path d="M2 8h46M2 8c0 8 2 14 6 16h34c4-2 6-8 6-16" opacity=".55"/>'+t.map(function(c){return '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+c[2]+'"/>'}).join('')+'</svg>'}
 function motDraw(m,mine){if(!mine&&Date.now()-motT<2500)return;if(mine)motT=Date.now();else for(var x in m)MOT[x]=m[x];
+  var id=motCur(),v=veh(id),live=MOT.mode==='live',ex=MOT.exh||'oem',on=!!MOT.on;
+  $('mot').classList.toggle('on',on);$('motOnT').textContent=on?'açık':'kapalı';
+  $('motName').textContent=v.name;$('motSub').textContent=v.kind;
+  var bg='url(../themes/motorart/'+id+'.webp)';if($('motHero')._bg!==bg){$('motHero')._bg=bg;$('motHero').style.backgroundImage=bg}
   $('motVol').textContent=Math.round((MOT.volume==null?0.9:MOT.volume)*100)+' %';
-  motSeg($('motBass'),MB,MOT.bass==null?0.6:MOT.bass,'bass');motSeg($('motBright'),MR,MOT.bright==null?0.6:MOT.bright,'bright');motSeg($('motEng'),ME,MOT.engine||'v8flat','engine')}
+  var h=EXH.map(function(e){return '<button class="'+(e[0]===ex?'on':'')+'" data-v="'+e[0]+'">'+tips(e[4])+e[1]+'</button>'}).join('');
+  if($('motEx')._h!==h){$('motEx')._h=h;$('motEx').innerHTML=h;[].forEach.call($('motEx').children,function(b){b.onclick=function(){motSet({exh:b.dataset.v})}})}
+  var E=EXH.filter(function(e){return e[0]===ex})[0]||EXH[0];$('motExD').innerHTML='<b>'+E[1]+'</b>'+(E[2]?' · '+E[2]:'')+' — '+E[3];
+  $('motExHint').textContent=live?'':'· canlı simülasyonda çalışır';$('motEx').style.opacity=live?1:.55;
+  motSeg($('motPop'),[[0,'Yok'],[1,'Az'],[2,'Orta'],[3,'Bol']],MOT.popLvl==null?2:MOT.popLvl,'popLvl');
+  motSeg($('motBass'),[[0.35,'Az'],[0.6,'Normal'],[1,'Güçlü']],MOT.bass==null?0.6:MOT.bass,'bass');
+  motSeg($('motBright'),[[0.2,'Yumuşak'],[0.6,'Doğal'],[1,'Parlak']],MOT.bright==null?0.6:MOT.bright,'bright');
+  motSeg($('motView'),[['ext','Dışarıdan'],['int','İçeriden']],MOT.view==='int'?'int':'ext','view');
+  motSeg($('motMode'),[['loop','Kayıtlı'],['live','Canlı']],live?'live':'loop','mode');
+  // a real pop on the unit: a flame at the right edge of the card
+  if(!mine&&m.popN!=null){if(motPop>=0&&m.popN>motPop&&on){var f=$('motFl');f.style.right='14px';f.style.bottom='58px';f.classList.remove('go');void f.getBoundingClientRect();f.classList.add('go')}motPop=m.popN}}
+function vehOpen(){var cur=motCur();$('vehL').innerHTML=VORD.map(function(k){var v=veh(k);return '<button data-v="'+k+'" class="'+(k===cur?'on':'')+'" style="background-image:url(../themes/motorart/'+k+'.webp)"><b>'+v.name+'</b><small>'+v.kind+'</small>'+(k===cur?'<i>SEÇİLİ</i>':'')+'</button>'}).join('');
+  [].forEach.call($('vehL').children,function(b){b.onclick=function(){var k=b.dataset.v,o=MORE[k]?{car:k,engine:MORE[k][1]}:{car:k,engine:k};if(MORE[k]&&MORE[k][2])o.exh=MORE[k][2];motSet(o);vehClose()}});
+  $('vehS').classList.add('on');var s=$('vehL').querySelector('.on');if(s)s.scrollIntoView({block:'center'})}
+function vehClose(){$('vehS').classList.remove('on')}
 // the phone's own cover when the phone plays
 setInterval(function(){try{var a=Car.phoneArt();$('cover').style.backgroundImage=a?'url(data:image/jpeg;base64,'+a+')':'';$('cover').firstElementChild.style.display=a?'none':'';$('coverW').classList.toggle('has',!!a)}catch(e){}},2000);
 window.linkStatus=function(o){$('lk').classList.toggle('up',o.up);$('lkT').textContent=o.up?'Bağlı':o.text;$('perm').style.display=o.media?'none':'block'};
@@ -553,8 +631,8 @@ window.updateAvail=function(v){$('upd').style.display='block';$('updT').textCont
 [].forEach.call(document.querySelectorAll('.app i[data-pkg]'), function (el) {
   try { var u = Car.appIcon(el.dataset.pkg); if (u) { el.innerHTML = '<img alt="" src="' + u + '">'; el.classList.add('logo'); } } catch (e) {}
 });
-setInterval(function(){try{$('diagC').style.display=Car.diag()?'block':'none'}catch(e){}
-  try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='block';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
+setInterval(function(){/* one report only: the separate report and drive cards stay hidden (files still land in Download/MyDS) */try{$('diagC').style.display='none'}catch(e){}
+  try{var t=Car.trip();if(t){var p=t.split('|');$('tripC').style.display='none';if(p[0].indexOf('HATA')===0)$('tripT').textContent=p[0];else $('tripT').textContent=p[0]+' · İndirilenler › MyDS · '+new Date(+p[1]).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}}catch(e){}},2000);
 var pkWait=0;setInterval(function(){try{var t=Car.paket();if(!t)return;var p=t.split('|'),at=+p[1];
   $('pkT').innerHTML=p[0]+' · İndirilenler › MyDS · <a href="#" onclick="Car.paketShare();return false">yeniden paylaş</a>';
   if(pkWait&&at>pkWait){pkWait=0;$('pkB').textContent='Rapor al';Car.paketShare();}}catch(e){}},1500);

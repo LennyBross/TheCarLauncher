@@ -372,12 +372,24 @@ public final class PhoneLink {
         final Context c = app;
         Runnable job;
         switch (what) {
-            case "sesraporu": job = new Runnable() { public void run() { sendDiag(AudioReport.build(c)); } }; break;
-            case "sentinelrapor": job = new Runnable() { public void run() { Sentinel s = Sentinel.get(); sendDiag(s == null ? "SENTINEL henüz başlamadı." : s.report()); } }; break;
-            case "eqtest": job = new Runnable() { public void run() { final com.thecarlauncher.media.Tone t = com.thecarlauncher.media.Tone.get(c); t.probe(new Runnable() { public void run() { sendDiag("MYDS Hi-Fi · EQ testi\n\n" + t.diag()); } }); } }; break;
-            case "psatest": job = new Runnable() { public void run() { sendDiag(PsaDiag.probe(c)); } }; break;
-            case "suphetesti": job = new Runnable() { public void run() { SuspectTest.start(c, new SuspectTest.Done() { public void accept(String r) { sendDiag(r); } }); } }; break;
-            case "tamrapor": job = new Runnable() { public void run() {
+            // every report the owner can ask for is the one report now (sound, SENTINEL, Hi-Fi, engine ECU,
+            // drives …): one file, never several
+            case "sesraporu": case "sentinelrapor": case "eqtest": case "psatest": case "suphetesti": case "surusgonder":
+            case "tamrapor": job = onePackage(c); break;
+            default: return false;
+        }
+        new Thread(job, "report").start();
+        return true;
+    }
+
+    /** The one report, from anywhere on the unit (SENTINEL's button, a page, the phone). */
+    public static void onePackage() {
+        final PhoneLink p = sInstance;
+        if (p != null) new Thread(p.onePackage(p.app), "report").start();
+    }
+
+    private Runnable onePackage(final Context c) {
+        return new Runnable() { public void run() {
                 // ONE file with everything: the report, the last drive recording and a copy of the factory
                 // EQ app (for the Hi-Fi work). It lands in the phone's Download/MyDS and the phone opens
                 // "share" by itself, so the owner only picks where to send it.
@@ -386,10 +398,16 @@ public final class PhoneLink {
                         + new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(new java.util.Date()) + ".txt");
                 try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(pk), "UTF-8")) {
                     w.write(fullReport(c));
+                    // every drive of the last 24 hours (at least the newest one), up to 12 MB in all
+                    java.util.List<java.io.File> drives = t == null ? new java.util.ArrayList<java.io.File>() : t.recentFiles(24L * 3600_000);
                     java.io.File lf = t == null ? null : t.lastFile();
-                    if (lf != null && lf.length() < 8_000_000) {
-                        w.write("\n\n===== SÜRÜŞ KAYDI " + lf.getName() + " =====\n");
-                        try (java.io.Reader in = new java.io.InputStreamReader(new java.io.FileInputStream(lf), "UTF-8")) {
+                    if (drives.isEmpty() && lf != null) drives.add(lf);
+                    long budget = 12_000_000;
+                    for (java.io.File df : drives) {
+                        if (df.length() > budget) { w.write("\n\n===== SÜRÜŞ KAYDI " + df.getName() + " sığmadı (" + df.length() / 1024 + " KB) =====\n"); continue; }
+                        budget -= df.length();
+                        w.write("\n\n===== SÜRÜŞ KAYDI " + df.getName() + " =====\n");
+                        try (java.io.Reader in = new java.io.InputStreamReader(new java.io.FileInputStream(df), "UTF-8")) {
                             char[] b = new char[16384]; int r; while ((r = in.read(b)) > 0) w.write(b, 0, r);
                         }
                     }
@@ -429,18 +447,13 @@ public final class PhoneLink {
                     } catch (Throwable e) { w.write("\n\n===== com.tw.eq alınamadı: " + e + " =====\n"); }
                 } catch (Throwable e) { sendDiag(fullReport(c)); return; }
                 if (t != null) t.sendFile(pk); else sendDiag(fullReport(c));
-            } }; break;
-            case "surusgonder": job = new Runnable() { public void run() { TripLog t = TripLog.get(); if (t != null) t.sendLast(); } }; break;
-            default: return false;
-        }
-        new Thread(job, "report").start();
-        return true;
+        } };
     }
 
     /**
      * Everything the separate report buttons gave, in one text: SENTINEL, screen freezes, sound, Hi-Fi/EQ test,
      * and the engine ECU (a fresh PSA read only while standing still with OBD up, else the last one).
-     * The last drive log follows as its own file.
+     * The drives of the last 24 hours follow in the same file (see onePackage).
      */
     static String fullReport(Context c) {
         StringBuilder r = new StringBuilder();

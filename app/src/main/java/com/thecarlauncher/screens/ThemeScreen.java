@@ -232,17 +232,9 @@ public class ThemeScreen extends Screen {
                 else if (what.startsWith("motor:")) {
                     try { com.thecarlauncher.util.MotorSesi.get(act).set("{\"on\":" + "1".equals(what.substring(6)) + "}"); } catch (Throwable ignored) { }
                 }
-                else if (what.equals("sesraporu")) {
-                    new Thread(new Runnable() { public void run() {
-                        try { com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", com.thecarlauncher.util.AudioReport.build(act))); } catch (Throwable ignored) { }
-                    } }).start();
-                }
-                else if (what.equals("surusgonder")) { com.thecarlauncher.util.TripLog t = com.thecarlauncher.util.TripLog.get(); if (t != null) t.sendLast(); }
-                else if (what.equals("sentinelrapor")) {
-                    new Thread(new Runnable() { public void run() {
-                        try { com.thecarlauncher.util.Sentinel s = com.thecarlauncher.util.Sentinel.get(); if (s != null) com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", s.report())); } catch (Throwable ignored) { }
-                    } }).start();
-                }
+                // every report is the one report (see PhoneLink.onePackage)
+                else if (what.equals("sesraporu") || what.equals("surusgonder") || what.equals("tamrapor")) com.thecarlauncher.util.PhoneLink.onePackage();
+                else if (what.equals("sentinelrapor")) com.thecarlauncher.util.PhoneLink.onePackage();
                 else if (what.equals("obdre")) { com.thecarlauncher.util.ObdHub h = com.thecarlauncher.util.ObdHub.get(); if (h != null) h.reconnect(); }
                 else if (what.startsWith("vol:")) {
                     android.media.AudioManager am = (android.media.AudioManager) act.getSystemService(android.content.Context.AUDIO_SERVICE);
@@ -594,8 +586,8 @@ public class ThemeScreen extends Screen {
         try {
             com.thecarlauncher.util.MotorSesi ms = com.thecarlauncher.util.MotorSesi.get(act);
             JSONObject mst = new JSONObject(ms.state());
-            JSONObject cfg = new JSONObject(ms.settings());   // what the phone shows: volume, bass, colour, type
-            for (String k : new String[]{"volume", "bass", "bright", "engine"}) if (cfg.has(k)) mst.put(k, cfg.get(k));
+            JSONObject cfg = new JSONObject(ms.settings());   // what the phone shows: vehicle, exhaust, pops, tone, volume
+            for (String k : new String[]{"volume", "bass", "bright", "engine", "car", "exh", "popLvl", "view", "mode", "on"}) if (cfg.has(k)) mst.put(k, cfg.get(k));
             o.put("cpOn", ms.on());
             o.put("cpRpm", mst.optInt("rpm"));
             o.put("cpName", mst.optString("label", "Motor sesi"));
@@ -1427,8 +1419,8 @@ public class ThemeScreen extends Screen {
             com.thecarlauncher.util.Sentinel s = com.thecarlauncher.util.Sentinel.get();
             if (s == null) return "SENTINEL henüz başlamadı.";
             if (!com.thecarlauncher.util.PhoneLink.connected()) return "Telefon bağlı değil: MYDS Telefon'u aç (telefonun erişim noktası açık ya da Android Auto bağlı olsun).";
-            try { com.thecarlauncher.util.PhoneLink.send(new JSONObject().put("t", "diag").put("text", s.report())); } catch (Exception e) { return "Gönderilemedi: " + e.getMessage(); }
-            return "Rapor telefona gönderildi: MYDS Telefon'un üstünde \"Hata raporu\" kartı çıktı, oradan paylaşabilirsin.";
+            com.thecarlauncher.util.PhoneLink.onePackage();   // the one report: SENTINEL is in it, with everything else
+            return "Tek rapor hazırlanıyor (~1 dk): SENTINEL, ses, motor sesi, motor beyni ve son 24 saatin sürüşleri bir dosyada. Hazır olunca telefonda paylaş ekranı açılır.";
         }
 
         /** Modern theme: where the page's bars are, as [x, y, w, h, …] in screen pixels. */
