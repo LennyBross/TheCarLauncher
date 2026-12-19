@@ -30,15 +30,17 @@ function report(extra) {
   // how evenly the engine model is updated: ~33 ms is right; hundreds of ms means the page is being throttled
   let avg = 0, mx = 0; tickLog.forEach(v => { avg += v; mx = Math.max(mx, v); }); avg = tickLog.length ? avg / tickLog.length : 0;
   MotorCar.report(JSON.stringify(Object.assign({ on: S.on && !!sim, engine: S.engine, follow: S.follow, carRpm: Math.round(carRpm), carThr: carThr, err: err,
-    tickMs: Math.round(avg), tickMax: Math.round(mx), clock: tick && performance.now() - lastTickMsg < 300 ? 'audio' : 'timer', sr: ctx ? ctx.sampleRate : 0, autoLow: autoLow }, st, extra || {})));
+    tickMs: Math.round(avg), tickMax: Math.round(mx), clock: tick && performance.now() - lastTickMsg < 300 ? 'audio' : 'timer', sr: ctx ? ctx.sampleRate : 0, autoLow: autoLow,
+    lite: ctxLite, view: S.view === 'int' ? 'int' : 'ext', popLvl: popLvl() }, st, extra || {})));
 }
 
 async function build() {
   if (starting) return;
   starting = true;
   try {
-    // Lite (default on the head unit): 22 kHz, no reverb, no oversampling: about a third of the work.
-    var lite = S.lite !== false;
+    // Lite: 22 kHz, no reverb, no oversampling: about a third of the work. Only for weak units now:
+    // on a strong unit (8-core TS10) it cut everything above 11 kHz and made the voice dull.
+    var lite = S.strong ? S.lite === true : S.lite !== false;
     globalThis.MYDS_LITE = lite;
     const rate = lite ? (+S.sr || 22050) : 0;
     if (ctx && (ctxLite !== lite || (rate && ctx.sampleRate !== rate) || ctxLat !== (+S.lat || 0.35))) { try { if (sim) sim.dispose(); } catch (e) {} sim = null; try { ctx.close(); } catch (e) {} ctx = null; }
@@ -91,19 +93,64 @@ function apply() {
   if (!sim) return;
   try {
     sim.setVolume(S.volume);
-    sim.setPerspective(S.interior ? 'interior' : 'exterior');
-    sim.setTone(S.tone);
-    sim.setPopDepth(S.pops);
+    // Dinleme yeri: outside behind the exhaust (clear, default) or inside the cabin (the cabin is a
+    // 1 kHz low-pass with a +6.5 dB boom: realistic, but dull and bass-heavy through the car's speakers)
+    sim.setPerspective(S.view === 'int' ? 'interior' : 'exterior');
+    const t = toneFrom();
+    sim.setTone(t.tone);
+    sim.setEQ(t.eq);
+    sim.setPopDepth(POP[popLvl()].depth);
     if (S.turbo !== null) sim.setTurbo(S.turbo);
     sim.setAutoShift(true);
   } catch (e) { err = String(e.message || e); }
+}
+
+// Bas (0.35 / 0.6 / 1.0) and Ses rengi (0.2 / 0.6 / 1.0) from motorses.html, as tone + 5-band EQ
+// [sub 60, body 200, honk 800, rasp 2.5k, air 8k]. Normal keeps the low end lean: the car's speakers
+// and the amp's own bass add plenty; the clarity is in the 800 Hz – 8 kHz part.
+function toneFrom() {
+  const b = S.bass == null ? 0.6 : +S.bass, br = S.bright == null ? 0.6 : +S.bright;
+  return {
+    tone: { rumble: Math.max(0, 1.6 * b - 0.35), brightness: Math.min(2, 1 + 1.25 * (br - 0.2)), punch: 0.3 + 0.9 * b },
+    eq: [Math.round((b - 0.75) * 80) / 10, -1.5 + 2 * (b - 0.6), 1.5, Math.round((br - 0.1) * 70) / 10, Math.round((br - 0.1) * 80) / 10],
+  };
+}
+// Patlama: how often and how hard the exhaust pops and crackles when you lift off.
+// A diesel at 2000 rpm never heats the virtual pipe enough to pop on its own, so above "Yok" the
+// pipe is kept hot (egt floor), lift-offs load it with raw fuel and an extra bang is fired.
+const POP = [
+  { depth: 0.0, egt: 0,    charge: 0,   p: 0,    amp: 0 },     // Yok
+  { depth: 0.9, egt: 0.55, charge: 0.6, p: 0.45, amp: 0.45 },  // Az
+  { depth: 1.3, egt: 0.75, charge: 1.4, p: 0.92, amp: 0.8 },   // Orta
+  { depth: 1.7, egt: 0.9,  charge: 2.2, p: 1.0,  amp: 1.0 },   // Bol
+];
+function popLvl() { const v = S.popLvl == null ? 2 : +S.popLvl; return Math.max(0, Math.min(3, v | 0)); }
+let thrPeak = 0, prevThr = 0, burst = [];
+function popAssist(dt, thr, simRpm) {
+  const P = POP[popLvl()], ph = sim.physics, now = performance.now();
+  thrPeak = Math.max(thr, thrPeak - dt / 0.8);
+  if (P.p > 0 && thr > 0.3) ph.egt = Math.max(ph.egt || 0, P.egt * Math.min(1, thr / 0.6));   // working the engine heats the pipe
+  if (P.p > 0 && prevThr >= 0.06 && thr < 0.06 && thrPeak > 0.22 && simRpm > 2300) {
+    ph.egt = Math.max(ph.egt || 0, P.egt);
+    ph.popCharge = Math.min(3.4, (ph.popCharge || 0) + P.charge);
+    if (Math.random() < P.p) {
+      const a = P.amp * (0.55 + 0.45 * Math.random()) * (0.5 + 0.5 * Math.min(1, thrPeak / 0.7));
+      burst.push({ at: now + 40 + Math.random() * 90, amp: a });
+      // Orta / Bol: a short stutter of smaller bangs after the first one
+      const n = popLvl() >= 3 ? 3 + (Math.random() * 3 | 0) : popLvl() === 2 ? 1 + (Math.random() * 2 | 0) : 0;
+      let t = now + 160;
+      for (let i = 0; i < n; i++) { t += 70 + Math.random() * 220; burst.push({ at: t, amp: a * (0.35 + 0.4 * Math.random()) }); }
+    }
+  }
+  prevThr = thr;
+  for (let i = burst.length - 1; i >= 0; i--) if (burst[i].at <= now) { ph.fireEvent('pop', burst[i].amp); burst.splice(i, 1); }
 }
 
 window.M = {
   set(json) {
     const o = typeof json === 'string' ? JSON.parse(json) : json;
     const rebuild = (o.engine && o.engine !== S.engine) || (o.vehicle && o.vehicle !== S.vehicle) || ('lite' in o && o.lite !== (S.lite !== false))
-      || ('wt' in o && o.wt !== (S.wt !== false)) || ('sr' in o && o.sr !== S.sr) || ('lat' in o && o.lat !== S.lat) || ('short' in o && o.short !== S.short);
+      || ('wt' in o && o.wt !== (S.wt !== false)) || ('sr' in o && o.sr !== S.sr) || ('lat' in o && o.lat !== S.lat) || ('short' in o && o.short !== S.short) || ('strong' in o && o.strong !== S.strong);
     Object.assign(S, o);
     if (o.tone) S.tone = Object.assign({}, S.tone, o.tone);
     if (!S.on) { if (sim) { try { sim.stop(); sim.dispose(); } catch (e) {} sim = null; } if (ctx) ctx.suspend(); report(); return; }
@@ -132,7 +179,10 @@ function frame() {
     const f = Math.max(0, Math.min(1.02, (carRpm - S.carIdle) / Math.max(500, S.carMax - S.carIdle)));
     const target = idle + f * (red - idle);
     sim.setClutch(1);                       // engine free of the virtual gearbox: the car decides rpm
-    sim.setThrottle(Math.max(0, Math.min(1, carThr)));
+    // a diesel's calculated load never quite reaches zero on a lift: treat the bottom 8 % as closed
+    const thr = Math.max(0, Math.min(1, (carThr - 0.08) / 0.8));
+    sim.setThrottle(thr);
+    popAssist(dt, thr, target);
     sim.physics.we = target / RPS;
     sim.update(dt);
     sim.physics.we = target / RPS;
@@ -141,6 +191,7 @@ function frame() {
     sim.setClutch(0);
     sim.setThrottle(S.testThr);
     sim.setBrake(S.testBrake);
+    try { popAssist(dt, +S.testThr || 0, (sim.getState().rpm || 0)); } catch (e) {}
     sim.update(dt);
   }
 }

@@ -54,6 +54,26 @@ body.off #bars i{opacity:.2}
 #keys button{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*20)}
 #keys button svg{width:calc(var(--u)*28);height:calc(var(--u)*28);stroke:currentColor;stroke-width:2}
 #keys #back{flex:.5}
+#opts{gap:calc(var(--u)*8)}
+#opts .c{padding:calc(var(--u)*8) calc(var(--u)*14)}
+#opts .c{display:flex;flex-direction:column;gap:calc(var(--u)*6);overflow:hidden}
+#opts .h{font-size:calc(var(--u)*13)}
+#opts .ch{grid-template-rows:minmax(0,1fr)}
+#opts .ch button{flex-direction:row;gap:calc(var(--u)*8);font-size:calc(var(--u)*17)}
+#opts .ch button small{display:none}
+#opts .ch button svg{width:calc(var(--u)*34);height:calc(var(--u)*22)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*14);flex:1;min-height:0}
+.pair>div{display:flex;flex-direction:column;gap:calc(var(--u)*6);min-height:0}
+#engB{flex:1;flex-direction:row;justify-content:flex-start;padding:0 calc(var(--u)*16);font-size:calc(var(--u)*22);gap:calc(var(--u)*14)}
+#engB svg{width:calc(var(--u)*56);height:calc(var(--u)*34)}
+#engB svg *{stroke:currentColor;stroke-width:2.2}
+#engB small{font-size:calc(var(--u)*14);font-weight:500;opacity:.75;text-transform:none;letter-spacing:0;margin-left:auto}
+#pick{position:fixed;inset:0;z-index:5;background:var(--bg);display:none;flex-direction:column;gap:calc(var(--u)*12);padding:calc(var(--u)*14) calc(var(--u)*16)}
+#pick.show{display:flex}
+#pick .ch{grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr}
+#pick .ch button{font-size:calc(var(--u)*20)}
+#pick .ch button svg{width:calc(var(--u)*52);height:calc(var(--u)*30)}
+#pick #pkClose{height:calc(var(--u)*72);flex:none;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*20);margin-left:auto;width:35%}
 </style>
 </head>
 <body>
@@ -71,10 +91,15 @@ body.off #bars i{opacity:.2}
   <div id="opts">
     <div class="c"><div class="h">Bas <small>arabayı titretmeyen ayar: Normal</small></div><div class="ch" id="bass" style="grid-template-columns:repeat(3,1fr)"></div></div>
     <div class="c"><div class="h">Ses rengi <small>parlak = daha net egzoz sesi</small></div><div class="ch" id="bright" style="grid-template-columns:repeat(3,1fr)"></div></div>
-    <div class="c"><div class="h">Ses kaynağı <small>yeni teypte canlı simülasyonu dene</small></div><div class="ch" id="mode" style="grid-template-columns:repeat(2,1fr)"></div></div>
-    <div class="c"><div class="h">Ses tipi</div><div class="ch" id="eng" style="grid-template-columns:repeat(4,1fr)"></div></div>
+    <div class="c"><div class="h">Patlama <small>gaz bırakınca egzoz patlaması</small></div><div class="ch" id="pop" style="grid-template-columns:repeat(4,1fr)"></div></div>
+    <div class="c"><div class="pair">
+      <div><div class="h">Dinleme yeri</div><div class="ch" id="view" style="grid-template-columns:repeat(2,1fr)"></div></div>
+      <div><div class="h">Ses kaynağı</div><div class="ch" id="mode" style="grid-template-columns:repeat(2,1fr)"></div></div>
+    </div></div>
+    <div class="c"><div class="h">Ses tipi <small>16 motor</small></div><button id="engB"></button></div>
   </div>
 </div>
+<div id="pick"><div class="h">Ses tipi seç</div><div class="ch" id="eng"></div><button id="pkClose">Kapat</button></div>
 <div id="keys">
   <button id="adv"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Gelişmiş ayarlar (Winulator)</button>
   <button id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Geri</button>
@@ -87,11 +112,19 @@ function css(n) { return getComputedStyle(document.body).getPropertyValue(n).tri
 // little pictures for the choices: bass = bar heights, colour = wave sharpness, type = cylinders
 function bars(h) { return '<svg viewBox="0 0 44 26">' + h.map(function (v, i) { return '<rect class="f" x="' + (i * 9 + 2) + '" y="' + (24 - v) + '" width="6" height="' + v + '" rx="1.5"/>'; }).join('') + '</svg>'; }
 function wave(k) { var d = k === 0 ? 'M2 13 C8 4 14 4 20 13 S32 22 42 13' : k === 1 ? 'M2 13 L8 6 L14 18 L20 6 L26 18 L32 6 L38 18 L42 13' : 'M2 13 L5 4 L8 22 L11 4 L14 22 L17 4 L20 22 L23 4 L26 22 L29 4 L32 22 L35 4 L38 22 L42 13'; return '<svg viewBox="0 0 44 26"><path d="' + d + '"/></svg>'; }
-function cyl(n, v) { var h = ''; if (v) { for (var i = 0; i < n / 2; i++) { h += '<circle cx="' + (8 + i * 9) + '" cy="7" r="3.2"/><circle cx="' + (8 + i * 9) + '" cy="19" r="3.2"/>'; } } else for (var j = 0; j < n; j++) h += '<circle cx="' + (6 + j * (32 / Math.max(1, n - 1))) + '" cy="13" r="3.2"/>'; return '<svg viewBox="0 0 44 26">' + h + '</svg>'; }
+function cyl(n, v) { var h = ''; if (v === 3) return '<svg viewBox="0 0 44 26"><path d="M22 3 L36 22 L8 22 Z"/><circle cx="22" cy="15" r="3"/></svg>'; if (v === 2) { for (var b = 0; b < n / 2; b++) { h += '<rect x="' + (6 + b * 11) + '" y="3" width="8" height="6" rx="2"/><rect x="' + (6 + b * 11) + '" y="17" width="8" height="6" rx="2"/>'; } return '<svg viewBox="0 0 44 26">' + h + '</svg>'; } if (n > 8) { for (var k = 0; k < n / 2; k++) { h += '<circle cx="' + (4 + k * (36 / (n / 2 - 1))) + '" cy="7" r="2.6"/><circle cx="' + (4 + k * (36 / (n / 2 - 1))) + '" cy="19" r="2.6"/>'; } return '<svg viewBox="0 0 44 26">' + h + '</svg>'; } if (v) { for (var i = 0; i < n / 2; i++) { h += '<circle cx="' + (8 + i * 9) + '" cy="7" r="3.2"/><circle cx="' + (8 + i * 9) + '" cy="19" r="3.2"/>'; } } else for (var j = 0; j < n; j++) h += '<circle cx="' + (6 + j * (32 / Math.max(1, n - 1))) + '" cy="13" r="3.2"/>'; return '<svg viewBox="0 0 44 26">' + h + '</svg>'; }
 var BASS = [[0.35, 'Az', 'temiz', [6, 10, 14, 18]], [0.6, 'Normal', 'önerilen', [10, 14, 16, 18]], [1.0, 'Güçlü', 'dolgun', [20, 18, 14, 10]]];
 var BRIGHT = [[0.2, 'Yumuşak', 'boğuk'], [0.6, 'Doğal', 'önerilen'], [1.0, 'Parlak', 'keskin']];
-var ENG = [['i6diesel', 'Dizel', 'aracına yakın', [6, 0]], ['i4', '4 silindir', 'sade', [4, 0]], ['v6', 'V6', 'dolgun', [6, 1]], ['v8flat', 'V8', 'kalın', [8, 1]]];
-var MODE = [['loop', 'Kayıtlı', 'hafif, hazır kayıtlar'], ['live', 'Canlı simülasyon', 'motoru anlık hesaplar']];
+var ENG = [
+  ['i6diesel', 'Dizel 6', 'aracına yakın', [6, 0]], ['i3', '3 silindir', 'küçük, hırıltılı', [3, 0]], ['i4', '4 silindir', 'sade', [4, 0]], ['i5', '5 silindir', 'kendine has', [5, 0]],
+  ['i6', 'Sıralı 6', 'pürüzsüz', [6, 0]], ['boxer4', 'Boxer 4', 'takırtılı', [4, 2]], ['flat6', 'Boxer 6', 'sert, tiz', [6, 2]], ['v6', 'V6', 'dolgun', [6, 1]],
+  ['v6tt', 'V6 turbo', 'ıslıklı', [6, 1]], ['v8cross', 'V8 Amerikan', 'gürleyen', [8, 1]], ['v8flat', 'V8 yarış', 'çığlık atan', [8, 1]], ['v8tt', 'V8 turbo', 'kalın + turbo', [8, 1]],
+  ['v10', 'V10', 'yarış arabası', [10, 1]], ['v12', 'V12', 'asil', [12, 1]], ['rotary2', 'Rotary', 'vızıltılı', [0, 3]], ['vtwin', 'V2 motor', 'motosiklet', [2, 1]]];
+var MODE = [['loop', 'Kayıtlı', 'hafif'], ['live', 'Canlı', 'anlık hesap']];
+var VIEW = [['ext', 'Dışarıdan', 'net, egzoz'], ['int', 'İçeriden', 'kabin, boğuk']];
+var POPS = [[0, 'Yok', 'sessiz'], [1, 'Az', 'ara sıra'], [2, 'Orta', 'önerilen'], [3, 'Bol', 'çatara patara']];
+function popPic(x) { var h = '<svg viewBox="0 0 44 26">'; for (var i = 0; i < 4; i++) h += i < x[0] ? '<path d="M' + (5 + i * 11) + ' 13l2.5-6 1 4.5 3-2-2 5 3 1.5-4 1 .5 4-3-3.5-3 2.5 1-4-3-1z" class="f"/>' : '<circle cx="' + (9 + i * 11) + '" cy="13" r="2"/>'; return h + '</svg>'; }
+function viewPic(x) { return x[0] === 'ext' ? '<svg viewBox="0 0 44 26"><path d="M4 18h22l4-6h-9l-3-4H9L6 12H4z"/><path d="M32 15c3 0 5-2 8-1M32 19c3 0 5 1 8 2"/></svg>' : '<svg viewBox="0 0 44 26"><path d="M6 20V9l6-5h20l6 5v11z"/><circle cx="22" cy="14" r="4"/></svg>'; }
 function modePic(x) { return x[0] === 'live' ? '<svg viewBox="0 0 44 26"><path d="M2 13 L8 13 L11 4 L15 22 L19 8 L23 18 L27 13 L42 13"/></svg>' : '<svg viewBox="0 0 44 26"><rect class="f" x="4" y="8" width="36" height="10" rx="5"/></svg>'; }
 var S = {};
 function load() { try { S = JSON.parse(call('motorSettings') || '{}') || {}; } catch (e) { S = {}; } draw(); }
@@ -126,8 +159,19 @@ function draw() {
   choice($('bright'), BRIGHT, S.bright == null ? 0.6 : S.bright, function (x) { return wave(BRIGHT.indexOf(x)); }, 'bright');
   choice($('mode'), MODE, S.mode || 'loop', modePic, 'engine');
   [].forEach.call($('mode').children, function (b) { b.className = (S.mode || 'loop') === b.dataset.v ? 'on' : ''; b.onclick = function () { set({ mode: b.dataset.v }); }; });
-  choice($('eng'), ENG, S.engine || 'v8flat', function (x) { return cyl(x[3][0], x[3][1]); }, 'engine');
+  choice($('pop'), POPS, S.popLvl == null ? 2 : S.popLvl, popPic, 'popLvl');
+  // Patlama also drives the recorded voice's pops (0 … 1)
+  [].forEach.call($('pop').children, function (b) { b.onclick = function () { var v = +b.dataset.v; set({ popLvl: v, pops: [0, 0.35, 0.7, 1][v] }); }; });
+  var vw = S.view === 'int' ? 'int' : 'ext';
+  $('view').innerHTML = VIEW.map(function (x) { return '<button data-v="' + x[0] + '" class="' + (vw === x[0] ? 'on' : '') + '">' + viewPic(x) + x[1] + '<small>' + x[2] + '</small></button>'; }).join('');
+  [].forEach.call($('view').children, function (b) { b.onclick = function () { set({ view: b.dataset.v }); }; });
+  var cur = S.engine || 'v8flat', e = ENG.filter(function (x) { return x[0] === cur; })[0] || ENG[10];
+  $('engB').innerHTML = cyl(e[3][0], e[3][1]) + e[1] + '<small>' + e[2] + ' · değiştir ›</small>';
+  choice($('eng'), ENG, cur, function (x) { return cyl(x[3][0], x[3][1]); }, 'engine');
+  [].forEach.call($('eng').children, function (b) { b.onclick = function () { set({ engine: b.dataset.v }); $('pick').classList.remove('show'); }; });
 }
+$('engB').onclick = function () { $('pick').classList.add('show'); };
+$('pkClose').onclick = function () { $('pick').classList.remove('show'); };
 function setVol(v) { set({ volume: Math.round(Math.max(0, Math.min(1.2, v)) * 20) / 20 }); }
 [].forEach.call(document.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { setVol(vol() + 0.05 * b.dataset.d); }; });
 // turn the ring with a finger: the angle around the centre sets the volume

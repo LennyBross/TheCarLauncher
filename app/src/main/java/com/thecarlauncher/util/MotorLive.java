@@ -48,6 +48,7 @@ final class MotorLive {
         try {
             JSONObject c = new JSONObject(MotorSesi.get(app).settings());
             c.put("on", c.optBoolean("on") && "live".equals(c.optString("mode", "loop")));
+            c.put("strong", MotorSesi.get(app).strong());   // full 48 kHz chain on a strong unit
             return c.toString();
         } catch (Exception e) { return "{\"on\":false}"; }
     }
