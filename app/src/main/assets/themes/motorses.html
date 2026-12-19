@@ -92,13 +92,13 @@ body.loop #exC{opacity:.55}
 #pick .top{display:flex;align-items:center;gap:calc(var(--u)*14)}
 #pick .top b{font-family:'Archivo',var(--font);font-stretch:68%;font-size:calc(var(--u)*38);font-weight:800;text-transform:uppercase}
 #pick .top span{color:var(--mut);font-size:calc(var(--u)*15)}
-#pkG{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:calc(var(--u)*10);min-height:0}
+#pkG{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:calc(var(--u)*10);min-height:0}
 #pkG button{position:relative;overflow:hidden;display:block;text-align:left;padding:0;border-radius:calc(var(--r)*.8);background:#05060a center/cover no-repeat;border:2px solid transparent}
 #pkG button::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.45) 45%,rgba(0,0,0,0) 75%)}
 #pkG button.on{border-color:var(--a);box-shadow:0 0 0 2px var(--a),0 0 calc(var(--u)*22) color-mix(in srgb,var(--a) 50%,transparent)}
 #pkG button b,#pkG button small{position:absolute;left:calc(var(--u)*14);color:#fff;text-transform:uppercase}
-#pkG button b{bottom:calc(var(--u)*30);font-family:'Archivo',var(--font);font-stretch:68%;font-size:calc(var(--u)*30);font-weight:800;line-height:1}
-#pkG button small{bottom:calc(var(--u)*11);font-size:calc(var(--u)*13);font-weight:500;color:rgba(255,255,255,.78);text-transform:none;letter-spacing:0}
+#pkG button b{bottom:calc(var(--u)*28);font-family:'Archivo',var(--font);font-stretch:68%;font-size:calc(var(--u)*25);font-weight:800;line-height:1}
+#pkG button small{bottom:calc(var(--u)*10);font-size:calc(var(--u)*12);font-weight:500;color:rgba(255,255,255,.78);text-transform:none;letter-spacing:0}
 #pkG button i{position:absolute;right:calc(var(--u)*10);top:calc(var(--u)*10);font-style:normal;font-size:calc(var(--u)*12);padding:calc(var(--u)*3) calc(var(--u)*9);border-radius:99px;background:var(--a);color:var(--aFg);font-weight:700}
 #pkClose{width:calc(var(--u)*220);height:calc(var(--u)*60);margin-left:auto;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:calc(var(--u)*19)}
 </style>
@@ -120,7 +120,7 @@ body.loop #exC{opacity:.55}
     <svg id="car" viewBox="0 0 1280 540" preserveAspectRatio="xMidYMid meet"></svg>
     <div id="shade"></div>
     <div><div class="h">Taklit edilen</div><div id="name"></div><div id="sub"></div></div>
-    <button id="engB"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Motoru değiştir</button>
+    <button id="engB"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Aracı değiştir</button>
     <div id="foot"><canvas id="wave"></canvas><div id="tags"></div></div>
   </div>
   <div id="side">
@@ -143,7 +143,7 @@ body.loop #exC{opacity:.55}
   </div>
 </div>
 <div id="pick">
-  <div class="top"><b>Hangi motoru taklit edelim?</b><span>16 motor · ses aracının devrini takip eder</span><button id="pkClose">Kapat</button></div>
+  <div class="top"><b>Hangi aracı taklit edelim?</b><span>25 araç · ses aracının devrini takip eder</span><button id="pkClose">Kapat</button></div>
   <div id="pkG"></div>
 </div>
 <div id="keys">
@@ -156,7 +156,7 @@ body.loop #exC{opacity:.55}
 document.body.classList.add('th' + (+(call('theme') || 14)));
 function css(n) { return getComputedStyle(document.body).getPropertyValue(n).trim(); }
 
-var ART = {"v8flat":{"ex":[1117,406],"box":[197,220,1124,463]},"v8cross":{"ex":[1117,433],"box":[169,201,1124,469]},"i6diesel":{"ex":[1147,437],"box":[182,144,1158,460]},"v6":{"ex":[1128,425],"box":[178,220,1134,460]},"i4":{"ex":[1064,412],"box":[210,163,1072,444]},"i3":{"ex":[1121,412],"box":[178,153,1128,444]},"boxer4":{"ex":[1079,425],"box":[202,163,1091,450]},"v12":{"ex":[1124,425],"box":[174,182,1134,450]},"flat6":{"ex":[1154,383],"box":[127,214,1171,437]},"v6tt":{"ex":[1171,394],"box":[127,163,1184,444]},"rotary2":{"ex":[1147,412],"box":[122,191,1166,437]},"v10":{"ex":[1199,402],"box":[66,144,1218,437]},"i5":{"ex":[1098,406],"box":[135,67,1124,460]},"i6":{"ex":[1209,394],"box":[81,115,1222,440]},"v8tt":{"ex":[1171,402],"box":[122,86,1184,450]},"vtwin":{"ex":[1165,278],"box":[0,16,1211,532]}};
+var ART = {"v8flat":{"ex":[1117,406],"box":[197,220,1124,463]},"v8cross":{"ex":[1117,433],"box":[169,201,1124,469]},"i6diesel":{"ex":[1147,437],"box":[182,144,1158,460]},"v6":{"ex":[1128,425],"box":[178,220,1134,460]},"i4":{"ex":[1064,412],"box":[210,163,1072,444]},"i3":{"ex":[1121,412],"box":[178,153,1128,444]},"boxer4":{"ex":[1079,425],"box":[202,163,1091,450]},"v12":{"ex":[1124,425],"box":[174,182,1134,450]},"flat6":{"ex":[1154,383],"box":[127,214,1171,437]},"v6tt":{"ex":[1171,394],"box":[127,163,1184,444]},"rotary2":{"ex":[1147,412],"box":[122,191,1166,437]},"v10":{"ex":[1199,402],"box":[66,144,1218,437]},"i5":{"ex":[1098,406],"box":[135,67,1124,460]},"i6":{"ex":[1209,394],"box":[81,115,1222,440]},"v8tt":{"ex":[1171,402],"box":[122,86,1184,450]},"vtwin":{"ex":[1165,278],"box":[0,16,1211,532]},"jeep":{"ex":[1042,383],"box":[281,29,1096,479]},"roadster":{"ex":[1109,410],"box":[187,201,1134,479]},"city500":{"ex":[1005,402],"box":[319,29,1021,469]},"buggy":{"ex":[1068,345],"box":[253,67,1096,460]},"vintage":{"ex":[1181,393],"box":[135,153,1190,460]},"fastback":{"ex":[1199,383],"box":[84,124,1218,431]},"oldpickup":{"ex":[1192,379],"box":[122,57,1199,440]},"bus":{"ex":[1098,379],"box":[225,29,1106,460]},"f1":{"ex":[1209,287],"box":[47,38,1237,373]}};
 // engine id → [name, kind of car, car, cylinders, layout]
 var ENG = {
   i6diesel: ['Dizel 6', 'Arazi kamyoneti', 'pickup', '6 silindir sıralı · dizel'],
@@ -176,6 +176,24 @@ var ENG = {
   rotary2: ['Rotary', 'JDM coupe', 'coupe', 'çift rotorlu Wankel'],
   vtwin: ['V2 motor', 'Motosiklet', 'bike', '2 silindir V'],
 };
+// more vehicles, each voiced by one of the 16 engines (and a matching exhaust, which can be changed)
+// id → [name, kind, engine, exhaust]
+var MORE = {
+  jeep: ['Arazi Jeep', 'Arazi aracı', 'v6', null],
+  roadster: ['Klasik roadster', 'Açık spor', 'v8cross', 'american'],
+  fastback: ['Fastback', 'Klasik muscle', 'v8cross', 'crackle'],
+  oldpickup: ['Klasik pikap', 'Eski kamyonet', 'v8cross', 'oem'],
+  city500: ['Minik İtalyan', 'Klasik şehir arabası', 'vtwin', 'oem'],
+  bus: ['Klasik minibüs', 'Sörf vanı', 'boxer4', 'oem'],
+  vintage: ['Klasik coupe', '1930\'lar', 'i6', 'oem'],
+  buggy: ['Çöl buggy', 'Arazi yarışçısı', 'v6tt', 'straight'],
+  f1: ['F1 yarış', 'Formula', 'v10', 'track'],
+};
+var VORDER = ['i6diesel', 'i3', 'i4', 'i5', 'i6', 'boxer4', 'flat6', 'v6', 'v6tt', 'v8cross', 'v8flat', 'v8tt', 'v10', 'v12', 'rotary2', 'vtwin',
+  'f1', 'fastback', 'roadster', 'jeep', 'buggy', 'oldpickup', 'bus', 'city500', 'vintage'];
+// vehicle id → { name, kind, engine }
+function veh(id) { if (MORE[id]) return { id: id, name: MORE[id][0], kind: MORE[id][1], eng: MORE[id][2] }; var e = ENG[id] || ENG.v8flat; return { id: ENG[id] ? id : 'v8flat', name: e[0], kind: e[1], eng: ENG[id] ? id : 'v8flat' }; }
+function curVeh() { return S.car && MORE[S.car] && MORE[S.car][2] === S.engine ? S.car : (ENG[S.engine] ? S.engine : 'v8flat'); }
 var ORDER = ['i6diesel', 'i3', 'i4', 'i5', 'i6', 'boxer4', 'flat6', 'v6', 'v6tt', 'v8cross', 'v8flat', 'v8tt', 'v10', 'v12', 'rotary2', 'vtwin'];
 // exhaust id → [name, style of, character, tips seen from behind, side-view tip]
 //   tips: list of [x, y, r] on a 50×28 rear bumper; ti = titanium blue heat tint
@@ -230,7 +248,7 @@ function seg(el, list, cur, key, pic) {
 }
 var drawnCar = '';
 function draw() {
-  var on = !!S.on, eng = ENG[S.engine] ? S.engine : 'v8flat', ex = EXH[S.exh] ? S.exh : 'oem', e = ENG[eng], x = EXH[ex], live = S.mode === 'live';
+  var on = !!S.on, vid = curVeh(), V = veh(vid), eng = V.eng, ex = EXH[S.exh] ? S.exh : 'oem', e = ENG[eng], x = EXH[ex], live = S.mode === 'live';
   document.body.classList.toggle('off', !on);
   document.body.classList.toggle('loop', !live);
   $('power').className = on ? 'on' : '';
@@ -238,9 +256,9 @@ function draw() {
   var f = Math.max(0, Math.min(1, vol() / 1.2));
   $('track').children[1].style.width = (f * 100) + '%'; $('track').children[2].style.left = (f * 100) + '%';
   $('volV').textContent = Math.round(vol() * 100) + '%';
-  $('name').textContent = e[0];
-  $('sub').textContent = e[1] + ' · ' + e[3];
-  if (drawnCar !== eng) { $('car').innerHTML = heroSvg(eng); drawnCar = eng; }
+  $('name').textContent = V.name;
+  $('sub').textContent = V.kind + ' · ' + e[3] + (MORE[vid] ? ' · ' + e[0] + ' sesi' : '');
+  if (drawnCar !== vid) { $('car').innerHTML = heroSvg(vid); drawnCar = vid; }
   $('tags').innerHTML = '<span class="a">' + x[0] + (x[1] ? ' · ' + x[1] : '') + '</span><span>' + ['patlama yok', 'az patlama', 'orta patlama', 'bol patlama'][S.popLvl == null ? 2 : S.popLvl] + '</span><span>' + (S.view === 'int' ? 'kabinden' : 'dışarıdan') + '</span><span>' + (live ? 'canlı simülasyon' : 'kayıtlı ses') + '</span>';
   $('exG').innerHTML = EXO.map(function (k) { return '<button data-v="' + k + '" class="' + (k === ex ? 'on' : '') + '">' + tipsIcon(k) + EXH[k][0] + '</button>'; }).join('');
   [].forEach.call($('exG').children, function (b) { b.onclick = function () { set({ exh: b.dataset.v }); }; });
@@ -251,8 +269,8 @@ function draw() {
   seg($('bright'), [[0.2, 'Yumuşak'], [0.6, 'Doğal'], [1, 'Parlak']], S.bright == null ? 0.6 : S.bright, 'bright');
   seg($('view'), [['ext', 'Dışarıdan'], ['int', 'İçeriden']], S.view === 'int' ? 'int' : 'ext', 'view');
   seg($('mode'), [['loop', 'Kayıtlı'], ['live', 'Canlı']], live ? 'live' : 'loop', 'mode');
-  $('pkG').innerHTML = ORDER.map(function (k) { return '<button data-v="' + k + '" class="' + (k === eng ? 'on' : '') + '" style="background-image:url(motorart/' + k + '.webp);background-position:' + Math.round(((ART[k].box[0] + ART[k].box[2]) / 2 - 330) / 950 * 100) + '% 65%"><b>' + ENG[k][0] + '</b><small>' + ENG[k][1] + '</small>' + (k === eng ? '<i>SEÇİLİ</i>' : '') + '</button>'; }).join('');
-  [].forEach.call($('pkG').children, function (b) { b.onclick = function () { set({ engine: b.dataset.v }); $('pick').classList.remove('show'); }; });
+  $('pkG').innerHTML = VORDER.map(function (k) { var v = veh(k); return '<button data-v="' + k + '" class="' + (k === vid ? 'on' : '') + '" style="background-image:url(motorart/' + k + '.webp);background-position:' + Math.round(((ART[k].box[0] + ART[k].box[2]) / 2 - 330) / 950 * 100) + '% 65%"><b>' + v.name + '</b><small>' + (MORE[k] ? ENG[v.eng][0] + ' sesi' : v.kind) + '</small>' + (k === vid ? '<i>SEÇİLİ</i>' : '') + '</button>'; }).join('');
+  [].forEach.call($('pkG').children, function (b) { b.onclick = function () { var k = b.dataset.v, o = MORE[k] ? { car: k, engine: MORE[k][2] } : { car: k, engine: k }; if (MORE[k] && MORE[k][3]) o.exh = MORE[k][3]; set(o); $('pick').classList.remove('show'); }; });
 }
 $('engB').onclick = function () { $('pick').classList.add('show'); };
 $('pkClose').onclick = function () { $('pick').classList.remove('show'); };
