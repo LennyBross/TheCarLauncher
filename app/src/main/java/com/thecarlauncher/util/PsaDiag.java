@@ -283,6 +283,10 @@ public final class PsaDiag {
                 vals.put(p.getString("k"), raw);
             } else {
                 double v = raw * p.optDouble("factor", 1) + p.optDouble("offset", 0);
+                if (p.getString("k").equals("OIL_TEMPERATURE") && (v > 150 || v < -40)) {   // the DV6C has no oil temperature sensor: the ECU sends a fixed 205
+                    sb.append("   ").append(label(p)).append(": — (bu motorda ölçülmüyor)\n");
+                    continue;
+                }
                 vals.put(p.getString("k"), v);
                 shown = (v == Math.rint(v) ? String.valueOf((long) v) : String.format(Locale.US, "%.3f", v)) + (p.has("units") ? " " + p.getString("units") : "");
             }

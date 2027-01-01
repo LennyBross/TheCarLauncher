@@ -76,10 +76,32 @@ public final class TripLog {
             boolean off = el - lastEngineAt > 90000;
             if (off && !paused) { paused = true; pausedAt = el; out.flush(); EventLog.add("SYS", "info", "sürüş kaydı bekliyor (motor durdu)"); }
             if (!off && paused) { paused = false; EventLog.add("SYS", "info", "sürüş kaydı devam: " + (el - pausedAt) / 60000 + " dk ara"); }
-            if (!paused) { write(now, el, ob); km(now, ob); }
+            if (!paused) { clockCheck(now, el); write(now, el, ob); km(now, ob); }
             else if (el - pausedAt > PAUSE_MAX) close();
         }
         if (!pending.isEmpty() && PhoneLink.connected() && out == null) deliver(new File(dir, pending));
+    }
+
+    /** The unit boots with its clock at 16.07.2025 and gets the real time later: as soon as the clock
+     *  jumps, the running recording is renamed to its real start so reports and "son 24 saat" find it. */
+    private void clockCheck(long now, long el) {
+        long expect = startAt + (el - startEl);
+        if (Math.abs(now - expect) < 600000) return;
+        startAt = now - (el - startEl);
+        kmT0 += now - expect;
+        try {
+            String real = "surus-" + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date(startAt)) + ".jsonl";
+            if (real.equals(cur.getName()) || new File(dir, real).exists()) return;
+            out.close();
+            File f = new File(dir, real);
+            String old = cur.getName();
+            if (cur.renameTo(f)) cur = f;
+            out = new OutputStreamWriter(new FileOutputStream(cur, true), StandardCharsets.UTF_8);
+            if (old.equals(pending)) { pending = ""; Prefs.put(app, "trip_pending", ""); }
+            EventLog.add("SYS", "info", "saat ayarlandı: sürüş kaydı " + old + " → " + cur.getName());
+        } catch (Exception e) {
+            try { if (out == null) out = new OutputStreamWriter(new FileOutputStream(cur, true), StandardCharsets.UTF_8); } catch (Exception ignored) { }
+        }
     }
 
     private void open(long now, long el) {
@@ -171,7 +193,7 @@ public final class TripLog {
         if (v.has("dpfSoot")) kmSoot = v.optDouble("dpfSoot");
         if (kmDist < 1.0) return;
         try {
-            JSONObject o = new JSONObject().put("at", kmT0).put("sec", (now - kmT0) / 1000)
+            JSONObject o = new JSONObject().put("at", kmT0).put("sec", kmSec(now - kmT0, kmN))
                     .put("spd", Math.round(kmSpd / kmN)).put("rpm", Math.round(kmRpm / kmN)).put("rpmMax", kmRpmMax)
                     .put("cool", Math.round(kmCool / kmN)).put("boost", Math.round(kmBoost)).put("cruise", Math.round(100.0 * kmCruise / kmN));
             if (kmL100N > 0) o.put("l100", Math.round(kmL100 / kmL100N * 10) / 10.0);
@@ -183,6 +205,12 @@ public final class TripLog {
         } catch (Exception ignored) { }
         kmDist = kmSpd = kmRpm = kmCool = kmBoost = kmL100 = 0; kmN = kmCruise = kmRpmMax = kmL100N = 0; kmSinceMin = -1; kmSoot = -1;
     }
+    /** One summary line is one km, sampled once a second: a clock jump cannot make it take hours. */
+    private static long kmSec(long wallMs, int samples) {
+        long s = wallMs / 1000;
+        return s < 0 || Math.abs(s - samples) > 60 ? samples : s;
+    }
+
     private static void trimKm(File f) throws Exception {
         java.util.List<String> ls = java.nio.file.Files.readAllLines(f.toPath(), StandardCharsets.UTF_8);
         if (ls.size() > 6000) java.nio.file.Files.write(f.toPath(), ls.subList(ls.size() - 6000, ls.size()), StandardCharsets.UTF_8);
@@ -201,7 +229,9 @@ public final class TripLog {
             java.util.List<JSONObject> s = km.subList(km.size() - n, km.size());
             long sec = 0; double rpm = 0, cool = 0, cruise = 0, l100 = 0; int l100n = 0, rpmMax = 0, boost = 0, regen = 0, prev = -1, hot = 0;
             for (JSONObject o : s) {
-                sec += o.optLong("sec"); rpm += o.optDouble("rpm"); cool += o.optDouble("cool"); cruise += o.optDouble("cruise");
+                long ks = o.optLong("sec"); double sp = o.optDouble("spd", 0);
+                if (ks < 0 || ks > 1800) ks = sp >= 1 ? Math.round(3600 / sp) : 0;   // written across a clock jump (before 5.37.1)
+                sec += ks; rpm += o.optDouble("rpm"); cool += o.optDouble("cool"); cruise += o.optDouble("cruise");
                 rpmMax = Math.max(rpmMax, o.optInt("rpmMax")); boost = Math.max(boost, o.optInt("boost"));
                 if (o.has("l100")) { l100 += o.optDouble("l100"); l100n++; }
                 if (o.optInt("cool") >= 100) hot++;
@@ -209,7 +239,9 @@ public final class TripLog {
                 if (ds >= 0) { if (prev >= 0 && ds + 20 < prev) regen++; prev = ds; }
             }
             r.append("\n== son ").append(w).append(" km").append(n < w ? " (şimdilik " + n + " km var)" : "").append('\n');
-            r.append("  ").append(df.format(new Date(s.get(0).optLong("at")))).append(" → ").append(df.format(new Date(s.get(n - 1).optLong("at")))).append('\n');
+            long from = s.get(0).optLong("at"), to = s.get(n - 1).optLong("at");
+            for (JSONObject o : s) { long at = o.optLong("at"); if (at <= to && to - at < 400L * 86400000) { from = at; break; } }   // skip lines stamped with the boot clock
+            r.append("  ").append(df.format(new Date(from))).append(" → ").append(df.format(new Date(to))).append('\n');
             r.append("  sürüş süresi: ").append(sec / 3600).append(" sa ").append(sec % 3600 / 60).append(" dk · ortalama hız ")
              .append(sec > 0 ? Math.round(n * 3600.0 / sec) : 0).append(" km/s\n");
             r.append("  devir: ortalama ").append(Math.round(rpm / n)).append(" · en yüksek ").append(rpmMax).append('\n');
